@@ -1,4 +1,4 @@
-//! quire-rs [--demo] [--page today|ideas] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
+//! quire-rs [--demo] [--page today|week|ideas] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
 //! beside python quire until parity; same db file
 
 use quire::bootstrap::{build_services, Overrides};
@@ -38,10 +38,14 @@ fn main() -> Result<(), String> {
     };
     let (services, _db) = build_services(&db, Overrides::default()).map_err(|e| e.to_string())?;
     let mut window = QuireWindow::new(services);
-    if value("--page").as_deref() == Some("ideas") {
-        window.page = Page::Ideas;
-    }
-    let mut app = Shown { window, dark: flag("--dark").map(|_| true) };
+    window.page = match value("--page").as_deref() {
+        Some("ideas") => Page::Ideas,
+        Some("week") => Page::Week,
+        _ => Page::Today,
+    };
+    let shot = value("--screenshot").is_some();
+    // screenshots: light unless --dark (else they follow the build machine's theme)
+    let mut app = Shown { window, dark: if flag("--dark").is_some() { Some(true) } else if shot { Some(false) } else { None } };
     match value("--screenshot") {
         Some(path) => {
             let size = [value("--width").and_then(|v| v.parse().ok()).unwrap_or(1366.0), value("--height").and_then(|v| v.parse().ok()).unwrap_or(720.0)];

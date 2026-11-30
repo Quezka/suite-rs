@@ -11,21 +11,24 @@ use super::common::Changes;
 use super::i18n::t;
 use super::ideas::IdeasPage;
 use super::today::TodayPage;
+use super::week::WeekPage;
 use crate::application::services::Services;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
     Today,
+    Week,
     Ideas,
 }
 
-const PAGES: [(Page, &str, &str); 2] = [(Page::Today, "today", "Today"), (Page::Ideas, "idea", "Ideas")];
+const PAGES: [(Page, &str, &str); 3] = [(Page::Today, "today", "Today"), (Page::Week, "week", "Week"), (Page::Ideas, "idea", "Ideas")];
 
 pub struct QuireWindow {
     pub services: Services,
     changes: Changes,
     pub page: Page,
     today: TodayPage,
+    week: WeekPage,
     ideas: IdeasPage,
 }
 
@@ -33,7 +36,8 @@ impl QuireWindow {
     pub fn new(services: Services) -> Self {
         let changes = Changes::watch(&services.bus);
         let today = TodayPage::new(services.planner.today());
-        Self { services, changes, page: Page::Today, today, ideas: IdeasPage::default() }
+        let week = WeekPage::new(services.planner.today());
+        Self { services, changes, page: Page::Today, today, week, ideas: IdeasPage::default() }
     }
 
     fn keys(&mut self, ctx: &egui::Context) {
@@ -42,7 +46,7 @@ impl QuireWindow {
             self.page = Page::Ideas;
             self.ideas.focus_entry = true;
         }
-        for (i, key) in [Key::Num1, Key::Num2].into_iter().enumerate() {
+        for (i, key) in [Key::Num1, Key::Num2, Key::Num3].into_iter().enumerate() {
             if ctx.input_mut(|inp| inp.consume_key(Modifiers::COMMAND, key)) {
                 self.page = PAGES[i].0;
             }
@@ -107,6 +111,7 @@ impl QuireWindow {
         let count = self.changes.count();
         match self.page {
             Page::Today => self.today.ui(ui, th, &self.services, count, width),
+            Page::Week => self.week.ui(ui, th, &self.services, count),
             Page::Ideas => {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| self.ideas.ui(ui, th, &self.services, count));
             }

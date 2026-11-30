@@ -30,6 +30,12 @@ def names(module, const):
 
 def main():
     it, ru = load("it"), load("ru")
+    spec = importlib.util.spec_from_file_location("rust_only", ROOT / "tools/quire_rust_only_messages.py")
+    extra = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(extra)
+    for k, (i, r) in extra.MESSAGES.items():  # rust-only words (python never says them)
+        it.MESSAGES.setdefault(k, i)
+        ru.MESSAGES.setdefault(k, r)
     keys = sorted(set(it.MESSAGES) | set(ru.MESSAGES))
     rows = [f"    ({rs(k)}, {rs(it.MESSAGES.get(k, k))}, {rs(ru.MESSAGES.get(k, k))})," for k in keys]
     words = sorted(set(it.PLURALS) & set(ru.PLURALS))

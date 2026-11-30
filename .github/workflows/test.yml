@@ -24,7 +24,7 @@ jobs:
         run: |
           sudo apt-get install -y mesa-vulkan-drivers
           mkdir -p shots
-          for page in today ideas; do
+          for page in today week ideas; do
             for theme in "" "--dark"; do
               cargo run -q -p quire --bin quire-rs -- --demo --page $page --screenshot "shots/$page${theme:+-dark}.png" $theme --width 1240 --height 800 || true
             done
