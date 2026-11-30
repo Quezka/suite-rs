@@ -20,6 +20,20 @@ jobs:
         run: cargo test -p quezka-kit -p quire -p quay -p tidings -p tether
       - name: Test the relay
         run: cargo test -p tether-relay
+      - name: Screenshots of the Rust Quire (checked without building on the laptop)
+        run: |
+          sudo apt-get install -y mesa-vulkan-drivers
+          mkdir -p shots
+          for page in today ideas; do
+            for theme in "" "--dark"; do
+              cargo run -q -p quire --bin quire-rs -- --demo --page $page --screenshot "shots/$page${theme:+-dark}.png" $theme --width 1240 --height 800 || true
+            done
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quire-screens
+          path: shots/
+          retention-days: 7
 
   windows:
     runs-on: windows-latest
