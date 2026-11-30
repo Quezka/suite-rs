@@ -55,6 +55,22 @@ const MESSAGES: &[(&str, &str, &str)] = &[
     ("Or drop files anywhere on this window.", "Oppure trascina i file in questa finestra.", "Или перетащи файлы в это окно."),
     ("Clipboard", "Appunti", "Буфер обмена"),
     ("Couldn't change starting with the computer.", "Impossibile cambiare l'avvio con il computer.", "Не удалось изменить автозапуск."),
+    ("{name}: battery low", "{name}: batteria scarica", "{name}: батарея садится"),
+    ("{n}% left. Plug it in.", "Resta il {n}%. Mettilo in carica.", "Осталось {n}%. Поставь на зарядку."),
+    ("Stop ringing", "Smetti di suonare", "Остановить звонок"),
+    ("Find my phone", "Trova il telefono", "Найти телефон"),
+    ("Rings loudly for a minute, even on silent.", "Suona forte per un minuto, anche in silenzioso.", "Громко звонит минуту, даже в беззвучном режиме."),
+    ("Playing on the phone", "In riproduzione sul telefono", "Играет на телефоне"),
+    ("Previous", "Precedente", "Назад"),
+    ("Pause", "Pausa", "Пауза"),
+    ("Play", "Riproduci", "Играть"),
+    ("Next", "Successivo", "Дальше"),
+    ("New: phone number", "Nuovo: numero di telefono", "Новый: номер телефона"),
+    ("Go", "Vai", "Перейти"),
+    ("Send a link", "Invia un link", "Отправить ссылку"),
+    ("Opens on the phone with one tap on its notification.", "Si apre sul telefono con un tocco sulla notifica.", "Открывается на телефоне одним нажатием на уведомление."),
+    ("Link sent to the phone.", "Link inviato al telefono.", "Ссылка отправлена на телефон."),
+    ("That isn't a web link.", "Non è un link web.", "Это не веб-ссылка."),
 ];
 
 quezka_kit::translations!(MESSAGES);

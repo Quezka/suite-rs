@@ -48,6 +48,8 @@ pub struct TetherWindow {
     message: String,
     /// relay address being typed (None = not loaded yet)
     relay: Option<String>,
+    link_draft: String,
+    new_number: String,
 }
 
 /// A kit button `width` points wide (kit buttons fill whatever width they get).
@@ -66,7 +68,8 @@ fn who(thread: &Thread) -> String {
 impl TetherWindow {
     pub fn new(link: Box<dyn PhoneLink>, desktop: Box<dyn Desktop>, events: Receiver<LinkEvent>) -> Self {
         Self { link, desktop, events, show_requests: None, phone: Phone::default(), section: Section::Notifications, code: None,
-            replies: Default::default(), thread: None, draft: String::new(), message: String::new(), relay: None }
+            replies: Default::default(), thread: None, draft: String::new(), message: String::new(), relay: None,
+            link_draft: String::new(), new_number: String::new() }
     }
 
     /// Open on a section (screenshots): 0 notifications, 1 messages, 2 files, 3 phone; and a conversation.
@@ -105,6 +108,9 @@ impl TetherWindow {
                     Some(Alert::Sms { name, body }) => self.desktop.notify(&name, &body),
                     Some(Alert::Ringing { name }) => self.desktop.notify(&tf("{name} is calling", &[("name", &name)]), ""),
                     Some(Alert::Clipboard(text)) => ctx.copy_text(text),
+                    Some(Alert::LowBattery(level)) => self.desktop.notify(
+                        &tf("{name}: battery low", &[("name", &self.phone.name)]),
+                        &tf("{n}% left. Plug it in.", &[("n", &level.to_string())])),
                     _ => {}
                 },
             }
@@ -231,7 +237,7 @@ impl App for TetherWindow {
                 });
             return;
         }
-        egui::Panel::left("tether-sidebar").exact_size(SIDEBAR).resizable(false)
+        egui::Panel::left("tether-sidebar").default_size(SIDEBAR).size_range(200.0..=400.0).resizable(true)
             .frame(egui::Frame::new().fill(th.sidebar).inner_margin(egui::Margin::same(GAP as i8 + 4)))
             .show(root, |ui| self.sidebar(ui, th));
         egui::CentralPanel::default().frame(egui::Frame::new().fill(th.bg).inner_margin(egui::Margin::same(GAP as i8 * 2)))
@@ -270,16 +276,45 @@ impl TetherWindow {
     }
 
     fn phone_settings(&mut self, ui: &mut egui::Ui, th: &Tokens) {
+        let mut out: Vec<serde_json::Value> = Vec::new();
         w::settings_card(ui, th, Some(&t("Phone")), |ui| {
             if self.phone.connected {
                 ui.label(w::text(tf("Connected to {name}", &[("name", &self.phone.name)]), 18.0, th.text, Weight::Bold));
                 if let Some((level, _)) = self.phone.battery {
                     w::body(ui, th, &tf("Battery {n}%", &[("n", &level.to_string())]));
                 }
+                ui.add_space(GAP);
+                // find my phone: loud alarm on the phone, even on silent
+                let ringing = self.phone.ringing;
+                let (label, glyph) = if ringing { (t("Stop ringing"), None) } else { (t("Find my phone"), Some("bell")) };
+                if sized(ui, th, 240.0, &label, glyph, if ringing { Kind::Filled } else { Kind::Tonal }) {
+                    out.push(if ringing { to_phone::ring_stop() } else { to_phone::ring() });
+                    self.phone.ringing = !ringing;
+                }
+                w::small(ui, th, &t("Rings loudly for a minute, even on silent."));
             } else {
                 w::body(ui, th, &t("No phone connected. Open Tether on the phone, on the same Wi-Fi."));
             }
         });
+        if let Some(media) = self.phone.media.clone().filter(|_| self.phone.connected) {
+            ui.add_space(GAP);
+            w::settings_card(ui, th, Some(&t("Playing on the phone")), |ui| {
+                ui.label(w::text(&media.title, 18.0, th.text, Weight::Bold));
+                if !media.artist.is_empty() {
+                    w::body(ui, th, &media.artist);
+                }
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    if sized(ui, th, 120.0, &t("Previous"), None, Kind::Tonal) { out.push(to_phone::media("previous")); }
+                    let play = if media.playing { t("Pause") } else { t("Play") };
+                    if sized(ui, th, 120.0, &play, Some("play"), Kind::Filled) { out.push(to_phone::media("play_pause")); }
+                    if sized(ui, th, 120.0, &t("Next"), None, Kind::Tonal) { out.push(to_phone::media("next")); }
+                });
+            });
+        }
+        for m in out {
+            self.send(m);
+        }
         ui.add_space(GAP);
         let paired = self.link.paired();
         let mut forget = None;
@@ -373,6 +408,17 @@ impl TetherWindow {
         if w::button(ui, th, &t("Load messages"), Some("refresh"), Kind::Tonal, 40.0) {
             self.send(to_phone::sms_get());
         }
+        // a message to someone not in the list yet
+        ui.horizontal(|ui| {
+            let edit = ui.add(egui::TextEdit::singleline(&mut self.new_number).hint_text(t("New: phone number"))
+                .desired_width((ui.available_width() - 70.0).max(100.0)).min_size(Vec2::new(0.0, 38.0)));
+            let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+            let number: String = self.new_number.trim().to_string();
+            if (sized(ui, th, 60.0, &t("Go"), None, Kind::Tonal) || enter) && !number.is_empty() {
+                self.thread = Some(number);
+                self.new_number.clear();
+            }
+        });
         ui.add_space(GAP / 2.0);
         egui::ScrollArea::vertical().id_salt("threads").show(ui, |ui| {
             for thread in threads {
@@ -399,9 +445,8 @@ impl TetherWindow {
             return;
         };
         let thread = threads.iter().find(|x| x.address == address);
-        if let Some(thread) = thread {
-            ui.label(w::text(who(thread), 20.0, th.text, Weight::Bold));
-        }
+        let title = thread.map(who).unwrap_or_else(|| address.clone()); // new conversation: the number
+        ui.label(w::text(title, 20.0, th.text, Weight::Bold));
         let composer = 110.0;
         let height = (ui.available_height() - composer).max(120.0);
         egui::ScrollArea::vertical().id_salt("thread").max_height(height).stick_to_bottom(true).auto_shrink([false, false]).show(ui, |ui| {
@@ -449,17 +494,12 @@ impl TetherWindow {
             }
             return;
         }
-        let height = ui.available_height();
-        ui.horizontal_top(|ui| {
-            ui.allocate_ui_with_layout(Vec2::new(LIST, height), Layout::top_down(Align::Min), |ui| {
-                ui.set_width(LIST);
-                self.conversation_list(ui, th, &threads);
-            });
-            ui.add_space(GAP);
-            ui.allocate_ui_with_layout(Vec2::new(ui.available_width(), height), Layout::top_down(Align::Min), |ui| {
-                self.conversation(ui, th, &threads);
-            });
-        });
+        // list | conversation; drag the line between them
+        egui::Panel::left("tether-threads").default_size(LIST).size_range(200.0..=520.0).resizable(true)
+            .frame(egui::Frame::new().inner_margin(egui::Margin { right: GAP as i8, ..Default::default() }))
+            .show(ui, |ui| self.conversation_list(ui, th, &threads));
+        egui::CentralPanel::default().frame(egui::Frame::new().inner_margin(egui::Margin { left: GAP as i8, ..Default::default() }))
+            .show(ui, |ui| self.conversation(ui, th, &threads));
     }
 
     fn files(&mut self, ui: &mut egui::Ui, th: &Tokens) {
@@ -472,6 +512,27 @@ impl TetherWindow {
             w::small(ui, th, &t("Or drop files anywhere on this window."));
             w::small(ui, th, &t("Files the phone shares with Tether land in your Downloads folder."));
         });
+        ui.add_space(GAP);
+        let mut link = None;
+        w::settings_card(ui, th, Some(&t("Send a link")), |ui| {
+            w::small(ui, th, &t("Opens on the phone with one tap on its notification."));
+            ui.horizontal(|ui| {
+                let edit = ui.add(egui::TextEdit::singleline(&mut self.link_draft).hint_text("https://…")
+                    .desired_width((ui.available_width() - 150.0).max(160.0)).min_size(Vec2::new(0.0, 40.0)));
+                let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
+                if sized(ui, th, 140.0, &t("Send"), Some("send"), Kind::Filled) || enter {
+                    // empty box -> the clipboard's link
+                    let text = if self.link_draft.trim().is_empty() { self.desktop.clipboard_text().unwrap_or_default() } else { self.link_draft.clone() };
+                    link = Some(text);
+                }
+            });
+        });
+        if let Some(text) = link {
+            match crate::application::as_link(&text) {
+                Some(url) => { self.send(to_phone::open_url(&url)); self.link_draft.clear(); self.message = t("Link sent to the phone."); }
+                None => self.message = t("That isn't a web link."),
+            }
+        }
         ui.add_space(GAP);
         w::settings_card(ui, th, Some(&t("Clipboard")), |ui| {
             if w::button(ui, th, &t("Send my clipboard"), Some("copy"), Kind::Tonal, 44.0) {

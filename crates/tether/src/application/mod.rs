@@ -77,7 +77,20 @@ pub enum Alert {
     Ringing { name: String },
     FileSaved { name: String },
     Clipboard(String),
+    LowBattery(u8),
 }
+
+/// What's playing on the phone.
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct Media {
+    pub app: String,
+    pub title: String,
+    pub artist: String,
+    pub playing: bool,
+}
+
+/// Warn once when the phone drops to this, unplugged.
+pub const LOW_BATTERY: u8 = 15;
 
 #[derive(Default)]
 pub struct Phone {
@@ -88,6 +101,10 @@ pub struct Phone {
     pub threads: Vec<Thread>,
     pub call: Option<Call>,
     pub clipboard: Option<String>,
+    pub media: Option<Media>,
+    /// "find my phone" sound on
+    pub ringing: bool,
+    low_warned: bool,
 }
 
 impl Phone {
@@ -96,7 +113,21 @@ impl Phone {
         let s = |k: &str| m.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
         match m.get("t").and_then(Value::as_str)? {
             "battery" => {
-                self.battery = Some((m.get("level")?.as_u64()?.min(100) as u8, m.get("charging").and_then(Value::as_bool).unwrap_or(false)));
+                let (level, charging) = (m.get("level")?.as_u64()?.min(100) as u8, m.get("charging").and_then(Value::as_bool).unwrap_or(false));
+                self.battery = Some((level, charging));
+                if charging || level > LOW_BATTERY + 5 {
+                    self.low_warned = false; // charge again -> warn again next time
+                }
+                if !charging && level <= LOW_BATTERY && !self.low_warned {
+                    self.low_warned = true;
+                    return Some(Alert::LowBattery(level));
+                }
+                None
+            }
+            "media" => {
+                let title = s("title");
+                self.media = (!title.is_empty()).then(|| Media { app: s("app"), title, artist: s("artist"),
+                    playing: m.get("playing").and_then(Value::as_bool).unwrap_or(false) });
                 None
             }
             "notif" => {
@@ -167,6 +198,24 @@ pub mod to_phone {
     pub fn answer() -> Value { json!({"t": "call_answer"}) }
     pub fn reject() -> Value { json!({"t": "call_reject"}) }
     pub fn clip(text: &str) -> Value { json!({"t": "clip", "text": text}) }
+    pub fn ring() -> Value { json!({"t": "ring"}) }
+    pub fn ring_stop() -> Value { json!({"t": "ring_stop"}) }
+    /// web pages only (the phone refuses anything else)
+    pub fn open_url(url: &str) -> Value { json!({"t": "open_url", "url": url}) }
+    /// "play_pause" | "next" | "previous"
+    pub fn media(cmd: &str) -> Value { json!({"t": "media_cmd", "cmd": cmd}) }
+}
+
+/// A link worth sending: http(s), or a bare domain-looking word (gets https://).
+pub fn as_link(text: &str) -> Option<String> {
+    let t = text.trim();
+    if t.is_empty() || t.contains(char::is_whitespace) {
+        return None;
+    }
+    if t.starts_with("http://") || t.starts_with("https://") {
+        return Some(t.to_string());
+    }
+    (t.contains('.') && !t.starts_with('.') && !t.ends_with('.')).then(|| format!("https://{t}"))
 }
 
 #[cfg(test)]
@@ -188,5 +237,27 @@ mod tests {
         p.apply(&json!({"t": "call", "state": "idle"}));
         assert_eq!(p.call, Some(Call::None));
         assert_eq!(p.apply(&json!({"t": "nope"})), None);
+    }
+
+    #[test]
+    fn low_battery_warns_once_until_charged() {
+        let mut p = Phone::default();
+        assert_eq!(p.apply(&json!({"t": "battery", "level": 40, "charging": false})), None);
+        assert_eq!(p.apply(&json!({"t": "battery", "level": 15, "charging": false})), Some(Alert::LowBattery(15)));
+        assert_eq!(p.apply(&json!({"t": "battery", "level": 12, "charging": false})), None);
+        p.apply(&json!({"t": "battery", "level": 13, "charging": true}));
+        assert_eq!(p.apply(&json!({"t": "battery", "level": 11, "charging": false})), Some(Alert::LowBattery(11)));
+    }
+
+    #[test]
+    fn media_and_links() {
+        let mut p = Phone::default();
+        p.apply(&json!({"t": "media", "app": "x", "title": "Song", "artist": "Band", "playing": true}));
+        assert_eq!(p.media.as_ref().map(|m| m.title.as_str()), Some("Song"));
+        p.apply(&json!({"t": "media"}));
+        assert!(p.media.is_none());
+        assert_eq!(as_link("example.org/a"), Some("https://example.org/a".into()));
+        assert_eq!(as_link("http://x.y"), Some("http://x.y".into()));
+        assert_eq!(as_link("hello there"), None);
     }
 }
