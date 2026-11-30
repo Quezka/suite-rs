@@ -10,6 +10,7 @@ use quezka_kit::Tokens;
 
 use super::common::{page_title, Notice};
 use super::event_dialog::{EventDialog, Outcome};
+use super::timetable::{CoursesDialog, JobsDialog, RoutineDialog, ShiftDialog};
 use super::i18n::{month_name, month_short, t, weekday_short};
 use super::time_grid::{morning_offset, time_grid, Hit};
 use crate::application::planner::{AgendaItem, ItemKind};
@@ -19,10 +20,51 @@ pub fn monday_of(day: NaiveDate) -> NaiveDate {
     day - Duration::days(day.weekday().num_days_from_monday() as i64)
 }
 
+/// the one editor open over the week
+pub enum Open {
+    Event(EventDialog),
+    Courses(CoursesDialog),
+    Routine(RoutineDialog),
+    Jobs(JobsDialog),
+    Shift(ShiftDialog),
+}
+
+impl Open {
+    pub fn ui(&mut self, ctx: &egui::Context, th: &Tokens, s: &Services) -> Outcome {
+        match self {
+            Open::Event(d) => d.ui(ctx, th, s),
+            Open::Courses(d) => d.ui(ctx, th, s),
+            Open::Routine(d) => d.ui(ctx, th, s),
+            Open::Jobs(d) => d.ui(ctx, th, s),
+            Open::Shift(d) => d.ui(ctx, th, s),
+        }
+    }
+
+    /// what clicking an item opens: its own editor (weekly shifts -> their job)
+    pub fn for_item(s: &Services, item: &AgendaItem) -> Option<Open> {
+        let id = item.ref_id?;
+        match item.kind {
+            ItemKind::Event => EventDialog::edit(s, id).map(Open::Event),
+            ItemKind::Class => Some(Open::Courses(CoursesDialog::open(s, Some(id)))),
+            ItemKind::Routine => RoutineDialog::edit(s, id).map(Open::Routine),
+            ItemKind::Shift => ShiftDialog::edit(s, id).map(Open::Shift),
+            ItemKind::WeeklyShift => Some(Open::Jobs(JobsDialog::open(s, Some(id)))),
+        }
+    }
+}
+
+#[derive(PartialEq)]
+enum Strip {
+    None,
+    Add,
+    Timetable,
+}
+
 pub struct WeekPage {
     monday: NaiveDate,
     loaded: Option<(u64, NaiveDate, Vec<AgendaItem>)>,
-    dialog: Option<EventDialog>,
+    dialog: Option<Open>,
+    strip: Strip,
     notice: Notice,
     /// week the grid was last scrolled to the morning for
     scrolled_for: Option<NaiveDate>,
@@ -30,7 +72,7 @@ pub struct WeekPage {
 
 impl WeekPage {
     pub fn new(today: NaiveDate) -> Self {
-        Self { monday: monday_of(today), loaded: None, dialog: None, notice: Notice::default(), scrolled_for: None }
+        Self { monday: monday_of(today), loaded: None, dialog: None, strip: Strip::None, notice: Notice::default(), scrolled_for: None }
     }
 
     fn items(&mut self, s: &Services, count: u64) -> Vec<AgendaItem> {
@@ -57,11 +99,13 @@ impl WeekPage {
         let today = s.planner.today();
         let items = self.items(s, count);
         ui.horizontal(|ui| {
-            ui.vertical(|ui| page_title(ui, th, &self.title(), &t("Double-click a class for notes and homework, or an empty slot to add an event or work shift")));
+            ui.vertical(|ui| page_title(ui, th, &self.title(), &t("Click a class, event or shift to change it, or an empty slot to add an event.")));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if f::inline_button(ui, th, &t("Add"), Kind::Filled) {
-                    let day = if (self.monday..=self.monday + Duration::days(6)).contains(&today) { today } else { self.monday };
-                    self.dialog = Some(EventDialog::new_at(day, 9 * 60));
+                    self.strip = if self.strip == Strip::Add { Strip::None } else { Strip::Add };
+                }
+                if f::inline_button(ui, th, &t("Timetable"), Kind::Tonal) {
+                    self.strip = if self.strip == Strip::Timetable { Strip::None } else { Strip::Timetable };
                 }
                 if w::icon_button(ui, th, "chevron-right", th.text) {
                     self.monday += Duration::days(7);
@@ -74,6 +118,41 @@ impl WeekPage {
                 }
             });
         });
+        let day = if (self.monday..=self.monday + Duration::days(6)).contains(&today) { today } else { self.monday };
+        match self.strip {
+            Strip::Add => {
+                ui.horizontal_wrapped(|ui| {
+                    if w::filter_chip(ui, th, &t("Event"), false) {
+                        self.dialog = Some(Open::Event(EventDialog::new_at(day, 9 * 60)));
+                        self.strip = Strip::None;
+                    }
+                    if w::filter_chip(ui, th, &t("Routine"), false) {
+                        self.dialog = Some(Open::Routine(RoutineDialog::new_at(7 * 60)));
+                        self.strip = Strip::None;
+                    }
+                    if w::filter_chip(ui, th, &t("Work shift"), false) {
+                        match ShiftDialog::new_at(s, day, 9 * 60) {
+                            Some(d) => self.dialog = Some(Open::Shift(d)),
+                            None => self.notice.say(t("Add a job first, under Timetable.")),
+                        }
+                        self.strip = Strip::None;
+                    }
+                });
+            }
+            Strip::Timetable => {
+                ui.horizontal_wrapped(|ui| {
+                    if w::filter_chip(ui, th, &t("Courses & class times…"), false) {
+                        self.dialog = Some(Open::Courses(CoursesDialog::open(s, None)));
+                        self.strip = Strip::None;
+                    }
+                    if w::filter_chip(ui, th, &t("Jobs & work schedule…"), false) {
+                        self.dialog = Some(Open::Jobs(JobsDialog::open(s, None)));
+                        self.strip = Strip::None;
+                    }
+                });
+            }
+            Strip::None => {}
+        }
         self.notice.ui(ui, th);
         ui.add_space(8.0);
         let days: Vec<NaiveDate> = (0..7).map(|i| self.monday + Duration::days(i)).collect();
@@ -96,10 +175,8 @@ impl WeekPage {
                     ui.add_space(gutter);
                     for item in &all_day {
                         let label = format!("{} {}: {}", weekday_short(item.day), item.day.day(), item.title);
-                        if w::filter_chip(ui, th, &label, false) && item.kind == ItemKind::Event {
-                            if let Some(id) = item.ref_id {
-                                self.dialog = EventDialog::edit(s, id);
-                            }
+                        if w::filter_chip(ui, th, &label, false) {
+                            self.dialog = Open::for_item(s, item);
                         }
                     }
                 });
@@ -115,17 +192,8 @@ impl WeekPage {
             }
             area.show(ui, |ui| {
                 match time_grid(ui, th, 7, &timed, &|i: &AgendaItem| (i.day - monday).num_days().clamp(0, 6) as usize, now_col) {
-                    Some(Hit::Block(idx)) => {
-                        let item = timed[idx];
-                        if item.kind == ItemKind::Event {
-                            if let Some(id) = item.ref_id {
-                                self.dialog = EventDialog::edit(s, id);
-                            }
-                        } else {
-                            self.notice.say(t("Classes, routines and shifts are edited under Timetable (coming to this version)."));
-                        }
-                    }
-                    Some(Hit::Empty(col, minute)) => self.dialog = Some(EventDialog::new_at(days[col], minute)),
+                    Some(Hit::Block(idx)) => self.dialog = Open::for_item(s, timed[idx]),
+                    Some(Hit::Empty(col, minute)) => self.dialog = Some(Open::Event(EventDialog::new_at(days[col], minute))),
                     None => {}
                 }
             });

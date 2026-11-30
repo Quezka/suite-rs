@@ -10,6 +10,7 @@ pub mod quick_log;
 pub mod task_dialog;
 pub mod tasks;
 pub mod time_grid;
+pub mod timetable;
 pub mod today;
 pub mod week;
 pub mod window;

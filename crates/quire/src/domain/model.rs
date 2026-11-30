@@ -164,11 +164,22 @@ pub struct Routine {
     pub weekdays: Vec<u8>,
     pub color: String,
     pub id: Option<i64>,
+    /// how long; 0 = a moment (milestone)
+    pub minutes: i32,
 }
 
 impl Routine {
     pub fn new(title: &str, minute: i32) -> Self {
-        Self { title: title.to_string(), minute, weekdays: (0..7).collect(), color: "#f5a524".into(), id: None }
+        Self { title: title.to_string(), minute, weekdays: (0..7).collect(), color: "#f5a524".into(), id: None, minutes: 0 }
+    }
+
+    /// = python `Routine.time`
+    pub fn time(&self) -> TimeRange {
+        if self.minutes <= 0 {
+            milestone_time(self.minute)
+        } else {
+            TimeRange { start: self.minute, end: MINUTES_PER_DAY.min(self.minute + self.minutes) }
+        }
     }
 
     pub fn validate(&self) -> Checked {
@@ -180,6 +191,9 @@ impl Routine {
         }
         if self.weekdays.is_empty() || self.weekdays.iter().any(|d| *d > 6) {
             return err("Pick at least one day of the week.");
+        }
+        if !(0..=12 * 60).contains(&self.minutes) {
+            return err("A routine lasts at most 12 hours.");
         }
         Ok(())
     }

@@ -246,20 +246,21 @@ impl RoutineRepository for SqliteRoutines {
             let mut weekdays: Vec<u8> = days.split(',').filter_map(|d| d.trim().parse().ok()).collect();
             weekdays.sort();
             weekdays.dedup();
-            Ok(Routine { title: r.get("title")?, minute: r.get("start_min")?, weekdays, color: r.get("color")?, id: Some(r.get("id")?) })
+            Ok(Routine { title: r.get("title")?, minute: r.get("start_min")?, weekdays, color: r.get("color")?, id: Some(r.get("id")?),
+                minutes: r.get::<_, Option<i32>>("minutes")?.unwrap_or(0) })
         }).map_err(store)?;
         rows.collect::<Result<_, _>>().map_err(store)
     }
 
     fn add(&self, r: &Routine) -> AppResult<i64> {
-        self.0.conn.execute("INSERT INTO routines (title, start_min, weekdays, color) VALUES (?, ?, ?, ?)",
-            params![r.title, r.minute, weekdays(&r.weekdays), r.color]).map_err(store)?;
+        self.0.conn.execute("INSERT INTO routines (title, start_min, weekdays, color, minutes) VALUES (?, ?, ?, ?, ?)",
+            params![r.title, r.minute, weekdays(&r.weekdays), r.color, r.minutes]).map_err(store)?;
         Ok(self.0.conn.last_insert_rowid())
     }
 
     fn update(&self, r: &Routine) -> AppResult {
-        self.0.conn.execute("UPDATE routines SET title = ?, start_min = ?, weekdays = ?, color = ? WHERE id = ?",
-            params![r.title, r.minute, weekdays(&r.weekdays), r.color, r.id]).map(|_| ()).map_err(store)
+        self.0.conn.execute("UPDATE routines SET title = ?, start_min = ?, weekdays = ?, color = ?, minutes = ? WHERE id = ?",
+            params![r.title, r.minute, weekdays(&r.weekdays), r.color, r.minutes, r.id]).map(|_| ()).map_err(store)
     }
 
     fn delete(&self, id: i64) -> AppResult {

@@ -46,7 +46,7 @@ pub struct TodayPage {
     picking: bool,
     notice: Notice,
     quick_log: QuickLog,
-    dialog: Option<EventDialog>,
+    dialog: Option<super::week::Open>,
     /// day the grid was scrolled to its morning for
     scrolled_for: Option<NaiveDate>,
 }
@@ -220,15 +220,8 @@ impl TodayPage {
                 self.scrolled_for = Some(self.day);
             }
             area.show(ui, |ui| match time_grid(ui, th, 1, &timed, &|_: &AgendaItem| 0, now) {
-                Some(Hit::Block(idx)) => {
-                    let item = timed[idx];
-                    if item.kind == crate::application::planner::ItemKind::Event {
-                        if let Some(id) = item.ref_id {
-                            self.dialog = EventDialog::edit(s, id);
-                        }
-                    }
-                }
-                Some(Hit::Empty(_, minute)) => self.dialog = Some(EventDialog::new_at(self.day, minute)),
+                Some(Hit::Block(idx)) => self.dialog = super::week::Open::for_item(s, timed[idx]),
+                Some(Hit::Empty(_, minute)) => self.dialog = Some(super::week::Open::Event(EventDialog::new_at(self.day, minute))),
                 None => {}
             });
         });

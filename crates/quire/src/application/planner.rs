@@ -104,7 +104,7 @@ fn event_item(e: &Event) -> AgendaItem {
 
 fn routine_items(routines: &[Routine], day: NaiveDate) -> Vec<AgendaItem> {
     routines.iter().filter(|r| r.occurs_on(day))
-        .map(|r| AgendaItem::new(ItemKind::Routine, r.id, day, milestone_time(r.minute), &r.title, &r.color)).collect()
+        .map(|r| AgendaItem::new(ItemKind::Routine, r.id, day, r.time(), &r.title, &r.color)).collect()
 }
 
 pub struct PlannerService {
@@ -213,6 +213,8 @@ pub struct EventInput {
 pub struct RoutineInput {
     pub title: String,
     pub minute: i32,
+    /// 0 = a moment
+    pub minutes: i32,
     pub weekdays: Vec<u8>,
     pub color: String,
 }
@@ -259,7 +261,8 @@ impl PlannerService {
         let mut days = data.weekdays.clone();
         days.sort();
         days.dedup();
-        let mut routine = Routine { title: data.title.trim().into(), minute: data.minute, weekdays: days, color: data.color.clone(), id };
+        let mut routine = Routine { title: data.title.trim().into(), minute: data.minute, weekdays: days, color: data.color.clone(), id,
+                                   minutes: data.minutes };
         routine.validate()?;
         let id = match id {
             None => self.routines.add(&routine)?,
