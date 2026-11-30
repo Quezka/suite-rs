@@ -16,6 +16,7 @@ pub mod forms;
 pub mod i18n;
 pub mod glass;
 pub mod icons;
+pub mod intro;
 mod symbols;
 pub mod runner;
 pub mod style;

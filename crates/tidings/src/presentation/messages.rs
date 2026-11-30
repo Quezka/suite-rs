@@ -13,6 +13,7 @@ pub const MESSAGES: &[(&str, &str, &str)] = &[
     ("Loading…", "Caricamento…", "Загрузка…"),
     ("No price right now.", "Nessun prezzo al momento.", "Сейчас нет цены."),
     ("Russian", "Russo", "Русский"),
+    ("The same story from every side", "La stessa notizia da ogni lato", "Одна новость со всех сторон"),
     ("{n} sources", "{n} fonti", "{n} источн."),
     ("{n} · {u} {unit} ago", "{n} · {u} {unit} fa", "{n} · {u} {unit} назад"),
     ("min", "min", "мин"),

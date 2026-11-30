@@ -10,11 +10,13 @@ use tidings::presentation::window::TidingsWindow;
 struct Shown {
     window: TidingsWindow,
     dark: Option<bool>,
+    intro: quezka_kit::intro::Intro,
 }
 
 impl quezka_kit::App for Shown {
     fn ui(&mut self, ui: &mut egui::Ui, th: &quezka_kit::Tokens) {
         self.window.ui(ui, th);
+        self.intro.show(ui.ctx());
     }
     fn dark(&self) -> Option<bool> {
         self.dark
@@ -35,7 +37,10 @@ fn main() -> Result<(), String> {
     if let Some(tab) = value("--tab") {
         window.open(&tab);
     }
-    let mut shown = Shown { window, dark: flag("--dark").then_some(true) };
+    let intro = quezka_kit::intro::Intro::new("Tidings", tidings::presentation::i18n::t("The same story from every side"),
+        egui::Color32::from_rgb(0x93, 0x33, 0xEA), Some(("tidings-intro", include_bytes!("../../../icons/apps/tidings.svg"))),
+        value("--screenshot").is_some());
+    let mut shown = Shown { window, dark: flag("--dark").then_some(true), intro };
     if let Some(path) = value("--screenshot") {
         shown.window.settle();
         if shown.dark.is_none() {

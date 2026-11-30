@@ -8,6 +8,7 @@ use tether::presentation::window::TetherWindow;
 struct Shown {
     window: TetherWindow,
     dark: Option<bool>,
+    intro: quezka_kit::intro::Intro,
     /// tray (0.3): click = show window, menu = show | quit; tooltip = link status
     tray: Option<quezka_kit::tray::Tray>,
     tray_status: String,
@@ -32,6 +33,7 @@ impl quezka_kit::App for Shown {
             }
         }
         self.window.ui(ui, th);
+        self.intro.show(ui.ctx());
     }
     fn dark(&self) -> Option<bool> {
         self.dark
@@ -80,7 +82,10 @@ fn main() -> Result<(), String> {
     if let Some(section) = value("--section").and_then(|v| v.parse().ok()) {
         window = window.open(section, value("--thread"));
     }
-    let mut shown = Shown { window, dark: flag("--dark").map(|_| true), tray: None, tray_status: String::new() };
+    let intro = quezka_kit::intro::Intro::new("Tether", tether::presentation::i18n::t("Your phone on this computer"),
+        egui::Color32::from_rgb(0x0E, 0x74, 0x90), Some(("tether-intro", include_bytes!("../../../icons/apps/tether.svg"))),
+        screenshot.is_some() || flag("--background").is_some());
+    let mut shown = Shown { window, dark: flag("--dark").map(|_| true), tray: None, tray_status: String::new(), intro };
     if let Some(path) = screenshot {
         if shown.dark.is_none() { shown.dark = Some(false); }
         let w: f32 = value("--width").and_then(|v| v.parse().ok()).unwrap_or(1100.0);

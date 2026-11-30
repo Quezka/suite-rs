@@ -12,11 +12,13 @@ use quay::presentation::window;
 struct Shown {
     window: window::QuayWindow,
     dark: Option<bool>,
+    intro: quezka_kit::intro::Intro,
 }
 
 impl quezka_kit::App for Shown {
     fn ui(&mut self, ui: &mut egui::Ui, th: &quezka_kit::Tokens) {
         self.window.ui(ui, th);
+        self.intro.show(ui.ctx());
     }
     fn dark(&self) -> Option<bool> {
         self.dark
@@ -42,7 +44,10 @@ fn main() -> Result<(), String> {
         SuiteService::new(Arc::new(github::GitHubFeed::new(quay::VERSION)), platforms::for_this_computer(), autostart::for_this_computer())
     };
     let quiet = flag("--autostart").is_some();
-    let mut shown = Shown { window: window::QuayWindow::new(service, quay::infrastructure::icons::icon, quiet), dark: flag("--dark").map(|_| true) };
+    let intro_off = quiet || value("--screenshot").is_some();
+    let intro = quezka_kit::intro::Intro::new("Quay", quay::presentation::i18n::t("Install and update the apps"),
+        egui::Color32::from_rgb(0x33, 0x41, 0x55), quay::infrastructure::icons::icon("quay").map(|svg| ("quay-intro", svg)), intro_off);
+    let mut shown = Shown { window: window::QuayWindow::new(service, quay::infrastructure::icons::icon, quiet), dark: flag("--dark").map(|_| true), intro };
     if let Some(path) = value("--screenshot") {
         shown.window.settle();
         let w: f32 = value("--width").and_then(|v| v.parse().ok()).unwrap_or(820.0);
