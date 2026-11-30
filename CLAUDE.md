@@ -64,3 +64,5 @@ parity fixtures: `python3 tools/quire_fixtures.py` (python only, light) after an
 ## quire rust = python 0.56 plan (user yes 2026-11-30)
 python quire = feature freeze; rust gets: today grid + quick log, week, tasks, notes (block editor), school, work, focus, health (sleep/water/medicine), ideas, meals, passwords (vault file `<db>.vault` = scrypt n=2^16 r=8 p=1 + aes-gcm aad `quire-vault`, magic `QVLT1`), settings, sync ui, tray, notifications, digest, splash
 schema v22 + sync kinds = python (done 2026-11-30)
+done 2026-11-30: week page (`presentation/week.rs`, shared `time_grid.rs` 0..24 h opens at morning, `event_dialog.rs`); rust-only words -> `tools/quire_rust_only_messages.py` then `python3 tools/quire_messages.py`
+next: today time grid + quick log, tasks page, timetable dialogs (courses, routines, jobs/shifts), notes, then the rest of the list above
