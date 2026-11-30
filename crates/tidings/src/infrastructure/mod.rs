@@ -13,7 +13,7 @@ pub struct WebFeeds;
 
 impl Feeds for WebFeeds {
     fn fetch(&self, url: &str, source_id: &str) -> Result<Vec<Article>, String> {
-        let out = Command::new("curl")
+        let out = hidden(Command::new("curl"))
             .args(["-fsSL", "--max-time", "20", "--compressed", "-A", "Tidings/0.1 (news reader)", url])
             .stdin(Stdio::null()).stderr(Stdio::null()).output()
             .map_err(|e| e.to_string())?;
@@ -35,7 +35,7 @@ impl Feeds for WebFeeds {
         }).collect();
         let url = format!("https://query1.finance.yahoo.com/v8/finance/chart/{enc}?range={range}&interval={interval}");
         // yahoo refuses curl's own agent -> browser-like one
-        let out = Command::new("curl")
+        let out = hidden(Command::new("curl"))
             .args(["-fsSL", "--max-time", "20", "--compressed", "-A", "Mozilla/5.0 (Tidings news reader)", &url])
             .stdin(Stdio::null()).stderr(Stdio::null()).output()
             .map_err(|e| e.to_string())?;
@@ -270,4 +270,15 @@ mod chart_tests {
         assert_eq!((q.symbol.as_str(), q.name.as_str(), q.price, q.previous), ("AAPL", "Apple Inc.", 12.5, 10.0));
         assert_eq!(q.points, vec![(1, 10.0), (3, 12.5)]);
     }
+}
+
+/// No console window flashing up for each `curl` on Windows (the app has no console of its own).
+#[allow(unused_mut)] // mut used on windows only
+fn hidden(mut c: Command) -> Command {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    c
 }

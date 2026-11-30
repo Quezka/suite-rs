@@ -37,7 +37,7 @@ impl Intro {
         }
         let alpha = if t < HOLD { 1.0 } else { 1.0 - ((t - HOLD) / FADE) as f32 };
         let screen = ctx.content_rect();
-        egui::Area::new(Id::new("quezka-intro")).order(Order::Tooltip).fixed_pos(screen.min).fade_in(false).show(ctx, |ui| {
+        egui::Area::new(Id::NULL.with("quezka-intro")).order(Order::Tooltip).fixed_pos(screen.min).fade_in(false).show(ctx, |ui| {
             let p = ui.painter();
             let fade = |c: Color32| c.gamma_multiply(alpha);
             p.rect_filled(screen, 0.0, fade(darker(self.colour)));

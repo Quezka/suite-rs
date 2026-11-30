@@ -22,6 +22,12 @@ const fn app(key: &'static str, name: &'static str, tagline: &'static str, repo:
     SuiteApp { key, name, tagline, repo, windows_guid, windows_exe, package: key, command: key, linux_only: false }
 }
 
+/// On both, with a .deb named differently from its key (Rust apps: `quezka-<key>`).
+const fn both(key: &'static str, name: &'static str, tagline: &'static str, repo: &'static str, package: &'static str,
+              windows_guid: &'static str, windows_exe: &'static str) -> SuiteApp {
+    SuiteApp { key, name, tagline, repo, windows_guid, windows_exe, package, command: key, linux_only: false }
+}
+
 const fn linux(key: &'static str, name: &'static str, tagline: &'static str, repo: &'static str,
                package: &'static str, command: &'static str) -> SuiteApp {
     SuiteApp { key, name, tagline, repo, windows_guid: "", windows_exe: "", package, command, linux_only: true }
@@ -39,7 +45,7 @@ pub const CATALOG: [SuiteApp; 13] = [
     app("natter", "Natter", "WhatsApp Web in a light window of its own", "Quezka/natter", "8A41B7D0-13ED-40B1-A3DA-A5BCFA0C1DF7", "Natter.exe"),
     linux("loupe", "Loupe", "A laptop's camera elsewhere, and the laptop as a second screen", "Quezka/loupe", "loupe-quezka", "quezka-loupe"),
     linux("tether", "Tether", "Your phone on the computer: notifications, messages, calls, files", "Quezka/tether", "quezka-tether", "tether"),
-    linux("tidings", "Tidings", "Your own news reader: the same story from many sides, plus stock news", "Quezka/tidings", "quezka-tidings", "tidings"),
+    both("tidings", "Tidings", "Your own news reader: the same story from many sides, plus stock news", "Quezka/tidings", "quezka-tidings", "B1114F88-1419-42D3-99DC-1C152E9C0A20", "Tidings.exe"),
     app("quay", "Quay", "This launcher: installs and updates the suite", "Quezka/quay", "C2F81A6D-93B4-4D07-A5E1-7B3C0D94F2A8", "Quay.exe"),
 ];
 
