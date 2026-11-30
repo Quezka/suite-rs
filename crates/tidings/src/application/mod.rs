@@ -1,12 +1,14 @@
 //! Use cases: refresh feeds, the story list, blindspots, market news, editing sources and the watchlist.
 
-use crate::domain::{self, Article, Lean, Source, Story, Ticker};
+use crate::domain::{self, Article, Lean, Quote, Source, Span, Story, Ticker};
 
 /// The web: one source's latest articles (RSS or Atom).
 pub trait Feeds: Send + Sync {
     fn fetch(&self, url: &str, source_id: &str) -> Result<Vec<Article>, String>;
     /// news about one stock (a per-symbol finance feed)
     fn ticker_url(&self, symbol: &str) -> String;
+    /// price + history over `span` (no key needed)
+    fn quote(&self, symbol: &str, span: Span) -> Result<Quote, String>;
 }
 
 /// What's kept between runs.
@@ -47,6 +49,22 @@ impl News {
         let mut out: Vec<_> = self.sources.iter().filter(|s| s.on).map(|s| (s.feed.clone(), s.id.clone(), s.name.clone())).collect();
         out.extend(self.watchlist.iter().map(|t| (self.feeds.ticker_url(&t.symbol), ticker_source(&t.symbol), t.symbol.clone())));
         out
+    }
+
+    /// Symbols to price: the overview first, then the watchlist.
+    pub fn quote_symbols(&self) -> Vec<String> {
+        let mut out: Vec<String> = domain::OVERVIEW.iter().map(|(s, _)| s.to_string()).collect();
+        for t in &self.watchlist {
+            if !out.contains(&t.symbol) {
+                out.push(t.symbol.clone());
+            }
+        }
+        out
+    }
+
+    /// Prices for `symbols` anywhere (worker thread); ones that fail are left out.
+    pub fn fetch_quotes(feeds: &dyn Feeds, symbols: &[String], span: Span) -> Vec<Quote> {
+        symbols.iter().filter_map(|s| feeds.quote(s, span).ok()).collect()
     }
 
     /// The web side, shareable with a worker thread (fetching takes a while; the window stays live).
@@ -176,6 +194,9 @@ mod tests {
         fn fetch(&self, url: &str, id: &str) -> Result<Vec<Article>, String> {
             if url == "bad" { return Err("down".into()); }
             Ok(vec![Article { source: id.into(), title: format!("Apple news from {id}"), link: format!("{url}/1"), published: 990, summary: String::new() }])
+        }
+        fn quote(&self, _symbol: &str, _span: Span) -> Result<Quote, String> {
+            Err("offline".into())
         }
         fn ticker_url(&self, s: &str) -> String { format!("ticker/{s}") }
     }

@@ -3,7 +3,7 @@
 use std::sync::Mutex;
 
 use crate::application::{Feeds, Store};
-use crate::domain::{Article, Source, Ticker};
+use crate::domain::{Article, Quote, Source, Span, Ticker};
 
 pub const NOW: i64 = 1_794_830_400; // 2026-11-16 ~10:00 UTC
 
@@ -37,6 +37,21 @@ impl Feeds for DemoFeeds {
             published: NOW - h.2 * 60, summary: String::new(),
         }).collect())
     }
+    fn quote(&self, symbol: &str, span: Span) -> Result<Quote, String> {
+        // made-up but steady walk: same picture each run
+        let seed = symbol.bytes().fold(7u64, |h, b| h.wrapping_mul(31).wrapping_add(b as u64));
+        let base = 50.0 + (seed % 400) as f64;
+        let n = match span { Span::Day => 78, Span::Week => 65, Span::Month => 22, Span::HalfYear => 126, Span::Year => 252, Span::FiveYears => 260 };
+        let mut v = base;
+        let points: Vec<(i64, f64)> = (0..n).map(|i| {
+            let wiggle = (((seed >> (i % 32)) & 7) as f64 - 3.4) / 100.0;
+            v *= 1.0 + wiggle * 0.6;
+            (NOW - (n - i) as i64 * 3600, v)
+        }).collect();
+        let price = points.last().map(|p| p.1).unwrap_or(base);
+        Ok(Quote { symbol: symbol.into(), name: String::new(), currency: "USD".into(), price, previous: base, points })
+    }
+
     fn ticker_url(&self, symbol: &str) -> String {
         format!("demo:{symbol}")
     }

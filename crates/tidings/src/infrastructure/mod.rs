@@ -7,7 +7,7 @@ use std::process::{Command, Stdio};
 use serde_json::{json, Value};
 
 use crate::application::{Feeds, Store};
-use crate::domain::{parse_date, Article, Lean, Source, Ticker};
+use crate::domain::{parse_date, Article, Lean, Quote, Source, Span, Ticker};
 
 pub struct WebFeeds;
 
@@ -26,6 +26,41 @@ impl Feeds for WebFeeds {
     fn ticker_url(&self, symbol: &str) -> String {
         format!("https://feeds.finance.yahoo.com/rss/2.0/headline?s={symbol}&region=US&lang=en-US")
     }
+
+    fn quote(&self, symbol: &str, span: Span) -> Result<Quote, String> {
+        let (range, interval) = span.query();
+        let enc: String = symbol.bytes().map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'.' | b'-' | b'_' => (b as char).to_string(),
+            _ => format!("%{b:02X}"),
+        }).collect();
+        let url = format!("https://query1.finance.yahoo.com/v8/finance/chart/{enc}?range={range}&interval={interval}");
+        // yahoo refuses curl's own agent -> browser-like one
+        let out = Command::new("curl")
+            .args(["-fsSL", "--max-time", "20", "--compressed", "-A", "Mozilla/5.0 (Tidings news reader)", &url])
+            .stdin(Stdio::null()).stderr(Stdio::null()).output()
+            .map_err(|e| e.to_string())?;
+        if !out.status.success() {
+            return Err(format!("curl {}", out.status));
+        }
+        parse_chart(&String::from_utf8_lossy(&out.stdout))
+    }
+}
+
+/// Yahoo's chart JSON -> a quote (closes with gaps dropped).
+pub fn parse_chart(text: &str) -> Result<Quote, String> {
+    let v: Value = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    let r = v.pointer("/chart/result/0").ok_or("no result")?;
+    let meta = &r["meta"];
+    let s = |k: &str| meta.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
+    let times = r["timestamp"].as_array().cloned().unwrap_or_default();
+    let closes = r.pointer("/indicators/quote/0/close").and_then(Value::as_array).cloned().unwrap_or_default();
+    let points: Vec<(i64, f64)> = times.iter().zip(closes.iter())
+        .filter_map(|(t, c)| Some((t.as_i64()?, c.as_f64()?))).collect();
+    let price = meta.get("regularMarketPrice").and_then(Value::as_f64)
+        .or_else(|| points.last().map(|p| p.1)).ok_or("no price")?;
+    let previous = meta.get("chartPreviousClose").or_else(|| meta.get("previousClose")).and_then(Value::as_f64).unwrap_or(0.0);
+    let name = if s("shortName").is_empty() { s("longName") } else { s("shortName") };
+    Ok(Quote { symbol: s("symbol"), name, currency: s("currency"), price, previous, points })
 }
 
 /// RSS 2.0 `<item>` or Atom `<entry>` -> articles. Tags in titles/summaries are stripped.
@@ -92,6 +127,18 @@ pub fn default_sources() -> Vec<Source> {
         s("fatto", "Il Fatto Quotidiano", "https://www.ilfattoquotidiano.it/feed/", Lean::Left, "it"),
         s("giornale", "il Giornale", "https://www.ilgiornale.it/feed.xml", Lean::Right, "it"),
         s("libero", "Libero", "https://www.liberoquotidiano.it/rss.xml", Lean::Right, "it"),
+        // europe (english)
+        s("euronews", "Euronews", "https://www.euronews.com/rss?level=theme&name=news", Lean::Center, "en"),
+        s("politico_eu", "Politico Europe", "https://www.politico.eu/feed/", Lean::Center, "en"),
+        s("dw", "DW", "https://rss.dw.com/rdf/rss-en-all", Lean::Center, "en"),
+        s("france24", "France 24", "https://www.france24.com/en/rss", Lean::Center, "en"),
+        // russian (lean = rough guess: independent/exile press left of state media; user changes it in Sources)
+        s("meduza", "Meduza", "https://meduza.io/rss/all", Lean::CenterLeft, "ru"),
+        s("novaya_eu", "Novaya Gazeta Europe", "https://novayagazeta.eu/feed/rss", Lean::Left, "ru"),
+        s("kommersant", "Kommersant", "https://www.kommersant.ru/rss/news.xml", Lean::Center, "ru"),
+        s("rbc", "RBC", "https://rssexport.rbc.ru/rbcnews/news/30/full.rss", Lean::Center, "ru"),
+        s("interfax", "Interfax", "https://www.interfax.ru/rss", Lean::Center, "ru"),
+        s("tass", "TASS", "https://tass.ru/rss/v2.xml", Lean::Right, "ru"),
     ]
 }
 
@@ -101,8 +148,13 @@ pub struct FileStore {
 
 impl FileStore {
     pub fn new() -> Self {
-        let base = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/share"));
+        // windows: no HOME -> was a relative `.local/share` beside wherever it started; use %APPDATA%
+        let base = if cfg!(windows) {
+            std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
+        } else {
+            std::env::var_os("XDG_DATA_HOME").map(PathBuf::from)
+                .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/share"))
+        };
         let dir = base.join("tidings");
         let _ = std::fs::create_dir_all(&dir);
         Self { dir }
@@ -128,10 +180,27 @@ impl Store for FileStore {
     fn sources(&self) -> Vec<Source> {
         let Some(Value::Array(list)) = self.read("sources.json") else { return default_sources() };
         let s = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).unwrap_or_default().to_string();
-        list.iter().map(|v| Source {
+        let mut out: Vec<Source> = list.iter().map(|v| Source {
             id: s(v, "id"), name: s(v, "name"), feed: s(v, "feed"), lean: Lean::from_code(&s(v, "lean")),
             language: s(v, "language"), on: v.get("on").and_then(Value::as_bool).unwrap_or(true),
-        }).filter(|s| !s.id.is_empty()).collect()
+        }).filter(|s| !s.id.is_empty()).collect();
+        // new built-in sources reach old lists once; one the user removed stays removed (`offered.json`)
+        let offered: Vec<String> = match self.read("offered.json") {
+            Some(Value::Array(ids)) => ids.iter().filter_map(Value::as_str).map(str::to_string).collect(),
+            _ => out.iter().map(|x| x.id.clone()).collect(), // before 0.3: what's saved = what was offered
+        };
+        let defaults = default_sources();
+        for d in &defaults {
+            if !offered.contains(&d.id) && !out.iter().any(|x| x.id == d.id) {
+                out.push(d.clone());
+            }
+        }
+        let mut all = offered;
+        all.extend(defaults.into_iter().map(|d| d.id));
+        all.sort();
+        all.dedup();
+        self.write("offered.json", Value::Array(all.into_iter().map(Value::String).collect()));
+        out
     }
 
     fn save_sources(&self, sources: &[Source]) {
@@ -188,5 +257,17 @@ mod tests {
             <updated>1970-01-01T00:02:00Z</updated><summary>s</summary></entry></feed>"#;
         let b = parse_feed(atom, "s").unwrap();
         assert_eq!((b[0].link.as_str(), b[0].published), ("https://y/2", 120));
+    }
+}
+
+#[cfg(test)]
+mod chart_tests {
+    #[test]
+    fn reads_yahoo_chart() {
+        let json = r#"{"chart":{"result":[{"meta":{"currency":"USD","symbol":"AAPL","shortName":"Apple Inc.","regularMarketPrice":12.5,"chartPreviousClose":10.0},
+            "timestamp":[1,2,3],"indicators":{"quote":[{"close":[10.0,null,12.5]}]}}],"error":null}}"#;
+        let q = super::parse_chart(json).unwrap();
+        assert_eq!((q.symbol.as_str(), q.name.as_str(), q.price, q.previous), ("AAPL", "Apple Inc.", 12.5, 10.0));
+        assert_eq!(q.points, vec![(1, 10.0), (3, 12.5)]);
     }
 }

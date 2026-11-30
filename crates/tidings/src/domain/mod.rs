@@ -308,3 +308,92 @@ mod tests {
         assert_eq!(parse_date("nonsense"), None);
     }
 }
+
+
+/// How far back a price chart goes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Span {
+    Day,
+    Week,
+    Month,
+    HalfYear,
+    Year,
+    FiveYears,
+}
+
+impl Span {
+    pub const ALL: [Span; 6] = [Span::Day, Span::Week, Span::Month, Span::HalfYear, Span::Year, Span::FiveYears];
+    /// (range, interval) as the price service names them
+    pub fn query(self) -> (&'static str, &'static str) {
+        match self {
+            Span::Day => ("1d", "5m"),
+            Span::Week => ("5d", "30m"),
+            Span::Month => ("1mo", "1d"),
+            Span::HalfYear => ("6mo", "1d"),
+            Span::Year => ("1y", "1d"),
+            Span::FiveYears => ("5y", "1wk"),
+        }
+    }
+    pub fn label(self) -> &'static str {
+        match self {
+            Span::Day => "1D",
+            Span::Week => "5D",
+            Span::Month => "1M",
+            Span::HalfYear => "6M",
+            Span::Year => "1Y",
+            Span::FiveYears => "5Y",
+        }
+    }
+}
+
+/// A price and its recent history.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Quote {
+    pub symbol: String,
+    pub name: String,
+    pub currency: String,
+    pub price: f64,
+    /// close before the chart's first point (for the change over the span)
+    pub previous: f64,
+    /// (unix time, close), oldest first, gaps dropped
+    pub points: Vec<(i64, f64)>,
+}
+
+impl Quote {
+    /// Change over the shown span: (absolute, percent). Base = first point (or previous close for one day).
+    pub fn change(&self, span: Span) -> (f64, f64) {
+        let base = if span == Span::Day && self.previous > 0.0 { self.previous }
+            else { self.points.first().map(|p| p.1).unwrap_or(self.previous) };
+        if base <= 0.0 { return (0.0, 0.0); }
+        (self.price - base, (self.price - base) / base * 100.0)
+    }
+
+    pub fn low_high(&self) -> (f64, f64) {
+        self.points.iter().fold((f64::MAX, f64::MIN), |(lo, hi), p| (lo.min(p.1), hi.max(p.1)))
+    }
+}
+
+/// Indices and rates shown on top of Markets (symbol, name).
+pub const OVERVIEW: [(&str, &str); 6] = [
+    ("^GSPC", "S&P 500"),
+    ("^IXIC", "Nasdaq"),
+    ("^STOXX50E", "Euro Stoxx 50"),
+    ("FTSEMIB.MI", "FTSE MIB"),
+    ("EURUSD=X", "EUR/USD"),
+    ("BTC-USD", "Bitcoin"),
+];
+
+#[cfg(test)]
+mod quote_tests {
+    use super::*;
+
+    #[test]
+    fn change_over_span() {
+        let q = Quote { symbol: "X".into(), name: String::new(), currency: "USD".into(), price: 110.0, previous: 105.0,
+                        points: vec![(1, 100.0), (2, 120.0), (3, 110.0)] };
+        assert_eq!(q.change(Span::Month), (10.0, 10.0));
+        let (abs, _) = q.change(Span::Day);
+        assert_eq!(abs, 5.0);
+        assert_eq!(q.low_high(), (100.0, 120.0));
+    }
+}
