@@ -1,4 +1,4 @@
-//! quire-rs [--demo] [--page today|week|ideas] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
+//! quire-rs [--demo] [--page today|week|tasks|ideas] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
 //! beside python quire until parity; same db file
 
 use quire::bootstrap::{build_services, Overrides};
@@ -41,6 +41,7 @@ fn main() -> Result<(), String> {
     window.page = match value("--page").as_deref() {
         Some("ideas") => Page::Ideas,
         Some("week") => Page::Week,
+        Some("tasks") => Page::Tasks,
         _ => Page::Today,
     };
     let shot = value("--screenshot").is_some();

@@ -12,16 +12,19 @@ use super::i18n::t;
 use super::ideas::IdeasPage;
 use super::today::TodayPage;
 use super::week::WeekPage;
+use super::tasks::TasksPage;
 use crate::application::services::Services;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Page {
     Today,
     Week,
+    Tasks,
     Ideas,
 }
 
-const PAGES: [(Page, &str, &str); 3] = [(Page::Today, "today", "Today"), (Page::Week, "week", "Week"), (Page::Ideas, "idea", "Ideas")];
+const PAGES: [(Page, &str, &str); 4] = [(Page::Today, "today", "Today"), (Page::Week, "week", "Week"),
+    (Page::Tasks, "coursework", "Coursework"), (Page::Ideas, "idea", "Ideas")];
 
 pub struct QuireWindow {
     pub services: Services,
@@ -29,6 +32,7 @@ pub struct QuireWindow {
     pub page: Page,
     today: TodayPage,
     week: WeekPage,
+    tasks: TasksPage,
     ideas: IdeasPage,
 }
 
@@ -37,7 +41,7 @@ impl QuireWindow {
         let changes = Changes::watch(&services.bus);
         let today = TodayPage::new(services.planner.today());
         let week = WeekPage::new(services.planner.today());
-        Self { services, changes, page: Page::Today, today, week, ideas: IdeasPage::default() }
+        Self { services, changes, page: Page::Today, today, week, tasks: TasksPage::default(), ideas: IdeasPage::default() }
     }
 
     fn keys(&mut self, ctx: &egui::Context) {
@@ -46,7 +50,11 @@ impl QuireWindow {
             self.page = Page::Ideas;
             self.ideas.focus_entry = true;
         }
-        for (i, key) in [Key::Num1, Key::Num2, Key::Num3].into_iter().enumerate() {
+        if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::T)) {
+            self.page = Page::Tasks;
+            self.tasks.new_task(self.services.planner.today());
+        }
+        for (i, key) in [Key::Num1, Key::Num2, Key::Num3, Key::Num4].into_iter().enumerate() {
             if ctx.input_mut(|inp| inp.consume_key(Modifiers::COMMAND, key)) {
                 self.page = PAGES[i].0;
             }
@@ -112,6 +120,7 @@ impl QuireWindow {
         match self.page {
             Page::Today => self.today.ui(ui, th, &self.services, count, width),
             Page::Week => self.week.ui(ui, th, &self.services, count),
+            Page::Tasks => self.tasks.ui(ui, th, &self.services, count),
             Page::Ideas => {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| self.ideas.ui(ui, th, &self.services, count));
             }
