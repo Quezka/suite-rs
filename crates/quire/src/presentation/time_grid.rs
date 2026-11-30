@@ -17,11 +17,15 @@ pub enum Hit {
     Empty(usize, i32),
 }
 
-/// first and last hour shown: 7..22, widened to what the items need
-pub fn hours(items: &[&AgendaItem]) -> (i32, i32) {
-    let first = items.iter().map(|i| i.time.start / 60).min().unwrap_or(7).min(7);
-    let last = items.iter().map(|i| (i.time.end + 59) / 60).max().unwrap_or(22).max(22).min(24);
-    (first, last)
+/// whole day 0..24 (night shifts fit); the view opens scrolled to `morning_offset`
+pub fn hours(_items: &[&AgendaItem]) -> (i32, i32) {
+    (0, 24)
+}
+
+/// pixels to scroll so the day starts in view: first daytime item (>= 06:00) or 07:00, minus half an hour
+pub fn morning_offset(items: &[&AgendaItem]) -> f32 {
+    let first = items.iter().map(|i| i.time.start).filter(|m| *m >= 6 * 60).min().unwrap_or(7 * 60).min(8 * 60);
+    ((first - 30).max(0) as f32 / 60.0) * HOUR_PX
 }
 
 /// `items` = timed only (no all-day); `col_of` = which column each item sits in; `now` = (col, minute) for the red line
@@ -69,9 +73,12 @@ pub fn time_grid(ui: &mut Ui, th: &Tokens, cols: usize, items: &[&AgendaItem], c
             p.rect_filled(Rect::from_min_size(block.min, Vec2::new(4.0, block.height())), CornerRadius::same(2), color);
             let inner = block.shrink2(Vec2::new(8.0, 3.0));
             let title = if item.room.is_empty() { item.title.clone() } else { format!("{} · {}", item.title, item.room) };
+            // time line under the title only when there is room for both; title gets the rest (wraps, clipped)
+            let with_time = block.height() > 52.0;
+            let title_box = if with_time { Rect::from_min_max(inner.min, Pos2::new(inner.right(), inner.bottom() - 16.0)) } else { inner };
             let g = ui.painter().layout(title, Weight::SemiBold.font(13.5), th.text, inner.width().max(10.0));
-            p.with_clip_rect(inner).galley(inner.min, g, th.text);
-            if block.height() > 40.0 {
+            p.with_clip_rect(title_box).galley(inner.min, g, th.text);
+            if with_time {
                 p.with_clip_rect(inner).text(Pos2::new(inner.left(), inner.bottom()), Align2::LEFT_BOTTOM,
                     format!("{}–{}", fmt_min(item.time.start), fmt_min(item.time.end)), Weight::Regular.font(12.0), th.muted);
             }

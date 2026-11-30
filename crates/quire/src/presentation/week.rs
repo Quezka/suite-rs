@@ -11,7 +11,7 @@ use quezka_kit::Tokens;
 use super::common::{page_title, Notice};
 use super::event_dialog::{EventDialog, Outcome};
 use super::i18n::{month_name, month_short, t, weekday_short};
-use super::time_grid::{time_grid, Hit};
+use super::time_grid::{morning_offset, time_grid, Hit};
 use crate::application::planner::{AgendaItem, ItemKind};
 use crate::application::services::Services;
 
@@ -24,11 +24,13 @@ pub struct WeekPage {
     loaded: Option<(u64, NaiveDate, Vec<AgendaItem>)>,
     dialog: Option<EventDialog>,
     notice: Notice,
+    /// week the grid was last scrolled to the morning for
+    scrolled_for: Option<NaiveDate>,
 }
 
 impl WeekPage {
     pub fn new(today: NaiveDate) -> Self {
-        Self { monday: monday_of(today), loaded: None, dialog: None, notice: Notice::default() }
+        Self { monday: monday_of(today), loaded: None, dialog: None, notice: Notice::default(), scrolled_for: None }
     }
 
     fn items(&mut self, s: &Services, count: u64) -> Vec<AgendaItem> {
@@ -106,7 +108,12 @@ impl WeekPage {
             let monday = self.monday;
             let now = s.planner.clock.now();
             let now_col = days.iter().position(|d| *d == today).map(|c| (c, (now.hour() * 60 + now.minute()) as i32));
-            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            let mut area = egui::ScrollArea::vertical().auto_shrink([false, false]);
+            if self.scrolled_for != Some(monday) {
+                area = area.vertical_scroll_offset(morning_offset(&timed)); // new week: open at its morning
+                self.scrolled_for = Some(monday);
+            }
+            area.show(ui, |ui| {
                 match time_grid(ui, th, 7, &timed, &|i: &AgendaItem| (i.day - monday).num_days().clamp(0, 6) as usize, now_col) {
                     Some(Hit::Block(idx)) => {
                         let item = timed[idx];
