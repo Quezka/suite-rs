@@ -2,8 +2,8 @@
  "outgoing": [
   {
    "kind": "course",
-   "uid": "60da605cadfbef9506ff0b51af1195d0",
-   "modified": "2026-11-16T04:00:45.646Z",
+   "uid": "4682b2beffc60123f474406d1c9a390e",
+   "modified": "2026-11-30T10:53:42.564Z",
    "deleted": false,
    "data": {
     "name": "Mathematics",
@@ -35,8 +35,8 @@
   },
   {
    "kind": "course",
-   "uid": "2a9395a1366c26e1e84ff9ca80ed5260",
-   "modified": "2026-11-16T04:00:46.270Z",
+   "uid": "b086e28de91cbf4026257d8baee4103d",
+   "modified": "2026-11-30T10:53:43.226Z",
    "deleted": false,
    "data": {
     "name": "Biology",
@@ -62,8 +62,8 @@
   },
   {
    "kind": "course",
-   "uid": "db3fee22517bd3f28bb5281b5b766e6b",
-   "modified": "2026-11-16T04:00:45.678Z",
+   "uid": "d8c3245f52e6bf2b9775bbd1f6bab7af",
+   "modified": "2026-11-30T10:53:42.597Z",
    "deleted": false,
    "data": {
     "name": "English Literature",
@@ -95,8 +95,8 @@
   },
   {
    "kind": "course",
-   "uid": "bcf9e20aacbcec07e86e46f7031ae0fb",
-   "modified": "2026-11-16T04:00:45.693Z",
+   "uid": "a6510f64b49f45d72f35cd78518143b7",
+   "modified": "2026-11-30T10:53:42.638Z",
    "deleted": false,
    "data": {
     "name": "History",
@@ -122,8 +122,8 @@
   },
   {
    "kind": "course",
-   "uid": "fa7f3c1440419020ce09b57e2581af4c",
-   "modified": "2026-11-16T04:00:45.709Z",
+   "uid": "e19cc0c5c3ec1418332e7e1fc2719fb3",
+   "modified": "2026-11-30T10:53:42.653Z",
    "deleted": false,
    "data": {
     "name": "Chemistry",
@@ -149,8 +149,8 @@
   },
   {
    "kind": "course",
-   "uid": "815400544edb4e416712228b8c47ce45",
-   "modified": "2026-11-16T04:00:45.724Z",
+   "uid": "8e6c96dc9c174cbf03f88b64dfc8d0d7",
+   "modified": "2026-11-30T10:53:42.668Z",
    "deleted": false,
    "data": {
     "name": "PE",
@@ -171,7 +171,7 @@
   {
    "kind": "course",
    "uid": "ext:classeviva:subject:1",
-   "modified": "2026-11-16T04:00:46.246Z",
+   "modified": "2026-11-30T10:53:43.206Z",
    "deleted": false,
    "data": {
     "name": "Matematica",
@@ -185,7 +185,7 @@
   {
    "kind": "course",
    "uid": "ext:classeviva:subject:3",
-   "modified": "2026-11-16T04:00:46.295Z",
+   "modified": "2026-11-30T10:53:43.251Z",
    "deleted": false,
    "data": {
     "name": "Storia",
@@ -199,7 +199,7 @@
   {
    "kind": "course",
    "uid": "ext:classeviva:subject:4",
-   "modified": "2026-11-16T04:00:46.314Z",
+   "modified": "2026-11-30T10:53:43.267Z",
    "deleted": false,
    "data": {
     "name": "Lingua straniera inglese",
@@ -212,8 +212,8 @@
   },
   {
    "kind": "job",
-   "uid": "ad921913394355422917fd5dba8951fc",
-   "modified": "2026-11-16T04:00:46.074Z",
+   "uid": "c79ecef74a5a93c4c9b69d854579af1e",
+   "modified": "2026-11-30T10:53:43.054Z",
    "deleted": false,
    "data": {
     "name": "Pizzeria Da Mario",
@@ -239,7 +239,7 @@
       1080,
       270,
       30,
-      "2026-11-16",
+      "2026-11-30",
       null
      ],
      [
@@ -247,7 +247,7 @@
       1140,
       360,
       30,
-      "2026-11-16",
+      "2026-11-30",
       null
      ]
     ],
@@ -256,8 +256,8 @@
   },
   {
    "kind": "job",
-   "uid": "b8fe1cb175a064d9f3bbcb2a0c5c12cd",
-   "modified": "2026-11-16T04:00:46.094Z",
+   "uid": "168d6839d7372431109e04464cecc5f8",
+   "modified": "2026-11-30T10:53:43.077Z",
    "deleted": false,
    "data": {
     "name": "Maths tutoring",
@@ -283,11 +283,11 @@
   },
   {
    "kind": "event",
-   "uid": "260393e5bbdbe453c32ff8c7a5aa2248",
-   "modified": "2026-11-16T04:00:45.740Z",
+   "uid": "cdda507cc25c26d02358eea54fef7e6d",
+   "modified": "2026-11-30T10:53:42.685Z",
    "deleted": false,
    "data": {
-    "day": "2026-11-16",
+    "day": "2026-11-30",
     "start": 720,
     "end": 765,
     "title": "Lunch with Sam",
@@ -297,11 +297,11 @@
   },
   {
    "kind": "event",
-   "uid": "33ad73de99e2490d58600e45a95e52fa",
-   "modified": "2026-11-16T04:00:45.756Z",
+   "uid": "ebcfe817a7ced797703cdbf5d1815a12",
+   "modified": "2026-11-30T10:53:42.705Z",
    "deleted": false,
    "data": {
-    "day": "2026-11-16",
+    "day": "2026-11-30",
     "start": 960,
     "end": 1050,
     "title": "Study group",
@@ -311,11 +311,11 @@
   },
   {
    "kind": "event",
-   "uid": "c9971ba26cf351eb35bce3c818c99022",
-   "modified": "2026-11-16T04:00:45.771Z",
+   "uid": "d49fc406e71fa85ca5bc0bbf8013657e",
+   "modified": "2026-11-30T10:53:42.724Z",
    "deleted": false,
    "data": {
-    "day": "2026-11-20",
+    "day": "2026-12-04",
     "start": 1020,
     "end": 1140,
     "title": "Football practice",
@@ -325,14 +325,14 @@
   },
   {
    "kind": "task",
-   "uid": "7b1407e4708b2455a804c40be6c8148f",
-   "modified": "2026-11-16T04:00:45.787Z",
+   "uid": "ce5df2fdc1613caa6b511b8f01a89d11",
+   "modified": "2026-11-30T10:53:42.744Z",
    "deleted": false,
    "data": {
     "title": "Problem set 3 (q1–12)",
     "kind": "homework",
-    "course": "60da605cadfbef9506ff0b51af1195d0",
-    "due": "2026-11-17",
+    "course": "4682b2beffc60123f474406d1c9a390e",
+    "due": "2026-12-01",
     "done": false,
     "details": "",
     "external_id": null
@@ -340,14 +340,14 @@
   },
   {
    "kind": "task",
-   "uid": "4abc6251292d4b2bb45c6fd15c22b719",
-   "modified": "2026-11-16T04:00:45.801Z",
+   "uid": "47b76cb201fc8863e24a71a54de2308a",
+   "modified": "2026-11-30T10:53:42.764Z",
    "deleted": false,
    "data": {
     "title": "Read chapters 5–6 of Frankenstein",
     "kind": "reading",
-    "course": "db3fee22517bd3f28bb5281b5b766e6b",
-    "due": "2026-11-19",
+    "course": "d8c3245f52e6bf2b9775bbd1f6bab7af",
+    "due": "2026-12-03",
     "done": false,
     "details": "",
     "external_id": null
@@ -355,14 +355,14 @@
   },
   {
    "kind": "task",
-   "uid": "ce157d9a2a6a07ba7101513f38dfd701",
-   "modified": "2026-11-16T04:00:45.815Z",
+   "uid": "d882c01ae58af472a23d71a57b7d50d2",
+   "modified": "2026-11-30T10:53:42.782Z",
    "deleted": false,
    "data": {
     "title": "Cell respiration lab report",
     "kind": "assignment",
-    "course": "2a9395a1366c26e1e84ff9ca80ed5260",
-    "due": "2026-11-22",
+    "course": "b086e28de91cbf4026257d8baee4103d",
+    "due": "2026-12-06",
     "done": false,
     "details": "",
     "external_id": null
@@ -370,14 +370,14 @@
   },
   {
    "kind": "task",
-   "uid": "c7697df1de5f708c240883da5b0af281",
-   "modified": "2026-11-16T04:00:45.828Z",
+   "uid": "aa58af5cf5daa1919f5bf130885b55e7",
+   "modified": "2026-11-30T10:53:42.810Z",
    "deleted": false,
    "data": {
     "title": "Unit test: Industrial Revolution",
     "kind": "exam",
-    "course": "bcf9e20aacbcec07e86e46f7031ae0fb",
-    "due": "2026-11-25",
+    "course": "a6510f64b49f45d72f35cd78518143b7",
+    "due": "2026-12-09",
     "done": false,
     "details": "",
     "external_id": null
@@ -385,14 +385,14 @@
   },
   {
    "kind": "task",
-   "uid": "c462bf266b8a4d67c7611d68ad462c38",
-   "modified": "2026-11-16T04:00:45.843Z",
+   "uid": "b41f1952626d7b92fc8f0c76cc0733cc",
+   "modified": "2026-11-30T10:53:42.824Z",
    "deleted": false,
    "data": {
     "title": "Titration pre-lab questions",
     "kind": "homework",
-    "course": "fa7f3c1440419020ce09b57e2581af4c",
-    "due": "2026-11-15",
+    "course": "e19cc0c5c3ec1418332e7e1fc2719fb3",
+    "due": "2026-11-29",
     "done": false,
     "details": "",
     "external_id": null
@@ -400,14 +400,14 @@
   },
   {
    "kind": "task",
-   "uid": "53ddc48b515fae1f187f04d401ddaf59",
-   "modified": "2026-11-16T04:00:45.858Z",
+   "uid": "12e86dc522eb58085f6bb6b659d123ad",
+   "modified": "2026-11-30T10:53:42.838Z",
    "deleted": false,
    "data": {
     "title": "Buy a new graphing calculator",
     "kind": "task",
     "course": null,
-    "due": "2026-11-16",
+    "due": "2026-11-30",
     "done": false,
     "details": "",
     "external_id": null
@@ -415,8 +415,8 @@
   },
   {
    "kind": "task",
-   "uid": "fd04bfb2c921f55dcc6bd18e93c2613d",
-   "modified": "2026-11-16T04:00:45.874Z",
+   "uid": "cf0472e1c82c8dfd209c0211698788af",
+   "modified": "2026-11-30T10:53:42.854Z",
    "deleted": false,
    "data": {
     "title": "Return library books",
@@ -430,14 +430,14 @@
   },
   {
    "kind": "task",
-   "uid": "5afb981c6f599230e4928ecf7824f068",
-   "modified": "2026-11-16T04:00:45.890Z",
+   "uid": "d75712cedbc1e01e6403ef383b88b865",
+   "modified": "2026-11-30T10:53:42.872Z",
    "deleted": false,
    "data": {
     "title": "Vocabulary list 4",
     "kind": "homework",
-    "course": "db3fee22517bd3f28bb5281b5b766e6b",
-    "due": "2026-11-14",
+    "course": "d8c3245f52e6bf2b9775bbd1f6bab7af",
+    "due": "2026-11-28",
     "done": true,
     "details": "",
     "external_id": null
@@ -446,7 +446,7 @@
   {
    "kind": "task",
    "uid": "ext:classeviva:agenda:a1",
-   "modified": "2026-11-16T04:00:46.334Z",
+   "modified": "2026-11-30T10:53:43.281Z",
    "deleted": false,
    "data": {
     "title": "Pag. 112 es. 4-9",
@@ -461,7 +461,7 @@
   {
    "kind": "task",
    "uid": "ext:classeviva:agenda:a2",
-   "modified": "2026-11-16T04:00:46.355Z",
+   "modified": "2026-11-30T10:53:43.296Z",
    "deleted": false,
    "data": {
     "title": "Verifica: Rivoluzione francese",
@@ -476,7 +476,7 @@
   {
    "kind": "task",
    "uid": "ext:classeviva:homework:h1",
-   "modified": "2026-11-16T04:00:46.378Z",
+   "modified": "2026-11-30T10:53:43.313Z",
    "deleted": false,
    "data": {
     "title": "Workbook p. 18, exercises 1-4",
@@ -491,7 +491,7 @@
   {
    "kind": "task",
    "uid": "ext:classeviva:homework:h2",
-   "modified": "2026-11-16T04:00:46.403Z",
+   "modified": "2026-11-30T10:53:43.331Z",
    "deleted": false,
    "data": {
     "title": "Riassunto del capitolo 2",
@@ -505,8 +505,8 @@
   },
   {
    "kind": "notebook",
-   "uid": "32250b72412a0267cb7357a1bba178b2",
-   "modified": "2026-11-16T04:00:46.011Z",
+   "uid": "9e1a13703afc26fc242b6f49ca750dd5",
+   "modified": "2026-11-30T10:53:42.992Z",
    "deleted": false,
    "data": {
     "name": "Trips",
@@ -515,139 +515,111 @@
   },
   {
    "kind": "note",
-   "uid": "69d018cca55efbbab9a930cd86dc8320",
-   "modified": "2026-11-16T04:00:45.907Z",
+   "uid": "06193575ead7830a4d3d6eafd6b00e61",
+   "modified": "2026-11-30T10:53:42.892Z",
    "deleted": false,
    "data": {
     "title": "Biology: cellular respiration",
     "body": "# Biology: cellular respiration\n\n**Equation:** C6H12O6 + 6 O2 → 6 CO2 + 6 H2O + energy (ATP)\n\n## Stages\n1. Glycolysis: cytoplasm, 2 ATP\n2. Krebs cycle: mitochondrial matrix\n3. Electron transport chain: inner membrane, ~34 ATP\n\n- [x] Review diagram on p. 112\n- [ ] Ask about anaerobic pathways\n",
-    "course": "2a9395a1366c26e1e84ff9ca80ed5260",
+    "course": "b086e28de91cbf4026257d8baee4103d",
     "pinned": false,
-    "updated": "2026-11-16T05:00:45",
+    "updated": "2026-11-30T11:53:42",
     "topic": "Cell biology",
     "notebook": null
    }
   },
   {
    "kind": "note",
-   "uid": "3fe78eab3efa57051a50d966ed3ec000",
-   "modified": "2026-11-16T04:00:45.924Z",
+   "uid": "c59533aeab383d0d125951a7c7bb040a",
+   "modified": "2026-11-30T10:53:42.907Z",
    "deleted": false,
    "data": {
     "title": "Mitochondria",
     "body": "# Mitochondria\n\nThe powerhouse of the cell: inner membrane folds (cristae) increase surface area for the electron transport chain.\n",
-    "course": "2a9395a1366c26e1e84ff9ca80ed5260",
+    "course": "b086e28de91cbf4026257d8baee4103d",
     "pinned": false,
-    "updated": "2026-11-16T05:00:45",
+    "updated": "2026-11-30T11:53:42",
     "topic": "Cell biology",
     "notebook": null
    }
   },
   {
    "kind": "note",
-   "uid": "18071b450dfab28ba3eeeb88450d5cd7",
-   "modified": "2026-11-16T04:00:45.940Z",
+   "uid": "bbd32398b9855b8667f8314fa656cec6",
+   "modified": "2026-11-30T10:53:42.927Z",
    "deleted": false,
    "data": {
     "title": "Mendel's laws",
     "body": "# Mendel's laws\n\n1. Segregation\n2. Independent assortment\n",
-    "course": "2a9395a1366c26e1e84ff9ca80ed5260",
+    "course": "b086e28de91cbf4026257d8baee4103d",
     "pinned": false,
-    "updated": "2026-11-16T05:00:45",
+    "updated": "2026-11-30T11:53:42",
     "topic": "Genetics",
     "notebook": null
    }
   },
   {
    "kind": "note",
-   "uid": "63d943ad74c178f341fbc5a51165adce",
-   "modified": "2026-11-16T04:00:45.956Z",
+   "uid": "190a9d059ec8114c97582b7b3e321a1b",
+   "modified": "2026-11-30T10:53:42.945Z",
    "deleted": false,
    "data": {
     "title": "Frankenstein: themes",
     "body": "# Frankenstein: themes\n\n- Ambition and its costs\n- Isolation\n- *Nature vs. nurture*\n\n> \"Beware; for I am fearless, and therefore powerful.\"\n",
-    "course": "db3fee22517bd3f28bb5281b5b766e6b",
+    "course": "d8c3245f52e6bf2b9775bbd1f6bab7af",
     "pinned": false,
-    "updated": "2026-11-16T05:00:45",
+    "updated": "2026-11-30T11:53:42",
     "topic": "Frankenstein",
     "notebook": null
    }
   },
   {
    "kind": "note",
-   "uid": "9e644e64f34a05e3e5f6ec4bf88bed45",
-   "modified": "2026-11-16T04:00:45.990Z",
+   "uid": "139acb6ecc2d922d650ee6d4a4900413",
+   "modified": "2026-11-30T10:53:42.974Z",
    "deleted": false,
    "data": {
     "title": "Ideas",
     "body": "# Ideas\n\nThings I want to try this term:\n\n- Pomodoro for maths homework\n- Join the robotics club\n",
     "course": null,
     "pinned": true,
-    "updated": "2026-11-16T05:00:45",
+    "updated": "2026-11-30T11:53:42",
     "topic": "",
     "notebook": null
    }
   },
   {
    "kind": "note",
-   "uid": "24aa8b0e66811245ed6a8f8b6b579fd2",
-   "modified": "2026-11-16T04:00:46.028Z",
+   "uid": "3669f85027af97ea6b8d6200739bea94",
+   "modified": "2026-11-30T10:53:43.021Z",
    "deleted": false,
    "data": {
     "title": "Museum trip",
     "body": "# Museum trip\n\n- Bring the permission slip\n- Meet at 8:15 at the gate\n",
     "course": null,
     "pinned": false,
-    "updated": "2026-11-16T05:00:46",
+    "updated": "2026-11-30T11:53:43",
     "topic": "School",
-    "notebook": "32250b72412a0267cb7357a1bba178b2"
+    "notebook": "9e1a13703afc26fc242b6f49ca750dd5"
    }
   },
   {
    "kind": "journal",
-   "uid": "day:2026-11-16",
-   "modified": "2026-11-16T04:00:46.045Z",
+   "uid": "day:2026-11-30",
+   "modified": "2026-11-30T10:53:43.037Z",
    "deleted": false,
    "data": {
-    "day": "2026-11-16",
+    "day": "2026-11-30",
     "body": "Remember to bring the permission slip for the museum trip."
    }
   },
   {
    "kind": "shift",
-   "uid": "974b4fbbd085a40a19a14c9222c1bfdd",
-   "modified": "2026-11-16T04:00:46.113Z",
+   "uid": "4239ad048372a338347adffa688939d7",
+   "modified": "2026-11-30T10:53:43.092Z",
    "deleted": false,
    "data": {
-    "job": "b8fe1cb175a064d9f3bbcb2a0c5c12cd",
-    "day": "2026-11-19",
-    "start": 960,
-    "duration": 90,
-    "break": 0,
-    "notes": ""
-   }
-  },
-  {
-   "kind": "shift",
-   "uid": "920a1df392d47cead5001bda15bf25e4",
-   "modified": "2026-11-16T04:00:46.130Z",
-   "deleted": false,
-   "data": {
-    "job": "b8fe1cb175a064d9f3bbcb2a0c5c12cd",
-    "day": "2026-11-26",
-    "start": 960,
-    "duration": 90,
-    "break": 0,
-    "notes": ""
-   }
-  },
-  {
-   "kind": "shift",
-   "uid": "14a10f67ac0077cf0d06f6009ed5768d",
-   "modified": "2026-11-16T04:00:46.146Z",
-   "deleted": false,
-   "data": {
-    "job": "b8fe1cb175a064d9f3bbcb2a0c5c12cd",
+    "job": "168d6839d7372431109e04464cecc5f8",
     "day": "2026-12-03",
     "start": 960,
     "duration": 90,
@@ -657,12 +629,40 @@
   },
   {
    "kind": "shift",
-   "uid": "ad8e058889f8354cfaeba015c8055386",
-   "modified": "2026-11-16T04:00:46.166Z",
+   "uid": "4f0c9ee71bd8bbc09549f8aacdc13d07",
+   "modified": "2026-11-30T10:53:43.109Z",
    "deleted": false,
    "data": {
-    "job": "b8fe1cb175a064d9f3bbcb2a0c5c12cd",
+    "job": "168d6839d7372431109e04464cecc5f8",
     "day": "2026-12-10",
+    "start": 960,
+    "duration": 90,
+    "break": 0,
+    "notes": ""
+   }
+  },
+  {
+   "kind": "shift",
+   "uid": "5f16dd65321708b6dfea4afe23f4e2cd",
+   "modified": "2026-11-30T10:53:43.130Z",
+   "deleted": false,
+   "data": {
+    "job": "168d6839d7372431109e04464cecc5f8",
+    "day": "2026-12-17",
+    "start": 960,
+    "duration": 90,
+    "break": 0,
+    "notes": ""
+   }
+  },
+  {
+   "kind": "shift",
+   "uid": "b35b2f7ed901f346e2c1624cd666ac12",
+   "modified": "2026-11-30T10:53:43.148Z",
+   "deleted": false,
+   "data": {
+    "job": "168d6839d7372431109e04464cecc5f8",
+    "day": "2026-12-24",
     "start": 960,
     "duration": 90,
     "break": 0,
@@ -675,6 +675,7 @@
   "CREATE INDEX idx_events_day ON events(day)",
   "CREATE INDEX idx_focus_started ON focus_sessions(started)",
   "CREATE INDEX idx_lessons_day ON lessons(day)",
+  "CREATE INDEX idx_meals_day ON meals(day)",
   "CREATE INDEX idx_shifts_day ON shifts(day)",
   "CREATE INDEX idx_tasks_due ON tasks(due)",
   "CREATE INDEX idx_transaction_day ON transactions(day)",
@@ -688,6 +689,7 @@
   "CREATE TABLE jobs (\n    id          INTEGER PRIMARY KEY,\n    name        TEXT NOT NULL,\n    color       TEXT NOT NULL DEFAULT '#0090ff',\n    hourly_rate REAL,\n    deductions  REAL NOT NULL DEFAULT 0\n, pay_mode TEXT NOT NULL DEFAULT 'hourly', monthly_pay REAL, mensilities INTEGER NOT NULL DEFAULT 13, contract_start TEXT, contract_end TEXT, tax_model TEXT NOT NULL DEFAULT 'flat', inps REAL NOT NULL DEFAULT 9.19, addizionali REAL NOT NULL DEFAULT 0, fixed_term INTEGER NOT NULL DEFAULT 1, cuneo INTEGER NOT NULL DEFAULT 0, payday INTEGER, pays_previous_month INTEGER NOT NULL DEFAULT 1, payday_since TEXT, uid TEXT, modified TEXT, dirty INTEGER NOT NULL DEFAULT 0)",
   "CREATE TABLE journal (\n    day  TEXT PRIMARY KEY,\n    body TEXT NOT NULL DEFAULT ''\n, uid TEXT, modified TEXT, dirty INTEGER NOT NULL DEFAULT 0)",
   "CREATE TABLE lessons (\n    external_id TEXT PRIMARY KEY,\n    day         TEXT NOT NULL,\n    subject     TEXT NOT NULL,\n    topic       TEXT NOT NULL DEFAULT '',\n    teacher     TEXT NOT NULL DEFAULT '',\n    hour        INTEGER NOT NULL DEFAULT 0,\n    course_id   INTEGER REFERENCES courses(id) ON DELETE SET NULL\n)",
+  "CREATE TABLE meals (\n    id          INTEGER PRIMARY KEY,\n    day         TEXT NOT NULL,\n    slot        TEXT NOT NULL,\n    title       TEXT NOT NULL,\n    ingredients TEXT NOT NULL DEFAULT '',\n    prep_day    TEXT\n, uid TEXT, modified TEXT, dirty INTEGER NOT NULL DEFAULT 0)",
   "CREATE TABLE medicine_doses (\n    id          INTEGER PRIMARY KEY,\n    medicine_id INTEGER NOT NULL REFERENCES medicines(id) ON DELETE CASCADE,\n    day         TEXT NOT NULL,\n    planned     INTEGER NOT NULL,\n    taken       INTEGER NOT NULL DEFAULT 1,\n    at_min      INTEGER NOT NULL DEFAULT 0\n, uid TEXT, modified TEXT, dirty INTEGER NOT NULL DEFAULT 0)",
   "CREATE TABLE medicines (\n    id       INTEGER PRIMARY KEY,\n    name     TEXT NOT NULL,\n    dose     TEXT NOT NULL DEFAULT '',\n    times    TEXT NOT NULL DEFAULT '',\n    weekdays TEXT NOT NULL DEFAULT '',\n    active   INTEGER NOT NULL DEFAULT 1,\n    notes    TEXT NOT NULL DEFAULT ''\n, uid TEXT, modified TEXT, dirty INTEGER NOT NULL DEFAULT 0)",
   "CREATE TABLE note_images (\n    id    INTEGER PRIMARY KEY,\n    uid   TEXT,\n    mime  TEXT NOT NULL,\n    data  BLOB NOT NULL\n, modified TEXT, dirty INTEGER NOT NULL DEFAULT 0)",
@@ -695,13 +697,14 @@
   "CREATE TABLE notes (\n    id        INTEGER PRIMARY KEY,\n    title     TEXT NOT NULL DEFAULT 'Untitled',\n    body      TEXT NOT NULL DEFAULT '',\n    course_id INTEGER REFERENCES courses(id) ON DELETE SET NULL,\n    pinned    INTEGER NOT NULL DEFAULT 0,\n    updated   TEXT NOT NULL,\n    topic     TEXT NOT NULL DEFAULT ''\n, notebook_id INTEGER REFERENCES notebooks(id) ON DELETE SET NULL, uid TEXT, modified TEXT, dirty INTEGER NOT NULL DEFAULT 0)",
   "CREATE TABLE register_items (\n    kind        TEXT NOT NULL,      -- 'absence', 'notice', 'book', 'document'\n    external_id TEXT NOT NULL,\n    day         TEXT,\n    data        TEXT NOT NULL,      -- JSON\n    PRIMARY KEY (kind, external_id)\n)",
   "CREATE TABLE register_subjects (\n    external_id TEXT PRIMARY KEY,\n    name        TEXT NOT NULL,\n    teachers    TEXT NOT NULL DEFAULT ''\n)",
-  "CREATE TABLE routines (\n    id        INTEGER PRIMARY KEY,\n    title     TEXT NOT NULL,\n    start_min INTEGER NOT NULL,\n    weekdays  TEXT NOT NULL DEFAULT '0,1,2,3,4,5,6',\n    color     TEXT NOT NULL DEFAULT '#f5a524'\n, uid TEXT, modified TEXT, dirty INTEGER NOT NULL DEFAULT 0)",
+  "CREATE TABLE routines (\n    id        INTEGER PRIMARY KEY,\n    title     TEXT NOT NULL,\n    start_min INTEGER NOT NULL,\n    weekdays  TEXT NOT NULL DEFAULT '0,1,2,3,4,5,6',\n    color     TEXT NOT NULL DEFAULT '#f5a524',\n    minutes   INTEGER NOT NULL DEFAULT 0\n, uid TEXT, modified TEXT, dirty INTEGER NOT NULL DEFAULT 0)",
   "CREATE TABLE school_days (day TEXT PRIMARY KEY)",
   "CREATE TABLE settings (\n    key   TEXT PRIMARY KEY,\n    value TEXT NOT NULL\n)",
   "CREATE TABLE shift_patterns (\n    id           INTEGER PRIMARY KEY,\n    job_id       INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,\n    weekday      INTEGER NOT NULL,\n    start_min    INTEGER NOT NULL,\n    duration_min INTEGER NOT NULL,\n    break_min    INTEGER NOT NULL DEFAULT 0,\n    since        TEXT,\n    until        TEXT\n)",
   "CREATE TABLE shift_skips (\n    job_id    INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,\n    day       TEXT NOT NULL,\n    start_min INTEGER NOT NULL,\n    PRIMARY KEY (job_id, day, start_min)\n)",
   "CREATE TABLE shifts (\n    id            INTEGER PRIMARY KEY,\n    job_id        INTEGER NOT NULL REFERENCES jobs(id) ON DELETE CASCADE,\n    day           TEXT NOT NULL,\n    start_min     INTEGER NOT NULL,\n    duration_min  INTEGER NOT NULL,\n    break_min     INTEGER NOT NULL DEFAULT 0,\n    notes         TEXT NOT NULL DEFAULT ''\n, uid TEXT, modified TEXT, dirty INTEGER NOT NULL DEFAULT 0)",
   "CREATE TABLE sleep_logs (\n    day     TEXT PRIMARY KEY,\n    asleep  INTEGER NOT NULL,\n    woke    INTEGER NOT NULL,\n    quality INTEGER,\n    note    TEXT NOT NULL DEFAULT ''\n, uid TEXT, modified TEXT, dirty INTEGER NOT NULL DEFAULT 0)",
+  "CREATE TABLE sleep_state (\n    id    INTEGER PRIMARY KEY CHECK (id = 1),\n    since TEXT\n, uid TEXT, modified TEXT, dirty INTEGER NOT NULL DEFAULT 0)",
   "CREATE TABLE sync_flags (name TEXT PRIMARY KEY)",
   "CREATE TABLE sync_inbox (\n            kind TEXT NOT NULL, uid TEXT NOT NULL, record TEXT NOT NULL,\n            PRIMARY KEY (kind, uid))",
   "CREATE TABLE sync_tombstones (\n            kind TEXT NOT NULL, uid TEXT NOT NULL, modified TEXT NOT NULL,\n            dirty INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (kind, uid))",
@@ -729,6 +732,9 @@
   "CREATE TRIGGER sync_journal_del AFTER DELETE ON journal\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') AND OLD.uid IS NOT NULL BEGIN\n                INSERT OR REPLACE INTO sync_tombstones (kind, uid, modified, dirty)\n                VALUES ('journal', OLD.uid, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 1);\n            END",
   "CREATE TRIGGER sync_journal_ins AFTER INSERT ON journal\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') BEGIN\n                UPDATE journal SET uid = COALESCE(NEW.uid, 'day:' || NEW.day), modified = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),\n                    dirty = 1 WHERE rowid = NEW.rowid;\n                DELETE FROM sync_tombstones WHERE kind = 'journal'\n                    AND uid = (SELECT uid FROM journal WHERE rowid = NEW.rowid);\n            END",
   "CREATE TRIGGER sync_journal_upd AFTER UPDATE ON journal\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') BEGIN\n                UPDATE journal SET modified = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), dirty = 1 WHERE rowid = NEW.rowid;\n            END",
+  "CREATE TRIGGER sync_meals_del AFTER DELETE ON meals\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') AND OLD.uid IS NOT NULL BEGIN\n                INSERT OR REPLACE INTO sync_tombstones (kind, uid, modified, dirty)\n                VALUES ('meal', OLD.uid, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 1);\n            END",
+  "CREATE TRIGGER sync_meals_ins AFTER INSERT ON meals\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') BEGIN\n                UPDATE meals SET uid = COALESCE(NEW.uid, lower(hex(randomblob(16)))), modified = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),\n                    dirty = 1 WHERE rowid = NEW.rowid;\n                DELETE FROM sync_tombstones WHERE kind = 'meal'\n                    AND uid = (SELECT uid FROM meals WHERE rowid = NEW.rowid);\n            END",
+  "CREATE TRIGGER sync_meals_upd AFTER UPDATE ON meals\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') BEGIN\n                UPDATE meals SET modified = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), dirty = 1 WHERE rowid = NEW.rowid;\n            END",
   "CREATE TRIGGER sync_medicine_doses_del AFTER DELETE ON medicine_doses\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') AND OLD.uid IS NOT NULL BEGIN\n                INSERT OR REPLACE INTO sync_tombstones (kind, uid, modified, dirty)\n                VALUES ('dose', OLD.uid, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 1);\n            END",
   "CREATE TRIGGER sync_medicine_doses_ins AFTER INSERT ON medicine_doses\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') BEGIN\n                UPDATE medicine_doses SET uid = COALESCE(NEW.uid, lower(hex(randomblob(16)))), modified = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),\n                    dirty = 1 WHERE rowid = NEW.rowid;\n                DELETE FROM sync_tombstones WHERE kind = 'dose'\n                    AND uid = (SELECT uid FROM medicine_doses WHERE rowid = NEW.rowid);\n            END",
   "CREATE TRIGGER sync_medicine_doses_upd AFTER UPDATE ON medicine_doses\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') BEGIN\n                UPDATE medicine_doses SET modified = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), dirty = 1 WHERE rowid = NEW.rowid;\n            END",
@@ -759,6 +765,9 @@
   "CREATE TRIGGER sync_sleep_logs_del AFTER DELETE ON sleep_logs\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') AND OLD.uid IS NOT NULL BEGIN\n                INSERT OR REPLACE INTO sync_tombstones (kind, uid, modified, dirty)\n                VALUES ('sleep', OLD.uid, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 1);\n            END",
   "CREATE TRIGGER sync_sleep_logs_ins AFTER INSERT ON sleep_logs\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') BEGIN\n                UPDATE sleep_logs SET uid = COALESCE(NEW.uid, 'day:' || NEW.day), modified = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),\n                    dirty = 1 WHERE rowid = NEW.rowid;\n                DELETE FROM sync_tombstones WHERE kind = 'sleep'\n                    AND uid = (SELECT uid FROM sleep_logs WHERE rowid = NEW.rowid);\n            END",
   "CREATE TRIGGER sync_sleep_logs_upd AFTER UPDATE ON sleep_logs\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') BEGIN\n                UPDATE sleep_logs SET modified = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), dirty = 1 WHERE rowid = NEW.rowid;\n            END",
+  "CREATE TRIGGER sync_sleep_state_del AFTER DELETE ON sleep_state\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') AND OLD.uid IS NOT NULL BEGIN\n                INSERT OR REPLACE INTO sync_tombstones (kind, uid, modified, dirty)\n                VALUES ('sleep_state', OLD.uid, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 1);\n            END",
+  "CREATE TRIGGER sync_sleep_state_ins AFTER INSERT ON sleep_state\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') BEGIN\n                UPDATE sleep_state SET uid = COALESCE(NEW.uid, 'pending'), modified = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),\n                    dirty = 1 WHERE rowid = NEW.rowid;\n                DELETE FROM sync_tombstones WHERE kind = 'sleep_state'\n                    AND uid = (SELECT uid FROM sleep_state WHERE rowid = NEW.rowid);\n            END",
+  "CREATE TRIGGER sync_sleep_state_upd AFTER UPDATE ON sleep_state\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') BEGIN\n                UPDATE sleep_state SET modified = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), dirty = 1 WHERE rowid = NEW.rowid;\n            END",
   "CREATE TRIGGER sync_tasks_del AFTER DELETE ON tasks\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') AND OLD.uid IS NOT NULL BEGIN\n                INSERT OR REPLACE INTO sync_tombstones (kind, uid, modified, dirty)\n                VALUES ('task', OLD.uid, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 1);\n            END",
   "CREATE TRIGGER sync_tasks_ins AFTER INSERT ON tasks\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') BEGIN\n                UPDATE tasks SET uid = COALESCE(NEW.uid, CASE WHEN NEW.external_id IS NOT NULL THEN 'ext:' || NEW.external_id ELSE lower(hex(randomblob(16))) END), modified = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),\n                    dirty = 1 WHERE rowid = NEW.rowid;\n                DELETE FROM sync_tombstones WHERE kind = 'task'\n                    AND uid = (SELECT uid FROM tasks WHERE rowid = NEW.rowid);\n            END",
   "CREATE TRIGGER sync_tasks_upd AFTER UPDATE ON tasks\n            WHEN NOT EXISTS (SELECT 1 FROM sync_flags WHERE name = 'applying') BEGIN\n                UPDATE tasks SET modified = strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), dirty = 1 WHERE rowid = NEW.rowid;\n            END",
@@ -771,6 +780,7 @@
   "CREATE UNIQUE INDEX idx_ideas_uid ON ideas(uid)",
   "CREATE UNIQUE INDEX idx_jobs_uid ON jobs(uid)",
   "CREATE UNIQUE INDEX idx_journal_uid ON journal(uid)",
+  "CREATE UNIQUE INDEX idx_meals_uid ON meals(uid)",
   "CREATE UNIQUE INDEX idx_medicine_doses_uid ON medicine_doses(uid)",
   "CREATE UNIQUE INDEX idx_medicines_uid ON medicines(uid)",
   "CREATE UNIQUE INDEX idx_note_images_uid ON note_images(uid)",
@@ -779,6 +789,7 @@
   "CREATE UNIQUE INDEX idx_routines_uid ON routines(uid)",
   "CREATE UNIQUE INDEX idx_shifts_uid ON shifts(uid)",
   "CREATE UNIQUE INDEX idx_sleep_logs_uid ON sleep_logs(uid)",
+  "CREATE UNIQUE INDEX idx_sleep_state_uid ON sleep_state(uid)",
   "CREATE UNIQUE INDEX idx_tasks_external ON tasks(external_id) WHERE external_id IS NOT NULL",
   "CREATE UNIQUE INDEX idx_tasks_uid ON tasks(uid)",
   "CREATE UNIQUE INDEX idx_water_logs_uid ON water_logs(uid)"
@@ -968,6 +979,7 @@
     360,
     "0,1,2,3,4",
     "#e5484d",
+    0,
     "cfdeebda1a17d4493baf54526946bd36",
     "2026-10-24T14:36:25.842Z",
     0
@@ -1211,6 +1223,15 @@
     0
    ]
   ],
+  "sleep_state": [
+   [
+    1,
+    "2026-09-22T23:10",
+    "pending",
+    "2026-11-16T12:00:00.000Z",
+    0
+   ]
+  ],
   "shifts": [
    [
     1,
@@ -1265,6 +1286,7 @@
   "medicines": [],
   "medicine_doses": [],
   "ideas": [],
+  "meals": [],
   "class_slots": [
    [
     1,
@@ -2032,6 +2054,15 @@
     "day": "2026-09-23",
     "at": 720,
     "ml": 300
+   }
+  },
+  {
+   "kind": "sleep_state",
+   "uid": "pending",
+   "modified": "2026-11-16T12:00:00.000Z",
+   "deleted": false,
+   "data": {
+    "since": "2026-09-22T23:10"
    }
   }
  ]
