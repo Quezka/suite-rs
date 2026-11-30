@@ -22,12 +22,18 @@ const fn app(key: &'static str, name: &'static str, tagline: &'static str, repo:
     SuiteApp { key, name, tagline, repo, windows_guid, windows_exe, package: key, command: key, linux_only: false }
 }
 
+/// On both, with a .deb named differently from its key (Rust apps: `quezka-<key>`).
+const fn both(key: &'static str, name: &'static str, tagline: &'static str, repo: &'static str, package: &'static str,
+              windows_guid: &'static str, windows_exe: &'static str) -> SuiteApp {
+    SuiteApp { key, name, tagline, repo, windows_guid, windows_exe, package, command: key, linux_only: false }
+}
+
 const fn linux(key: &'static str, name: &'static str, tagline: &'static str, repo: &'static str,
                package: &'static str, command: &'static str) -> SuiteApp {
     SuiteApp { key, name, tagline, repo, windows_guid: "", windows_exe: "", package, command, linux_only: true }
 }
 
-pub const CATALOG: [SuiteApp; 12] = [
+pub const CATALOG: [SuiteApp; 13] = [
     app("quire", "Quire", "Notes, day planner and school timetable", "Quezka/quire", "A8A67700-9677-45B8-8C82-78A07D4DFD71", "Quire.exe"),
     app("gantry", "Gantry", "Gantt charts that open and save GanttProject files", "Quezka/gantry", "76971ED7-094F-4440-AF21-DE3524CFAEB4", "Gantry.exe"),
     app("ligature", "Ligature", "ER and UML class diagrams, with SQL generation", "Quezka/ligature", "3C1E7B52-6A0D-4F2B-9E4A-8D5F21C7A9B6", "Ligature.exe"),
@@ -38,7 +44,8 @@ pub const CATALOG: [SuiteApp; 12] = [
     app("stagno", "Stagno", "The DuckNet browser", "Quezka/ducknet", "B7D4E2A1-5C93-4E68-A0F7-2D1B9C8E6A43", "Stagno.exe"),
     app("natter", "Natter", "WhatsApp Web in a light window of its own", "Quezka/natter", "8A41B7D0-13ED-40B1-A3DA-A5BCFA0C1DF7", "Natter.exe"),
     linux("loupe", "Loupe", "A laptop's camera elsewhere, and the laptop as a second screen", "Quezka/loupe", "loupe-quezka", "quezka-loupe"),
-    linux("tether", "Tether", "Your phone on the computer: notifications, messages, calls, files", "Quezka/tether", "quezka-tether", "tether"),
+    both("tether", "Tether", "Your phone on the computer: notifications, messages, calls, files", "Quezka/tether", "quezka-tether", "D3B0B921-551D-4DBA-A189-4B00F0F2E4F5", "Tether.exe"),
+    both("tidings", "Tidings", "Your own news reader: the same story from many sides, plus stock news", "Quezka/tidings", "quezka-tidings", "B1114F88-1419-42D3-99DC-1C152E9C0A20", "Tidings.exe"),
     app("quay", "Quay", "This launcher: installs and updates the suite", "Quezka/quay", "C2F81A6D-93B4-4D07-A5E1-7B3C0D94F2A8", "Quay.exe"),
 ];
 

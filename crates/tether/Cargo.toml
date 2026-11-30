@@ -1,6 +1,6 @@
 [package]
 name = "tether"
-version = "0.2.0"
+version = "0.6.0"
 description = "Your phone on the computer: notifications, messages, calls, files and clipboard."
 edition.workspace = true
 license.workspace = true
@@ -18,3 +18,12 @@ serde_json = "1"
 sha2 = "0.10"
 aes-gcm = "0.10"
 base64 = "0.22"
+image.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+tauri-winrt-notification = "0.7"
+arboard = { version = "3", default-features = false }
+rfd = "0.15"
