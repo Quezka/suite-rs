@@ -6,6 +6,7 @@ pub mod format;
 pub mod i18n;
 pub mod ideas;
 pub mod messages;
+pub mod quick_log;
 pub mod time_grid;
 pub mod today;
 pub mod week;

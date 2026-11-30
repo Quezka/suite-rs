@@ -8,6 +8,9 @@ use quezka_kit::widgets::{self as w, Kind};
 use quezka_kit::Tokens;
 
 use super::common::{page_title, Notice};
+use super::event_dialog::{EventDialog, Outcome};
+use super::quick_log::QuickLog;
+use super::time_grid::{morning_offset, time_grid, Hit};
 use super::format::{fmt_min, fmt_range, long_date, relative_date, was_due};
 use super::i18n::{t, tf};
 use crate::application::planner::{AgendaItem, DayAgenda};
@@ -42,12 +45,16 @@ pub struct TodayPage {
     journal_edit: Option<f64>,
     picking: bool,
     notice: Notice,
+    quick_log: QuickLog,
+    dialog: Option<EventDialog>,
+    /// day the grid was scrolled to its morning for
+    scrolled_for: Option<NaiveDate>,
 }
 
 impl TodayPage {
     pub fn new(today: NaiveDate) -> Self {
         Self { day: today, loaded: None, quick: String::new(), journal: String::new(), journal_day: None, journal_edit: None,
-            picking: false, notice: Notice::default() }
+            picking: false, notice: Notice::default(), quick_log: QuickLog::default(), dialog: None, scrolled_for: None }
     }
 
     fn go(&mut self, s: &Services, day: NaiveDate) {
@@ -101,9 +108,10 @@ impl TodayPage {
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             if width == WidthClass::Expanded {
                 ui.columns(2, |c| {
-                    self.agenda_card(&mut c[0], th, &loaded.agenda);
+                    self.day_grid(&mut c[0], th, s, &loaded, today);
                     if self.day == today {
                         self.now_card(&mut c[1], th, s, &loaded);
+                        self.quick_log.ui(&mut c[1], th, s);
                     }
                     self.due_card(&mut c[1], th, s, &loaded.agenda, today);
                     self.notes_card(&mut c[1], th);
@@ -111,6 +119,7 @@ impl TodayPage {
             } else {
                 if self.day == today {
                     self.now_card(ui, th, s, &loaded);
+                    self.quick_log.ui(ui, th, s);
                 }
                 self.agenda_card(ui, th, &loaded.agenda);
                 self.due_card(ui, th, s, &loaded.agenda, today);
@@ -193,6 +202,41 @@ impl TodayPage {
                 });
             }
         });
+    }
+
+    /// wide window: the day as a time grid (= python Today timeline); click event -> edit, empty -> new event
+    fn day_grid(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, l: &Loaded, today: NaiveDate) {
+        w::card(ui, th, |ui| {
+            ui.label(w::text(t("Agenda"), 18.0, th.text, Weight::SemiBold));
+            let all_day: Vec<&AgendaItem> = l.agenda.items.iter().filter(|i| i.is_all_day()).collect();
+            for item in &all_day {
+                ui.label(w::text(format!("{} · {}", t("All day"), item.title), 14.0, th.muted, Weight::Medium));
+            }
+            let timed: Vec<&AgendaItem> = l.agenda.items.iter().filter(|i| !i.is_all_day()).collect();
+            let now = (self.day == today).then_some((0usize, l.minute));
+            let mut area = egui::ScrollArea::vertical().id_salt("today-grid").max_height(560.0).auto_shrink([false, false]);
+            if self.scrolled_for != Some(self.day) {
+                area = area.vertical_scroll_offset(morning_offset(&timed));
+                self.scrolled_for = Some(self.day);
+            }
+            area.show(ui, |ui| match time_grid(ui, th, 1, &timed, &|_: &AgendaItem| 0, now) {
+                Some(Hit::Block(idx)) => {
+                    let item = timed[idx];
+                    if item.kind == crate::application::planner::ItemKind::Event {
+                        if let Some(id) = item.ref_id {
+                            self.dialog = EventDialog::edit(s, id);
+                        }
+                    }
+                }
+                Some(Hit::Empty(_, minute)) => self.dialog = Some(EventDialog::new_at(self.day, minute)),
+                None => {}
+            });
+        });
+        if let Some(d) = &mut self.dialog {
+            if let Outcome::Closed = d.ui(ui.ctx(), th, s) {
+                self.dialog = None;
+            }
+        }
     }
 
     fn agenda_card(&self, ui: &mut Ui, th: &Tokens, a: &DayAgenda) {

@@ -1,0 +1,121 @@
+//! quick log on Today: water, going to bed / woke up, medicine taken; one click each + Undo (= python `views/quick_log.py`)
+
+use egui::Ui;
+use quezka_kit::fonts::Weight;
+use quezka_kit::forms as f;
+use quezka_kit::widgets::{self as w, Kind};
+use quezka_kit::Tokens;
+
+use super::format::fmt_min;
+use super::i18n::{t, tf};
+use crate::application::services::Services;
+
+enum Undo {
+    Water,
+    Sleep,
+    Woke(chrono::NaiveDate),
+    Dose(i64, chrono::NaiveDate, i32),
+}
+
+#[derive(Default)]
+pub struct QuickLog {
+    status: String,
+    undo: Option<Undo>,
+    said_at: f64,
+}
+
+fn litres(ml: i64) -> String {
+    format!("{:.1}", ml as f64 / 1000.0)
+}
+
+impl QuickLog {
+    fn say(&mut self, ui: &Ui, text: String, undo: Option<Undo>) {
+        self.status = text;
+        self.undo = undo;
+        self.said_at = ui.input(|i| i.time);
+    }
+
+    pub fn ui(&mut self, ui: &mut Ui, th: &Tokens, s: &Services) {
+        if !self.status.is_empty() && ui.input(|i| i.time) - self.said_at > 20.0 {
+            self.status.clear();
+            self.undo = None;
+        }
+        w::card(ui, th, |ui| {
+            ui.label(w::text(t("Quick log"), 18.0, th.text, Weight::SemiBold));
+            ui.add_space(6.0);
+            let water = s.water.overview(None).ok();
+            let glass = s.water.profile().glass_ml;
+            let water_label = match &water {
+                Some(o) if o.goal.is_some() => tf("Water\n{drunk} / {goal} l", &[("drunk", &litres(o.drunk)), ("goal", &litres(o.goal.unwrap_or(0)))]),
+                Some(o) => tf("Water\n{drunk} l", &[("drunk", &litres(o.drunk))]),
+                None => t("Water"),
+            };
+            let since = s.sleep.asleep_since();
+            let sleep_label = if since.is_none() { t("Sleep\ngoing to bed") } else { t("Sleep\nwoke up") };
+            let pending = s.medicine.pending().unwrap_or_default();
+            let med_label = match pending.first() {
+                Some(d) => tf("Took\n{name}", &[("name", &d.name)]),
+                None => t("Medicines\nnone due"),
+            };
+            let cols = 3;
+            let width = (ui.available_width() - 16.0) / cols as f32;
+            ui.horizontal(|ui| {
+                let mut cell = |ui: &mut Ui, label: &str, glyph: &'static str, enabled: bool| -> bool {
+                    ui.allocate_ui(egui::Vec2::new(width, 64.0), |ui| {
+                        ui.set_width(width);
+                        ui.add_enabled_ui(enabled, |ui| w::button(ui, th, &label.replace('\n', " · "), Some(glyph), Kind::Tonal, 60.0)).inner
+                    }).inner
+                };
+                if cell(ui, &water_label, "drop", true) {
+                    match s.water.add(glass, None) {
+                        Ok(()) => self.say(ui, tf("Logged {ml} ml of water.", &[("ml", &glass.to_string())]), Some(Undo::Water)),
+                        Err(e) => self.say(ui, t(&e.to_string()), None),
+                    }
+                }
+                if cell(ui, &sleep_label, "moon", true) {
+                    if since.is_none() {
+                        match s.sleep.go_to_sleep() {
+                            Ok(()) => self.say(ui, t("Good night. Press Woke up in the morning."), Some(Undo::Sleep)),
+                            Err(e) => self.say(ui, t(&e.to_string()), None),
+                        }
+                    } else {
+                        match s.sleep.wake_up() {
+                            Ok(log) => self.say(ui, t("Good morning. Your night is in the Sleep page."), Some(Undo::Woke(log.day))),
+                            Err(e) => self.say(ui, t(&e.to_string()), None),
+                        }
+                    }
+                }
+                if cell(ui, &med_label, "pill", !pending.is_empty()) {
+                    if let Some(d) = pending.first() {
+                        match s.medicine.mark(d.medicine_id, d.day, d.planned, true) {
+                            Ok(()) => self.say(ui, tf("{name} ticked as taken.", &[("name", &d.name)]), Some(Undo::Dose(d.medicine_id, d.day, d.planned))),
+                            Err(e) => self.say(ui, t(&e.to_string()), None),
+                        }
+                    }
+                }
+            });
+            if let Some(d) = pending.first() {
+                ui.label(w::text(tf("{name} {dose}, due at {time}", &[("name", &d.name), ("dose", &d.dose),
+                    ("time", &fmt_min(d.planned.max(0)))]).trim().to_string(), 13.0, th.muted, Weight::Regular));
+            }
+            ui.horizontal(|ui| {
+                let text = if self.status.is_empty() { t("One click logs it; you can undo it here.") } else { self.status.clone() };
+                ui.label(w::text(text, 14.0, th.muted, Weight::Medium));
+                if self.undo.is_some() && f::inline_button(ui, th, &t("Undo"), Kind::Text) {
+                    let r = match self.undo.take() {
+                        Some(Undo::Water) => s.water.undo_last(None),
+                        Some(Undo::Sleep) => s.sleep.cancel_going_to_sleep(),
+                        Some(Undo::Woke(day)) => s.sleep.delete(day),
+                        Some(Undo::Dose(id, day, planned)) => s.medicine.unmark(id, day, planned),
+                        None => Ok(()),
+                    };
+                    let _ = r;
+                    self.status = t("Undone.");
+                }
+            });
+        });
+        if !self.status.is_empty() {
+            ui.ctx().request_repaint_after(std::time::Duration::from_secs(5));
+        }
+    }
+}
