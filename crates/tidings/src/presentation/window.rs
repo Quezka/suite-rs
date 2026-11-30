@@ -14,7 +14,8 @@ use crate::application::{ticker_source, News, Report};
 
 /// Pull the feeds again when the newest we have is older than this (also on open).
 const REFRESH_EVERY: i64 = 30 * 60;
-use crate::domain::{ago, Lean, Side, Story, Ticker};
+const SIDEBAR: f32 = 250.0;
+use crate::domain::{ago, Lean, Quote, Side, Span, Story, Ticker, OVERVIEW};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
@@ -33,7 +34,11 @@ const TABS: [(Tab, &str, &str); 4] = [
 
 enum Event {
     Fetched(Vec<crate::domain::Article>, Report),
+    Quotes(Vec<Quote>, Span),
 }
+
+/// Prices again after this long on Markets (seconds).
+const QUOTES_EVERY: f64 = 5.0 * 60.0;
 
 pub struct TidingsWindow {
     news: News,
@@ -51,6 +56,11 @@ pub struct TidingsWindow {
     demo: bool,
     /// story titles the reader has opened to see the articles
     open_stories: std::collections::HashSet<String>,
+    quotes: std::collections::HashMap<String, Quote>,
+    span: Span,
+    quoting: bool,
+    /// span + when (egui time) the quotes were asked for
+    quoted: Option<(Span, f64)>,
 }
 
 impl TidingsWindow {
@@ -60,6 +70,7 @@ impl TidingsWindow {
             news, tab: Tab::Stories, language: None, refreshing: false, message: String::new(),
             add_symbol: String::new(), add_name: String::new(), src_name: String::new(), src_feed: String::new(),
             sender, events, first: true, demo, open_stories: std::collections::HashSet::new(),
+            quotes: std::collections::HashMap::new(), span: Span::Month, quoting: false, quoted: None,
         }
     }
 
@@ -77,8 +88,24 @@ impl TidingsWindow {
         if self.demo && self.news.articles.is_empty() {
             let (fresh, _) = News::fetch_all(self.news.feeds().as_ref(), &self.news.jobs());
             self.news.merge(fresh);
+            let symbols = self.news.quote_symbols();
+            for q in News::fetch_quotes(self.news.feeds().as_ref(), &symbols, self.span) {
+                self.quotes.insert(q.symbol.clone(), q);
+            }
         }
         self.first = false;
+    }
+
+    fn fetch_quotes(&mut self, now: f64) {
+        if self.quoting {
+            return;
+        }
+        self.quoting = true;
+        self.quoted = Some((self.span, now));
+        let (feeds, symbols, span, tx) = (self.news.feeds(), self.news.quote_symbols(), self.span, self.sender.clone());
+        std::thread::spawn(move || {
+            let _ = tx.send(Event::Quotes(News::fetch_quotes(feeds.as_ref(), &symbols, span), span));
+        });
     }
 
     fn refresh(&mut self) {
@@ -102,28 +129,52 @@ impl TidingsWindow {
             self.refresh(); // every half hour while it's open
         }
         ctx.request_repaint_after(std::time::Duration::from_secs(60));
-        while let Ok(Event::Fetched(fresh, report)) = self.events.try_recv() {
-            self.news.merge(fresh);
-            self.refreshing = false;
-            self.message = if report.failed.is_empty() {
-                t("Added the latest news.")
-            } else {
-                tf("Couldn't reach: {names}", &[("names", &report.failed.join(", "))])
-            };
+        while let Ok(event) = self.events.try_recv() {
+            match event {
+                Event::Fetched(fresh, report) => {
+                    self.news.merge(fresh);
+                    self.refreshing = false;
+                    self.message = if report.failed.is_empty() {
+                        t("Added the latest news.")
+                    } else {
+                        tf("Couldn't reach: {names}", &[("names", &report.failed.join(", "))])
+                    };
+                }
+                Event::Quotes(list, span) => {
+                    self.quoting = false;
+                    if span == self.span {
+                        for q in list {
+                            self.quotes.insert(q.symbol.clone(), q);
+                        }
+                    }
+                }
+            }
+        }
+        if self.tab == Tab::Markets && !self.demo {
+            let now = ctx.input(|i| i.time);
+            let stale = match self.quoted { Some((s, at)) => s != self.span || now - at > QUOTES_EVERY, None => true };
+            if stale {
+                self.fetch_quotes(now);
+            }
+        }
+        if self.quoting {
+            ctx.request_repaint_after(std::time::Duration::from_millis(200));
         }
         if self.refreshing {
             ctx.request_repaint_after(std::time::Duration::from_millis(200));
         }
     }
 
-    pub fn ui(&mut self, ui: &mut egui::Ui, th: &Tokens) {
-        self.pump(ui.ctx());
-        let narrow = ui.available_width() < 720.0;
-        ui.horizontal_top(|ui| {
-            if !narrow {
-                ui.allocate_ui_with_layout(Vec2::new(190.0, ui.available_height()), Layout::top_down(Align::Min), |ui| {
+    pub fn ui(&mut self, root: &mut egui::Ui, th: &Tokens) {
+        self.pump(root.ctx());
+        let narrow = root.available_width() < 720.0;
+        if !narrow {
+            // same frame as tether/quay: tinted sidebar (drag its edge), page title, GAP margins
+            egui::Panel::left("tidings-sidebar").default_size(SIDEBAR).size_range(180.0..=380.0).resizable(true)
+                .frame(egui::Frame::new().fill(th.sidebar).inner_margin(egui::Margin::same(GAP as i8 + 4)))
+                .show(root, |ui| {
                     ui.add_space(GAP);
-                    ui.label(w::text(t("Tidings"), 22.0, th.text, Weight::Bold));
+                    ui.label(w::text("Tidings", 26.0, th.text, Weight::Bold));
                     ui.add_space(GAP);
                     for (tab, glyph, name) in TABS {
                         if w::sidebar_item(ui, th, glyph, &t(name), self.tab == tab) {
@@ -131,9 +182,14 @@ impl TidingsWindow {
                         }
                     }
                 });
-                ui.separator();
-            }
-            ui.vertical(|ui| {
+        }
+        let margin = if narrow { GAP as i8 } else { GAP as i8 * 2 };
+        egui::CentralPanel::default().frame(egui::Frame::new().fill(th.bg).inner_margin(egui::Margin::same(margin)))
+            .show(root, |ui| {
+                if !narrow {
+                    let name = TABS.iter().find(|(x, _, _)| *x == self.tab).map(|(_, _, n)| t(n)).unwrap_or_default();
+                    ui.label(w::text(name, 24.0, th.text, Weight::Bold));
+                }
                 self.header(ui, th, narrow);
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     ui.add_space(6.0);
@@ -146,7 +202,6 @@ impl TidingsWindow {
                     ui.add_space(40.0);
                 });
             });
-        });
     }
 
     fn header(&mut self, ui: &mut egui::Ui, th: &Tokens, narrow: bool) {
@@ -160,12 +215,30 @@ impl TidingsWindow {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             if matches!(self.tab, Tab::Stories | Tab::Blindspots) {
-                let langs = [("", "All languages"), ("en", "English"), ("it", "Italian")];
+                let langs = [("", "All languages"), ("en", "English"), ("it", "Italian"), ("ru", "Russian")];
                 let at = langs.iter().position(|(c, _)| self.language.as_deref() == (if c.is_empty() { None } else { Some(*c) })).unwrap_or(0);
                 let names: Vec<String> = langs.iter().map(|(_, n)| t(n)).collect();
-                ui.allocate_ui_with_layout(Vec2::new(300.0_f32.min(ui.available_width() - 130.0), 48.0), Layout::left_to_right(Align::Center), |ui| {
+                ui.allocate_ui_with_layout(Vec2::new(420.0_f32.min(ui.available_width() - 130.0), 48.0), Layout::left_to_right(Align::Center), |ui| {
                     if let Some(i) = w::segmented(ui, th, &names.iter().map(String::as_str).collect::<Vec<_>>(), at) {
                         self.language = (!langs[i].0.is_empty()).then(|| langs[i].0.to_string());
+                    }
+                });
+            }
+            if self.tab == Tab::Markets {
+        // span for every chart
+                let names: Vec<&str> = Span::ALL.iter().map(|s| s.label()).collect();
+                let at = Span::ALL.iter().position(|s| *s == self.span).unwrap_or(2);
+                ui.allocate_ui_with_layout(Vec2::new(420.0_f32.min(ui.available_width()), 48.0), Layout::left_to_right(Align::Center), |ui| {
+                    if let Some(i) = w::segmented(ui, th, &names, at) {
+                        if Span::ALL[i] != self.span {
+                            self.span = Span::ALL[i];
+                            if self.demo {
+                                let symbols = self.news.quote_symbols();
+                                for q in News::fetch_quotes(self.news.feeds().as_ref(), &symbols, self.span) {
+                                    self.quotes.insert(q.symbol.clone(), q);
+                                }
+                            }
+                        }
                     }
                 });
             }
@@ -248,6 +321,42 @@ impl TidingsWindow {
     }
 
     fn markets(&mut self, ui: &mut egui::Ui, th: &Tokens) {
+        // overview: indices, a rate, bitcoin
+        let cols = ((ui.available_width() / 330.0).floor() as usize).clamp(1, 3); // price + change fit on one line
+        for row in OVERVIEW.chunks(cols) {
+            ui.columns(cols, |c| {
+                for (col, (symbol, name)) in c.iter_mut().zip(row) {
+                    let q = self.quotes.get(*symbol).cloned();
+                    w::card(col, th, |ui| {
+                        ui.label(w::text(*name, 14.0, th.muted, Weight::Bold));
+                        match &q {
+                            Some(q) => {
+                                price_line(ui, th, q, self.span, 20.0);
+                                chart(ui, th, q, self.span, 56.0, false);
+                            }
+                            None => w::small(ui, th, &if self.quoting { t("Loading…") } else { t("No price right now.") }),
+                        }
+                    });
+                }
+            });
+            ui.add_space(GAP);
+        }
+        ui.add_space(GAP);
+        ui.add_space(GAP);
+        let watchlist = self.news.watchlist.clone();
+        if watchlist.is_empty() {
+            w::body(ui, th, &t("No stocks yet. Add one below to see its price and news."));
+        }
+        let now = self.news.now();
+        let mut unfollow = None;
+        for ticker in watchlist.iter() {
+            self.ticker_card(ui, th, ticker, now, &mut unfollow);
+            ui.add_space(10.0);
+        }
+        if let Some(sym) = unfollow {
+            self.news.unfollow(&sym);
+        }
+        ui.add_space(GAP);
         w::settings_card(ui, th, Some(&t("Follow a stock")), |ui| {
             quezka_kit::forms::field(ui, th, &t("Symbol (AAPL)"), &mut self.add_symbol, "AAPL");
             quezka_kit::forms::field(ui, th, &t("Name (Apple)"), &mut self.add_name, "Apple");
@@ -258,21 +367,6 @@ impl TidingsWindow {
                 }
             }
         });
-        ui.add_space(GAP);
-        let watchlist = self.news.watchlist.clone();
-        if watchlist.is_empty() {
-            w::body(ui, th, &t("No stocks yet. Add one above to see its news."));
-            return;
-        }
-        let now = self.news.now();
-        let mut unfollow = None;
-        for ticker in &watchlist {
-            self.ticker_card(ui, th, ticker, now, &mut unfollow);
-            ui.add_space(10.0);
-        }
-        if let Some(sym) = unfollow {
-            self.news.unfollow(&sym);
-        }
     }
 
     fn ticker_card(&self, ui: &mut egui::Ui, th: &Tokens, ticker: &Ticker, now: i64, unfollow: &mut Option<String>) {
@@ -280,6 +374,10 @@ impl TidingsWindow {
             ui.horizontal(|ui| {
                 let heading = if ticker.name.is_empty() { ticker.symbol.clone() } else { format!("{} · {}", ticker.symbol, ticker.name) };
                 ui.label(w::text(heading, 18.0, th.text, Weight::Bold));
+                if let Some(q) = self.quotes.get(&ticker.symbol) {
+                    ui.add_space(12.0);
+                    price_line(ui, th, q, self.span, 18.0);
+                }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     ui.allocate_ui_with_layout(Vec2::new(120.0, 36.0), Layout::top_down(Align::Center), |ui| {
                         if w::button(ui, th, &t("Unfollow"), None, Kind::Text, 34.0) {
@@ -288,6 +386,10 @@ impl TidingsWindow {
                     });
                 });
             });
+            if let Some(q) = self.quotes.get(&ticker.symbol) {
+                ui.add_space(6.0);
+                chart(ui, th, q, self.span, 170.0, true);
+            }
             let news = self.news.market_news(ticker);
             if news.is_empty() {
                 w::small(ui, th, &t("No news yet for the stocks you follow. Press Refresh."));
@@ -377,4 +479,80 @@ fn lean_colour(th: &Tokens, side: Side) -> egui::Color32 {
         Side::Center => th.muted,
         Side::Right => egui::Color32::from_rgb(0xef, 0x44, 0x44),
     }
+}
+
+fn money(v: f64) -> String {
+    if v.abs() >= 1000.0 { format!("{v:.0}") } else if v.abs() >= 10.0 { format!("{v:.2}") } else { format!("{v:.4}") }
+}
+
+/// Price · change over the span, coloured up/down.
+fn price_line(ui: &mut egui::Ui, th: &Tokens, q: &Quote, span: Span, size: f32) {
+    let (abs, pct) = q.change(span);
+    let colour = if abs >= 0.0 { th.success } else { th.danger };
+    let sign = if abs >= 0.0 { "+" } else { "" };
+    ui.horizontal(|ui| {
+        ui.label(w::text(format!("{} {}", money(q.price), q.currency), size, th.text, Weight::Bold));
+        ui.label(w::text(format!("{sign}{} ({sign}{pct:.2}%)", money(abs)), size * 0.75, colour, Weight::Bold));
+    });
+}
+
+/// Line chart of the closes; `detail` = hover readout + low/high labels. Plain line, no fill wash.
+fn chart(ui: &mut egui::Ui, th: &Tokens, q: &Quote, span: Span, height: f32, detail: bool) {
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(ui.available_width(), height), egui::Sense::hover());
+    if q.points.len() < 2 {
+        return;
+    }
+    let (lo, hi) = q.low_high();
+    let (t0, t1) = (q.points[0].0 as f64, q.points[q.points.len() - 1].0 as f64);
+    let inner = rect.shrink2(Vec2::new(2.0, if detail { 14.0 } else { 4.0 }));
+    let pos = |t: i64, v: f64| egui::pos2(
+        inner.left() + ((t as f64 - t0) / (t1 - t0).max(1.0)) as f32 * inner.width(),
+        inner.bottom() - ((v - lo) / (hi - lo).max(1e-9)) as f32 * inner.height(),
+    );
+    let (abs, _) = q.change(span);
+    let colour = if abs >= 0.0 { th.success } else { th.danger };
+    let painter = ui.painter_at(rect);
+    // baseline: where the span started
+    let base = q.points[0].1;
+    let y = pos(q.points[0].0, base).y;
+    painter.line_segment([egui::pos2(inner.left(), y), egui::pos2(inner.right(), y)], egui::Stroke::new(1.0, th.border));
+    let line: Vec<egui::Pos2> = q.points.iter().map(|p| pos(p.0, p.1)).collect();
+    painter.add(egui::Shape::line(line, egui::Stroke::new(if detail { 2.5 } else { 2.0 }, colour)));
+    if !detail {
+        return;
+    }
+    let font = Weight::Medium.font(12.0);
+    painter.text(egui::pos2(rect.right(), rect.top()), egui::Align2::RIGHT_TOP, money(hi), font.clone(), th.muted);
+    painter.text(egui::pos2(rect.right(), rect.bottom()), egui::Align2::RIGHT_BOTTOM, money(lo), font.clone(), th.muted);
+    if let Some(at) = response.hover_pos() {
+        let x = ((at.x - inner.left()) / inner.width()).clamp(0.0, 1.0) as f64 * (t1 - t0) + t0;
+        if let Some(p) = q.points.iter().min_by_key(|p| ((p.0 as f64 - x).abs()) as i64) {
+            let dot = pos(p.0, p.1);
+            painter.line_segment([egui::pos2(dot.x, rect.top()), egui::pos2(dot.x, rect.bottom())], egui::Stroke::new(1.0, th.muted));
+            painter.circle_filled(dot, 4.5, colour);
+            let when = when_label(p.0, span);
+            painter.text(egui::pos2(dot.x.clamp(rect.left() + 60.0, rect.right() - 60.0), rect.top()), egui::Align2::CENTER_TOP,
+                         format!("{} · {when}", money(p.1)), Weight::Bold.font(13.0), th.text);
+        }
+    }
+}
+
+/// "14:30" for intraday spans, "16/11/2026" otherwise (UTC; the chart is about shape, not the minute).
+fn when_label(unix: i64, span: Span) -> String {
+    let days = unix.div_euclid(86400);
+    let secs = unix.rem_euclid(86400);
+    if matches!(span, Span::Day | Span::Week) {
+        return format!("{:02}:{:02}", secs / 3600, secs % 3600 / 60);
+    }
+    // civil date from days since 1970 (Howard Hinnant)
+    let z = days + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    format!("{d:02}/{m:02}/{y}")
 }
