@@ -17,6 +17,7 @@ pub const MESSAGES: &[(&str, &str, &str)] = &[
     ("Open", "Apri", "Открыть"),
     ("Check for updates", "Cerca aggiornamenti", "Проверить обновления"),
     ("Checking…", "Controllo…", "Проверка…"),
+    ("Checking for updates…", "Controllo aggiornamenti…", "Проверка обновлений…"),
     ("The suite", "La suite", "Набор приложений"),
     ("Install and update the apps", "Installa e aggiorna le app", "Установка и обновление приложений"),
     ("{name} is installed.", "{name} è installata.", "{name} установлено."),

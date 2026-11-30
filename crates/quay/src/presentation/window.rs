@@ -65,6 +65,8 @@ pub struct QuayWindow {
     pub wants_show: bool,
     scroll: f32,
     filter: Filter,
+    /// autostart state cached <- windows `reg query` = new process; per frame -> lag
+    autostart: Option<bool>,
 }
 
 /// A kit button `width` points wide (they fill whatever width they're given).
@@ -106,6 +108,7 @@ impl QuayWindow {
             wants_show: false,
             scroll: 0.0,
             filter: Filter::All,
+            autostart: None,
         };
         window.check();
         window
@@ -123,7 +126,7 @@ impl QuayWindow {
 
     pub fn check(&mut self) {
         self.checking = true;
-        self.message = t("Checking…");
+        self.message.clear(); // header shows checking state
         let feed = self.service.feed();
         let apps = self.service.apps().to_vec();
         let tx = self.sender.clone();
@@ -353,6 +356,10 @@ impl App for QuayWindow {
         if self.ctx.is_none() {
             self.ctx = Some(ctx.clone());
         }
+        if self.checking {
+            // first check spawned before ctx known -> no wake from thread; spinner needs frames anyway
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        }
         while let Ok(event) = self.events.try_recv() {
             self.handle(event);
         }
@@ -397,11 +404,12 @@ impl App for QuayWindow {
                 }
                 if self.service.autostart_supported() {
                     ui.add_space(GAP);
-                    let on = self.service.autostart_enabled();
+                    let on = *self.autostart.get_or_insert_with(|| self.service.autostart_enabled());
                     if w::switch_row(ui, th, &t("Start with the computer"), on) {
                         if let Err(e) = self.service.set_autostart(!on) {
                             self.message = t(&e.0);
                         }
+                        self.autostart = None; // re-read once
                     }
                 }
                 ui.add_space(GAP);
@@ -414,7 +422,7 @@ impl App for QuayWindow {
                 // solid surface once content scrolls under it (material 3, no glass)
                 ui.painter().rect_filled(header, OUTER_RADIUS, th.raised);
             }
-            let subtitle = if waiting > 0 { tf("Updates waiting: {n}", &[("n", &waiting.to_string())]) } else { t("Install and update the apps") };
+            let subtitle = if self.checking { t("Checking for updates…") } else if waiting > 0 { tf("Updates waiting: {n}", &[("n", &waiting.to_string())]) } else { t("Install and update the apps") };
             ui.painter().text(header.left_top() + Vec2::new(18.0, 12.0), Align2::LEFT_TOP, t("The suite"), Weight::Bold.font(26.0), th.text);
             ui.painter().text(header.left_top() + Vec2::new(18.0, 46.0), Align2::LEFT_TOP, subtitle, Weight::Regular.font(15.0), th.muted);
             let buttons = Rect::from_min_max(Pos2::new(header.min.x + 190.0, header.min.y + 14.0), header.max - Vec2::new(14.0, 14.0));
@@ -425,7 +433,16 @@ impl App for QuayWindow {
             if waiting > 0 && self.busy.is_none() && sized(&mut row, th, button, &all, Some("download"), Kind::Filled) {
                 self.install_all();
             }
-            if !(one && waiting > 0) && !self.checking && self.busy.is_none() && sized(&mut row, th, button, &t("Check for updates"), Some("refresh"), Kind::Tonal) {
+            if self.checking {
+                // visible state, not a vanished button
+                row.allocate_ui(Vec2::new(button, 46.0), |ui| {
+                    ui.set_width(button);
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.label(w::text(t("Checking…"), 16.0, th.muted, Weight::Medium));
+                        ui.add(egui::Spinner::new().size(22.0).color(th.accent));
+                    });
+                });
+            } else if !(one && waiting > 0) && self.busy.is_none() && sized(&mut row, th, button, &t("Check for updates"), Some("refresh"), Kind::Tonal) {
                 self.check();
             }
         });
