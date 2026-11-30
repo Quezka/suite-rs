@@ -38,7 +38,8 @@ CREATE TABLE IF NOT EXISTS routines (
     title     TEXT NOT NULL,
     start_min INTEGER NOT NULL,
     weekdays  TEXT NOT NULL DEFAULT '0,1,2,3,4,5,6',
-    color     TEXT NOT NULL DEFAULT '#f5a524'
+    color     TEXT NOT NULL DEFAULT '#f5a524',
+    minutes   INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS tasks (
     id        INTEGER PRIMARY KEY,
@@ -81,6 +82,10 @@ CREATE TABLE IF NOT EXISTS sleep_logs (
     quality INTEGER,
     note    TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS sleep_state (
+    id    INTEGER PRIMARY KEY CHECK (id = 1),
+    since TEXT
+);
 CREATE TABLE IF NOT EXISTS water_logs (
     id     INTEGER PRIMARY KEY,
     day    TEXT NOT NULL,
@@ -106,10 +111,6 @@ CREATE TABLE IF NOT EXISTS medicine_doses (
     at_min      INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_dose_day ON medicine_doses(day);
-CREATE TABLE IF NOT EXISTS sleep_state (
-    id    INTEGER PRIMARY KEY CHECK (id = 1),
-    since TEXT
-);
 CREATE TABLE IF NOT EXISTS meals (
     id          INTEGER PRIMARY KEY,
     day         TEXT NOT NULL,
