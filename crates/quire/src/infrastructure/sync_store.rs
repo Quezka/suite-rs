@@ -46,12 +46,15 @@ pub const SYNCED: &[Synced] = &[
     Synced { kind: "water", table: "water_logs", uid: RANDOM_UID, children: &[] },
     // One night per day, like the journal.
     Synced { kind: "sleep", table: "sleep_logs", uid: "'day:' || NEW.day", children: &[] },
+    // "going to bed" on one device, "woke up" on the other (python 0.52, v21): one shared row
+    Synced { kind: "sleep_state", table: "sleep_state", uid: "'pending'", children: &[] },
     Synced { kind: "shift", table: "shifts", uid: RANDOM_UID, children: &[] },
     Synced { kind: "focus", table: "focus_sessions", uid: RANDOM_UID, children: &[] },
     Synced { kind: "medicine", table: "medicines", uid: RANDOM_UID, children: &[] },
     // After its medicine.
     Synced { kind: "dose", table: "medicine_doses", uid: RANDOM_UID, children: &[] },
     Synced { kind: "idea", table: "ideas", uid: RANDOM_UID, children: &[] },
+    Synced { kind: "meal", table: "meals", uid: RANDOM_UID, children: &[] },
 ];
 
 pub fn by_kind(kind: &str) -> Option<(usize, &'static Synced)> {
@@ -292,7 +295,7 @@ impl<'a> SyncStore<'a> {
             }),
             "event" => json!({"day": c("day"), "start": c("start_min"), "end": c("end_min"), "title": c("title"), "details": c("details"), "color": c("color")}),
             "routine" => json!({"title": c("title"), "start": c("start_min"), "color": c("color"),
-                "weekdays": number_list(c("weekdays").as_str().unwrap_or(""))}),
+                "minutes": c("minutes").as_i64().unwrap_or(0), "weekdays": number_list(c("weekdays").as_str().unwrap_or(""))}),
             "task" => json!({"title": c("title"), "kind": c("kind"), "course": self.uid("courses", fk("course_id")), "due": c("due"),
                 "done": flag(r, "done"), "details": c("details"), "external_id": c("external_id")}),
             "notebook" => json!({"name": c("name"), "color": c("color")}),
@@ -307,6 +310,8 @@ impl<'a> SyncStore<'a> {
             "dose" => json!({"medicine": self.uid("medicines", fk("medicine_id")), "day": c("day"), "planned": c("planned"),
                 "taken": flag(r, "taken"), "at": c("at_min")}),
             "idea" => json!({"text": c("text"), "created": c("created"), "done": flag(r, "done")}),
+            "meal" => json!({"day": c("day"), "slot": c("slot"), "title": c("title"), "ingredients": c("ingredients"), "prep": c("prep_day")}),
+            "sleep_state" => json!({"since": c("since")}),
             "sleep" => json!({"day": c("day"), "asleep": c("asleep"), "woke": c("woke"), "quality": c("quality"), "note": c("note")}),
             "shift" => json!({"job": self.uid("jobs", fk("job_id")), "day": c("day"), "start": c("start_min"), "duration": c("duration_min"),
                 "break": c("break_min"), "notes": c("notes")}),
@@ -405,6 +410,7 @@ impl<'a> SyncStore<'a> {
             "event" => vec![("day", get("day")), ("start_min", get("start")), ("end_min", get("end")), ("title", get("title")),
                 ("details", or("details", json!(""))), ("color", or("color", json!("#8a8f98")))],
             "routine" => vec![("title", get("title")), ("start_min", get("start")),
+                ("minutes", json!(d.get("minutes").and_then(Value::as_i64).unwrap_or(0))),
                 ("weekdays", json!(joined(d.get("weekdays"), &[0, 1, 2, 3, 4, 5, 6]))), ("color", or("color", json!("#f5a524")))],
             "task" => vec![("title", get("title")), ("kind", or("kind", json!("task"))), ("course_id", self.id("courses", d.get("course"))),
                 ("due", get("due")), ("done", json!(i64::from(truthy(d.get("done"))))), ("details", or("details", json!(""))),
@@ -430,6 +436,9 @@ impl<'a> SyncStore<'a> {
                     ("taken", json!(i64::from(d.get("taken").is_none_or(|v| truthy(Some(v)))))), ("at_min", or("at", json!(0)))]
             }
             "idea" => vec![("text", get("text")), ("created", get("created")), ("done", json!(i64::from(truthy(d.get("done")))))],
+            "meal" => vec![("day", get("day")), ("slot", or("slot", json!("dinner"))), ("title", get("title")),
+                ("ingredients", or("ingredients", json!(""))), ("prep_day", get("prep"))],
+            "sleep_state" => vec![("id", json!(1)), ("since", get("since"))],
             "sleep" => vec![("day", get("day")), ("asleep", get("asleep")), ("woke", get("woke")), ("quality", get("quality")),
                 ("note", or("note", json!("")))],
             "shift" => {
@@ -501,6 +510,9 @@ impl<'a> SyncStore<'a> {
     /// imported before this device had synced.
     fn same_thing(&self, s: &Synced, values: &[(&str, Value)]) -> rusqlite::Result<Option<i64>> {
         let value = |k: &str| values.iter().find(|(n, _)| *n == k).map(|(_, v)| v.clone()).unwrap_or(Value::Null);
+        if s.kind == "sleep_state" {
+            return self.conn.query_row("SELECT rowid FROM sleep_state WHERE id = 1", [], |r| r.get(0)).optional();
+        }
         if matches!(s.kind, "journal" | "sleep") {
             return self.conn.query_row(&format!("SELECT rowid FROM {} WHERE day = ?", s.table), [sql(&value("day"))], |r| r.get(0)).optional();
         }

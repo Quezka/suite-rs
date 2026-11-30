@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use rusqlite::Connection;
 
-pub const SCHEMA_VERSION: i32 = 20;
+pub const SCHEMA_VERSION: i32 = 22;
 
 pub const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS courses (
@@ -106,6 +106,19 @@ CREATE TABLE IF NOT EXISTS medicine_doses (
     at_min      INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_dose_day ON medicine_doses(day);
+CREATE TABLE IF NOT EXISTS sleep_state (
+    id    INTEGER PRIMARY KEY CHECK (id = 1),
+    since TEXT
+);
+CREATE TABLE IF NOT EXISTS meals (
+    id          INTEGER PRIMARY KEY,
+    day         TEXT NOT NULL,
+    slot        TEXT NOT NULL,
+    title       TEXT NOT NULL,
+    ingredients TEXT NOT NULL DEFAULT '',
+    prep_day    TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_meals_day ON meals(day);
 CREATE TABLE IF NOT EXISTS ideas (
     id      INTEGER PRIMARY KEY,
     text    TEXT NOT NULL,
@@ -236,6 +249,8 @@ const ADDED_COLUMNS: &[(&str, &str, &str)] = &[
     ("jobs", "payday", "INTEGER"),
     ("jobs", "pays_previous_month", "INTEGER NOT NULL DEFAULT 1"),
     ("jobs", "payday_since", "TEXT"),
+    // v21: routines last a while (0 = a moment); sleep_state + v22 meals are tables in SCHEMA.
+    ("routines", "minutes", "INTEGER NOT NULL DEFAULT 0"),
 ];
 
 /// Owns the connection.

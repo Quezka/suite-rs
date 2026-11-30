@@ -1,0 +1,31 @@
+name: test
+
+# Builds and tests run here, not on the laptop (14 GB RAM: linking egui/wgpu test binaries filled it).
+# Every push to any branch: test the crates; Windows check for the desktop apps.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libdbus-1-dev
+      - name: Test
+        run: cargo test -p quezka-kit -p quire -p quay -p tidings -p tether
+      - name: Test the relay
+        run: cargo test -p tether-relay
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Check the desktop apps build
+        run: cargo check -p quay -p tidings -p tether -p quire
