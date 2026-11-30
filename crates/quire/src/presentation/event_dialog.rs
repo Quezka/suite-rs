@@ -54,7 +54,7 @@ impl EventDialog {
         };
         let today = s.planner.today();
         let mut action = None;
-        let out = f::dialog(ctx, th, egui::Id::new("quire-event-dialog"), &heading, |ui| {
+        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-event-dialog"), &heading, |ui| {
             f::field(ui, th, &t("Title"), &mut self.title, &t("What's happening?"));
             ui.add_space(8.0);
             ui.horizontal(|ui| {
@@ -67,7 +67,7 @@ impl EventDialog {
             });
             if self.picking_day {
                 let weekdays = super::i18n::names().weekdays_short.map(String::from);
-                if f::date_picker(ui, th, ui.id().with("event-day"), &mut self.day, today, &|m| super::i18n::month_name(m).to_string(), &weekdays) {
+                if f::date_picker(ui, th, ui.scope_id().with("event-day"), &mut self.day, today, &|m| super::i18n::month_name(m).to_string(), &weekdays) {
                     self.picking_day = false;
                 }
             }

@@ -27,7 +27,10 @@ fn as_json(r: &SyncRecord) -> String {
 }
 
 fn python_db_copy() -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join(format!("quire-parity-{}", std::process::id()));
+    // one copy per call: tests run in parallel, a shared path got overwritten while open (malformed db)
+    static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    let dir = std::env::temp_dir().join(format!("quire-parity-{}-{n}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("python.db");
     std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/python.db"), &path).unwrap();

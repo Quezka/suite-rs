@@ -112,7 +112,7 @@ impl TasksPage {
                                 let ink = if item.overdue { th.danger } else { th.muted };
                                 ui.label(w::text(parts.join(" · "), 13.5, ink, Weight::Regular));
                             }).response;
-                            let r = ui.interact(r.rect, ui.id().with(("task-row", item.task.id)), egui::Sense::click());
+                            let r = ui.interact(r.rect, ui.scope_id().with(("task-row", item.task.id)), egui::Sense::click());
                             if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                                 if let Some(id) = item.task.id {
                                     self.dialog = TaskDialog::edit(s, id);

@@ -60,7 +60,7 @@ impl QuickLog {
             let cols = 3;
             let width = (ui.available_width() - 16.0) / cols as f32;
             ui.horizontal(|ui| {
-                let mut cell = |ui: &mut Ui, label: &str, glyph: &'static str, enabled: bool| -> bool {
+                let cell = |ui: &mut Ui, label: &str, glyph: &'static str, enabled: bool| -> bool {
                     ui.allocate_ui(egui::Vec2::new(width, 64.0), |ui| {
                         ui.set_width(width);
                         ui.add_enabled_ui(enabled, |ui| w::button(ui, th, &label.replace('\n', " · "), Some(glyph), Kind::Tonal, 60.0)).inner

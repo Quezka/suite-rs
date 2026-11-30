@@ -46,7 +46,7 @@ impl TaskDialog {
         let today = s.planner.today();
         let courses = s.timetable.courses().unwrap_or_default();
         let mut action = None;
-        let out = f::dialog(ctx, th, egui::Id::new("quire-task-dialog"), &heading, |ui| {
+        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-task-dialog"), &heading, |ui| {
             f::field(ui, th, &t("Title"), &mut self.input.title, &t("What needs doing?"));
             ui.add_space(8.0);
             ui.label(w::text(t("Type"), 15.0, th.muted, Weight::Medium));
@@ -85,7 +85,7 @@ impl TaskDialog {
             });
             if self.has_due && self.picking {
                 let weekdays = super::i18n::names().weekdays_short.map(String::from);
-                if f::date_picker(ui, th, ui.id().with("task-due"), &mut self.due, today, &|m| super::i18n::month_name(m).to_string(), &weekdays) {
+                if f::date_picker(ui, th, ui.scope_id().with("task-due"), &mut self.due, today, &|m| super::i18n::month_name(m).to_string(), &weekdays) {
                     self.picking = false;
                 }
             }

@@ -43,7 +43,7 @@ fn day_button(ui: &mut Ui, th: &Tokens, day: &mut NaiveDate, picking: &mut bool,
     }
     if *picking {
         let weekdays = super::i18n::names().weekdays_short.map(String::from);
-        if f::date_picker(ui, th, ui.id().with(id), day, today, &|m| super::i18n::month_name(m).to_string(), &weekdays) {
+        if f::date_picker(ui, th, ui.scope_id().with(id), day, today, &|m| super::i18n::month_name(m).to_string(), &weekdays) {
             *picking = false;
         }
     }
@@ -90,7 +90,7 @@ impl CoursesDialog {
         let courses = s.timetable.courses().unwrap_or_default();
         let mut action = None;
         let mut pick = None;
-        let out = f::dialog(ctx, th, egui::Id::new("quire-courses"), &t("Courses & class times"), |ui| {
+        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-courses"), &t("Courses & class times"), |ui| {
             ui.horizontal_wrapped(|ui| {
                 for c in &courses {
                     if w::filter_chip(ui, th, &c.name, self.chosen == c.id) {
@@ -193,7 +193,7 @@ impl RoutineDialog {
     pub fn ui(&mut self, ctx: &egui::Context, th: &Tokens, s: &Services) -> Outcome {
         let heading = if self.id.is_some() { t("Edit routine") } else { t("New routine") };
         let mut action = None;
-        let out = f::dialog(ctx, th, egui::Id::new("quire-routine"), &heading, |ui| {
+        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-routine"), &heading, |ui| {
             f::field(ui, th, &t("Title"), &mut self.input.title, &t("e.g. Wake up"));
             ui.horizontal(|ui| {
                 ui.label(w::text(t("Time"), 15.0, th.muted, Weight::Medium));
@@ -276,7 +276,7 @@ impl JobsDialog {
         let jobs = s.work.jobs().unwrap_or_default();
         let mut action = None;
         let mut pick = None;
-        let out = f::dialog(ctx, th, egui::Id::new("quire-jobs"), &t("Jobs & work schedule"), |ui| {
+        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-jobs"), &t("Jobs & work schedule"), |ui| {
             ui.horizontal_wrapped(|ui| {
                 for j in &jobs {
                     if w::filter_chip(ui, th, &j.name, self.chosen == j.id) {
@@ -353,7 +353,7 @@ impl ShiftDialog {
         let jobs = s.work.jobs().unwrap_or_default();
         let today = s.planner.today();
         let mut action = None;
-        let out = f::dialog(ctx, th, egui::Id::new("quire-shift"), &heading, |ui| {
+        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-shift"), &heading, |ui| {
             ui.horizontal_wrapped(|ui| {
                 for j in &jobs {
                     if w::filter_chip(ui, th, &j.name, Some(self.input.job_id) == j.id) {
