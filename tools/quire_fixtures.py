@@ -160,9 +160,10 @@ def agenda_fixtures():
         w = services.work.summary(first, last)
         work.append({"first": first.isoformat(), "last": last.isoformat(), "minutes": w.minutes, "pay": w.pay, "net": w.net,
                      "shifts": w.shifts,
-                     "per_job": [[t.job.name if t.job else None, t.minutes, t.pay, t.net] for t in w.per_job]})
+                     "per_job": [[t.job.name if t.job else None, t.minutes, t.pay, t.net] for t in w.per_job],
+                     "items": []})  # always there: a week without shifts is [] (Rust's answer), not missing
         for i in services.work.shifts_between(first, last):
-            work[-1].setdefault("items", []).append([i.shift.day.isoformat(), i.shift.start, i.shift.duration, i.pay, i.net])
+            work[-1]["items"].append([i.shift.day.isoformat(), i.shift.start, i.shift.duration, i.pay, i.net])
     r = services.school
     o = r.overview()
     a = r.absence_summary()

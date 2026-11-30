@@ -668,7 +668,8 @@
    "pay": null,
    "net": null,
    "shifts": 0,
-   "per_job": []
+   "per_job": [],
+   "items": []
   }
  ]
 }
