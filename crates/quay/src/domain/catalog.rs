@@ -44,7 +44,7 @@ pub const CATALOG: [SuiteApp; 13] = [
     app("stagno", "Stagno", "The DuckNet browser", "Quezka/ducknet", "B7D4E2A1-5C93-4E68-A0F7-2D1B9C8E6A43", "Stagno.exe"),
     app("natter", "Natter", "WhatsApp Web in a light window of its own", "Quezka/natter", "8A41B7D0-13ED-40B1-A3DA-A5BCFA0C1DF7", "Natter.exe"),
     linux("loupe", "Loupe", "A laptop's camera elsewhere, and the laptop as a second screen", "Quezka/loupe", "loupe-quezka", "quezka-loupe"),
-    linux("tether", "Tether", "Your phone on the computer: notifications, messages, calls, files", "Quezka/tether", "quezka-tether", "tether"),
+    both("tether", "Tether", "Your phone on the computer: notifications, messages, calls, files", "Quezka/tether", "quezka-tether", "D3B0B921-551D-4DBA-A189-4B00F0F2E4F5", "Tether.exe"),
     both("tidings", "Tidings", "Your own news reader: the same story from many sides, plus stock news", "Quezka/tidings", "quezka-tidings", "B1114F88-1419-42D3-99DC-1C152E9C0A20", "Tidings.exe"),
     app("quay", "Quay", "This launcher: installs and updates the suite", "Quezka/quay", "C2F81A6D-93B4-4D07-A5E1-7B3C0D94F2A8", "Quay.exe"),
 ];

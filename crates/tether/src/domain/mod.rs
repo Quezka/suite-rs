@@ -7,6 +7,9 @@ pub const LINK_PORT: u16 = 47821;
 /// Relay (away from Wi-Fi): both sides dial out to it, it pipes bytes; it never sees a key.
 pub const RELAY_PORT: u16 = 47822;
 /// RFCOMM channel for the Bluetooth link (both sides use it; no SDP lookup)
+/// windows single instance: loopback only (linux uses a unix socket)
+pub const SINGLE_INSTANCE_PORT: u16 = 47823;
+
 pub const RFCOMM_CHANNEL: u8 = 11;
 pub const RELAY_MAGIC: &str = "TETHERRELAY1";
 const MAGIC: &str = "TETHER1";

@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use serde_json::Value;
 
 use crate::application::LinkEvent;
+#[cfg(target_os = "linux")]
 use crate::domain::RFCOMM_CHANNEL;
 use super::Pairings;
 

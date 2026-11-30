@@ -29,9 +29,16 @@ pub fn random(n: usize) -> Vec<u8> {
     bytes
 }
 
+/// AppUserModelID: the Inno setup puts it on the Start menu shortcut, so toasts say "Tether".
+pub const WINDOWS_APP_ID: &str = "Quezka.Tether";
+
 fn data_dir() -> PathBuf {
-    let base = std::env::var_os("XDG_DATA_HOME").map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/share"));
+    let base = if cfg!(windows) {
+        std::env::var_os("APPDATA").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."))
+    } else {
+        std::env::var_os("XDG_DATA_HOME").map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join(".local/share"))
+    };
     base.join("tether")
 }
 
@@ -344,10 +351,11 @@ where
 }
 
 fn save_download(name: &str, data: &[u8]) -> Option<PathBuf> {
-    let dir = Command::new("xdg-user-dir").arg("DOWNLOAD").output().ok()
+    let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).unwrap_or_default();
+    let dir = (if cfg!(windows) { None } else { Command::new("xdg-user-dir").arg("DOWNLOAD").output().ok() })
         .map(|o| PathBuf::from(String::from_utf8_lossy(&o.stdout).trim()))
         .filter(|p| p.is_dir())
-        .unwrap_or_else(|| PathBuf::from(std::env::var_os("HOME").unwrap_or_default()).join("Downloads"));
+        .unwrap_or_else(|| PathBuf::from(home).join("Downloads"));
     let safe = domain::safe_name(name);
     let mut path = dir.join(&safe);
     let mut n = 1;
@@ -372,7 +380,10 @@ impl Desktop for LinuxDesktop {
 fn login_item() -> quezka_kit::autostart::LoginItem {
     quezka_kit::autostart::LoginItem {
         app_id: "io.github.quezka.Tether".into(), name: "Tether".into(), comment: "Your phone on your computer".into(),
-        command: vec!["tether".into(), "--background".into()], config_dir: None,
+        // linux: `tether` on PATH (deb); windows: the installed exe's full path
+        command: vec![if cfg!(windows) { std::env::current_exe().map(|p| p.display().to_string()).unwrap_or_else(|_| "tether".into()) }
+                      else { "tether".into() }, "--background".into()],
+        config_dir: None,
     }
 }
 
@@ -392,6 +403,28 @@ pub fn autostart_on_first_run() {
 
 /// One Tether per user. `Ok(requests)`: this is the first; `requests` gets a () each time another one starts.
 /// `Err(())`: one is already running and was asked to show its window.
+#[cfg(windows)]
+pub fn single_instance() -> Result<Receiver<()>, ()> {
+    // windows: a loopback port instead of a unix socket (only this computer can reach it)
+    use std::net::{TcpListener, TcpStream};
+    let addr = ("127.0.0.1", domain::SINGLE_INSTANCE_PORT);
+    if let Ok(mut other) = TcpStream::connect(addr) {
+        let _ = other.write_all(b"show");
+        return Err(());
+    }
+    let (tx, rx) = channel();
+    if let Ok(listener) = TcpListener::bind(addr) {
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                drop(stream);
+                if tx.send(()).is_err() { break; }
+            }
+        });
+    }
+    Ok(rx)
+}
+
+#[cfg(unix)]
 pub fn single_instance() -> Result<Receiver<()>, ()> {
     use std::os::unix::net::{UnixListener, UnixStream};
     let dir = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(data_dir);
@@ -413,14 +446,25 @@ pub fn single_instance() -> Result<Receiver<()>, ()> {
     Ok(rx)
 }
 
-/// A desktop notification (notify-send), with the app shown as Tether.
+/// A desktop notification: a Windows toast (as "Tether": the Start menu shortcut carries this id), else notify-send.
 pub fn notify(title: &str, body: &str) {
+    #[cfg(windows)]
+    {
+        let _ = tauri_winrt_notification::Toast::new(WINDOWS_APP_ID).title(title).text1(body).show();
+        return;
+    }
+    #[allow(unreachable_code)]
     let _ = Command::new("notify-send").args(["--app-name=Tether", "--icon=io.github.quezka.Tether", title, body])
         .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
 }
 
 /// The computer's clipboard text (wl-paste on Wayland, xclip on X11).
 pub fn clipboard_text() -> Option<String> {
+    #[cfg(windows)]
+    {
+        return arboard::Clipboard::new().ok()?.get_text().ok();
+    }
+    #[allow(unreachable_code)]
     for (cmd, args) in [("wl-paste", vec!["--no-newline"]), ("xclip", vec!["-o", "-selection", "clipboard"])] {
         if let Ok(o) = Command::new(cmd).args(&args).output() {
             if o.status.success() {
@@ -433,6 +477,11 @@ pub fn clipboard_text() -> Option<String> {
 
 /// Pick a file with the desktop's own dialog (zenity / kdialog).
 pub fn pick_file() -> Option<PathBuf> {
+    #[cfg(windows)]
+    {
+        return rfd::FileDialog::new().pick_file();
+    }
+    #[allow(unreachable_code)]
     for (cmd, args) in [("zenity", vec!["--file-selection"]), ("kdialog", vec!["--getopenfilename"])] {
         if let Ok(o) = Command::new(cmd).args(&args).output() {
             if o.status.success() {

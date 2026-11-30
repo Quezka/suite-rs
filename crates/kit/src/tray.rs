@@ -1,6 +1,7 @@
 //! Tray icon (linux: StatusNotifierItem via `ksni`, gnome needs appindicator ext = ubuntu default).
 //! App polls `Tray::events` each frame (also while hidden: runner ticks unseen) -> show window | quit.
-//! Other OS: `spawn` -> None (todo windows `tray-icon`).
+//! windows: `tray-icon` (notification area; left click = show, menu = status | show | quit); made on the main
+//! thread before the runner starts, whose winit loop pumps its messages. Other OS: `spawn` -> None.
 
 use std::sync::mpsc::{channel, Receiver};
 
@@ -14,12 +15,18 @@ pub struct Tray {
     rx: Receiver<TrayEvent>,
     #[cfg(target_os = "linux")]
     handle: ksni::blocking::Handle<imp::Item>,
+    #[cfg(windows)]
+    win: win::Parts,
 }
 
 impl Tray {
     /// Clicks since last call.
     pub fn events(&self) -> Vec<TrayEvent> {
-        self.rx.try_iter().collect()
+        #[allow(unused_mut)]
+        let mut out: Vec<TrayEvent> = self.rx.try_iter().collect();
+        #[cfg(windows)]
+        out.extend(self.win.events());
+        out
     }
 
     /// Tooltip / status line under the title (e.g. "Connected to Redmi").
@@ -29,7 +36,9 @@ impl Tray {
             let s = status.to_string();
             self.handle.update(move |t| t.status = s);
         }
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(windows)]
+        self.win.set_status(status);
+        #[cfg(not(any(target_os = "linux", windows)))]
         let _ = status;
     }
 }
@@ -52,10 +61,65 @@ pub fn spawn(id: &str, title: &str, icon: Option<(Vec<u8>, u32)>, show: &str, qu
         let handle = item.spawn().ok()?;
         Some(Tray { rx, handle })
     }
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(windows)]
+    {
+        let _ = (id, tx);
+        let win = win::Parts::new(title, icon?, show, quit)?;
+        Some(Tray { rx, win })
+    }
+    #[cfg(not(any(target_os = "linux", windows)))]
     {
         let _ = (id, title, icon, show, quit, tx, rx);
         None
+    }
+}
+
+#[cfg(windows)]
+mod win {
+    use super::TrayEvent;
+    use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+    use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+
+    pub struct Parts {
+        icon: TrayIcon,
+        title: String,
+        status: MenuItem,
+        show: MenuItem,
+        quit: MenuItem,
+    }
+
+    impl Parts {
+        pub fn new(title: &str, (rgba, side): (Vec<u8>, u32), show: &str, quit: &str) -> Option<Self> {
+            let status = MenuItem::new("", false, None);
+            let show = MenuItem::new(show, true, None);
+            let quit = MenuItem::new(quit, true, None);
+            let menu = Menu::new();
+            menu.append_items(&[&status, &PredefinedMenuItem::separator(), &show, &quit]).ok()?;
+            let icon = TrayIconBuilder::new().with_tooltip(title).with_menu(Box::new(menu))
+                .with_menu_on_left_click(false) // left click = show the window
+                .with_icon(Icon::from_rgba(rgba, side, side).ok()?).build().ok()?;
+            Some(Self { icon, title: title.into(), status, show, quit })
+        }
+
+        pub fn events(&self) -> Vec<TrayEvent> {
+            let mut out = Vec::new();
+            while let Ok(e) = TrayIconEvent::receiver().try_recv() {
+                if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
+                    out.push(TrayEvent::Show);
+                }
+            }
+            while let Ok(e) = MenuEvent::receiver().try_recv() {
+                if e.id == *self.show.id() { out.push(TrayEvent::Show) }
+                if e.id == *self.quit.id() { out.push(TrayEvent::Quit) }
+            }
+            out
+        }
+
+        pub fn set_status(&self, status: &str) {
+            self.status.set_text(status);
+            let tip = if status.is_empty() { self.title.clone() } else { format!("{} · {status}", self.title) };
+            let _ = self.icon.set_tooltip(Some(tip));
+        }
     }
 }
 
