@@ -31,7 +31,7 @@ pub struct QuireWindow {
     changes: Changes,
     pub page: Page,
     today: TodayPage,
-    week: WeekPage,
+    pub week: WeekPage,
     tasks: TasksPage,
     ideas: IdeasPage,
 }

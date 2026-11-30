@@ -75,6 +75,19 @@ impl WeekPage {
         Self { monday: monday_of(today), loaded: None, dialog: None, strip: Strip::None, notice: Notice::default(), scrolled_for: None }
     }
 
+    /// screenshots: open an editor (`courses` | `jobs` | `routine` | `event` | `shift`)
+    pub fn open_editor(&mut self, s: &Services, which: &str) {
+        let day = s.planner.today();
+        self.dialog = match which {
+            "courses" => Some(Open::Courses(CoursesDialog::open(s, None))),
+            "jobs" => Some(Open::Jobs(JobsDialog::open(s, None))),
+            "routine" => s.planner.routines().ok().and_then(|r| r.first().and_then(|r| r.id))
+                .and_then(|id| RoutineDialog::edit(s, id)).map(Open::Routine).or(Some(Open::Routine(RoutineDialog::new_at(7 * 60)))),
+            "shift" => ShiftDialog::new_at(s, day, 18 * 60).map(Open::Shift),
+            _ => Some(Open::Event(EventDialog::new_at(day, 15 * 60))),
+        };
+    }
+
     fn items(&mut self, s: &Services, count: u64) -> Vec<AgendaItem> {
         let fresh = self.loaded.as_ref().is_some_and(|(c, m, _)| *c == count && *m == self.monday);
         if !fresh {

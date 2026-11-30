@@ -1,4 +1,4 @@
-//! quire-rs [--demo] [--page today|week|tasks|ideas] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
+//! quire-rs [--demo] [--page today|week|tasks|ideas] [--editor courses|jobs|routine|event|shift] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
 //! beside python quire until parity; same db file
 
 use quire::bootstrap::{build_services, Overrides};
@@ -44,6 +44,10 @@ fn main() -> Result<(), String> {
         Some("tasks") => Page::Tasks,
         _ => Page::Today,
     };
+    if let Some(which) = value("--editor") {
+        window.page = Page::Week;
+        window.week.open_editor(&window.services, &which); // disjoint fields: fine
+    }
     let shot = value("--screenshot").is_some();
     // screenshots: light unless --dark (else they follow the build machine's theme)
     let mut app = Shown { window, dark: if flag("--dark").is_some() { Some(true) } else if shot { Some(false) } else { None } };
