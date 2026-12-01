@@ -151,11 +151,13 @@ impl MealsPage {
         let wide = ui.available_width() > 900.0;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             if wide {
-                ui.columns(3, |c| {
-                    let (left, right) = c.split_at_mut(2);
-                    self.grid(&mut left[0], th, &week, start, today);
-                    let _ = &left[1];
-                    self.side(&mut right[0], th, s, &week, start);
+                ui.horizontal_top(|ui| {
+                    let w = ui.available_width();
+                    ui.allocate_ui(egui::Vec2::new(w * 0.66, ui.available_height()), |ui| {
+                        ui.set_width(w * 0.66 - 10.0);
+                        self.grid(ui, th, &week, start, today);
+                    });
+                    ui.vertical(|ui| self.side(ui, th, s, &week, start));
                 });
             } else {
                 self.grid(ui, th, &week, start, today);
@@ -171,25 +173,33 @@ impl MealsPage {
 
     fn grid(&mut self, ui: &mut Ui, th: &Tokens, week: &[Meal], start: NaiveDate, today: NaiveDate) {
         w::card(ui, th, |ui| {
-            for i in 0..7 {
-                let day = start + Duration::days(i);
-                let ink = if day == today { th.accent } else { th.text };
-                ui.label(w::text(day_label(day), 16.0, ink, Weight::Bold));
+            let col = ((ui.available_width() - 70.0) / 4.0).max(90.0);
+            egui::Grid::new("meals-grid").num_columns(5).min_col_width(60.0).spacing([8.0, 10.0]).striped(false).show(ui, |ui| {
+                ui.label("");
                 for slot in SLOTS {
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(w::text(slot_name(slot), 14.0, th.muted, Weight::Medium));
-                        for m in week.iter().filter(|m| m.day == day && m.slot == slot) {
-                            if w::filter_chip(ui, th, &m.title, false) {
-                                self.form = Some(MealForm::edit(m));
-                            }
-                        }
-                        if f::inline_button(ui, th, "+", Kind::Text) {
-                            self.form = Some(MealForm::new(day, slot));
-                        }
-                    });
+                    ui.label(w::text(slot_name(slot), 14.0, th.muted, Weight::Bold));
                 }
-                ui.separator();
-            }
+                ui.end_row();
+                for i in 0..7 {
+                    let day = start + Duration::days(i);
+                    let ink = if day == today { th.accent } else { th.text };
+                    ui.label(w::text(day_label(day), 15.0, ink, Weight::Bold));
+                    for slot in SLOTS {
+                        ui.vertical(|ui| {
+                            ui.set_width(col);
+                            for m in week.iter().filter(|m| m.day == day && m.slot == slot) {
+                                if w::filter_chip(ui, th, &m.title, false) {
+                                    self.form = Some(MealForm::edit(m));
+                                }
+                            }
+                            if f::inline_button(ui, th, "+", Kind::Text) {
+                                self.form = Some(MealForm::new(day, slot));
+                            }
+                        });
+                    }
+                    ui.end_row();
+                }
+            });
         });
     }
 
