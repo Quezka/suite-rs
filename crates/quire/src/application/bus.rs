@@ -16,6 +16,7 @@ pub enum Topic {
     Sleep,
     Water,
     Medicine,
+    Meals,
 }
 
 type Listener = Box<dyn Fn(Topic)>;

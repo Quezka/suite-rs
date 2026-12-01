@@ -16,6 +16,7 @@ use super::tasks::TasksPage;
 use super::health::HealthPage;
 use super::focus::FocusPage;
 use super::work::WorkPage;
+use super::meals::MealsPage;
 use crate::application::services::Services;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -26,11 +27,12 @@ pub enum Page {
     Work,
     Focus,
     Health,
+    Meals,
     Ideas,
 }
 
-const PAGES: [(Page, &str, &str); 7] = [(Page::Today, "today", "Today"), (Page::Week, "week", "Week"),
-    (Page::Tasks, "coursework", "Coursework"), (Page::Work, "briefcase", "Work"), (Page::Focus, "timer", "Focus"), (Page::Health, "pill", "Health"),
+const PAGES: [(Page, &str, &str); 8] = [(Page::Today, "today", "Today"), (Page::Week, "week", "Week"),
+    (Page::Tasks, "coursework", "Coursework"), (Page::Work, "briefcase", "Work"), (Page::Focus, "timer", "Focus"), (Page::Health, "pill", "Health"), (Page::Meals, "meal", "Meals"),
     (Page::Ideas, "idea", "Ideas")];
 
 pub struct QuireWindow {
@@ -43,6 +45,7 @@ pub struct QuireWindow {
     work: WorkPage,
     focus: FocusPage,
     pub health: HealthPage,
+    meals: MealsPage,
     ideas: IdeasPage,
 }
 
@@ -51,7 +54,7 @@ impl QuireWindow {
         let changes = Changes::watch(&services.bus);
         let today = TodayPage::new(services.planner.today());
         let week = WeekPage::new(services.planner.today());
-        Self { services, changes, page: Page::Today, today, week, tasks: TasksPage::default(), work: WorkPage::default(), focus: FocusPage::default(), health: HealthPage::default(), ideas: IdeasPage::default() }
+        Self { services, changes, page: Page::Today, today, week, tasks: TasksPage::default(), work: WorkPage::default(), focus: FocusPage::default(), health: HealthPage::default(), meals: MealsPage::default(), ideas: IdeasPage::default() }
     }
 
     fn keys(&mut self, ctx: &egui::Context) {
@@ -64,7 +67,7 @@ impl QuireWindow {
             self.page = Page::Tasks;
             self.tasks.new_task(self.services.planner.today());
         }
-        for (i, key) in [Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7].into_iter().enumerate() {
+        for (i, key) in [Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8].into_iter().enumerate() {
             if ctx.input_mut(|inp| inp.consume_key(Modifiers::COMMAND, key)) {
                 self.page = PAGES[i].0;
             }
@@ -139,6 +142,7 @@ impl QuireWindow {
             Page::Work => self.work.ui(ui, th, &self.services, count),
             Page::Focus => self.focus.ui(ui, th, &self.services, count),
             Page::Health => self.health.ui(ui, th, &self.services, count),
+            Page::Meals => self.meals.ui(ui, th, &self.services, count),
             Page::Ideas => {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| self.ideas.ui(ui, th, &self.services, count));
             }

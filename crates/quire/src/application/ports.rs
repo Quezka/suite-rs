@@ -430,3 +430,14 @@ pub trait LoginItem {
     /// err = system refused
     fn set_enabled(&self, on: bool) -> Result<(), String>;
 }
+
+use crate::domain::meals::Meal;
+
+pub trait MealRepository {
+    fn between(&self, first: chrono::NaiveDate, last: chrono::NaiveDate) -> AppResult<Vec<Meal>>;
+    fn prep_between(&self, first: chrono::NaiveDate, last: chrono::NaiveDate) -> AppResult<Vec<Meal>>;
+    fn get(&self, id: i64) -> AppResult<Option<Meal>>;
+    fn add(&self, meal: &Meal) -> AppResult<i64>;
+    fn update(&self, meal: &Meal) -> AppResult;
+    fn delete(&self, id: i64) -> AppResult;
+}

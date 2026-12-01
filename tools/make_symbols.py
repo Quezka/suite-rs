@@ -31,7 +31,7 @@ MAP = {
     "calendar": "calendar_month", "calendar-day": "event", "chevron-down": "keyboard_arrow_down",
     "chevron-up": "keyboard_arrow_up", "coursework": "assignment", "critical": "local_fire_department",
     "drop": "water_drop", "edit": "edit", "file-text": "description", "image": "image", "list": "format_list_bulleted",
-    "moon": "bedtime", "more": "more_horiz", "notes": "sticky_note_2", "pause": "pause", "pill": "medication",
+    "moon": "bedtime", "more": "more_horiz", "notes": "sticky_note_2", "pause": "pause", "pill": "medication", "meal": "restaurant", "key": "key", "cart": "shopping_cart",
     "school": "school", "skip": "skip_next", "tag": "sell", "timer": "timer", "today": "today", "trash": "delete",
     "undo": "undo", "week": "date_range", "briefcase": "work", "book-open": "menu_book", "link": "link",
     "checklist": "checklist", "eye": "visibility", "save": "save", "bold": "format_bold", "italic": "format_italic",

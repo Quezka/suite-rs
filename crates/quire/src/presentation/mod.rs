@@ -7,6 +7,7 @@ pub mod format;
 pub mod health;
 pub mod i18n;
 pub mod ideas;
+pub mod meals;
 pub mod messages;
 pub mod quick_log;
 pub mod task_dialog;

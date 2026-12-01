@@ -11,5 +11,6 @@ pub mod focus;
 pub mod register;
 pub mod ical;
 pub mod ideas;
+pub mod meals;
 
 pub use errors::ValidationError;

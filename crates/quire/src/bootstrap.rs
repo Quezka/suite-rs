@@ -106,6 +106,7 @@ pub fn wire(db: Rc<Database>, o: Overrides) -> Services {
         },
         water: WaterService { logs: Rc::new(SqliteWater(db.clone())), settings: settings.clone(), clock: clock.clone(), bus: bus.clone(), last_reminder: Cell::new(None) },
         medicine: MedicineService { repo: Rc::new(SqliteMedicines(db.clone())), clock: clock.clone(), bus: bus.clone(), reminded: RefCell::default() },
+        meals: crate::application::meals::MealService { repo: Rc::new(crate::infrastructure::repositories::SqliteMeals(db.clone())), bus: bus.clone(), settings: settings.clone() },
         digest: DigestService { planner: planner.clone(), tasks: tasks_service.clone(), ideas: ideas.clone(), settings: settings.clone(), clock: clock.clone() },
         calendar: CalendarService {
             planner: planner.clone(), tasks: tasks_service.clone(),

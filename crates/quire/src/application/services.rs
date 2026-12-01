@@ -6,6 +6,7 @@ use super::calendar::CalendarService;
 use super::digest::DigestService;
 use super::focus::FocusService;
 use super::ideas::IdeaService;
+use super::meals::MealService;
 use super::medicine::MedicineService;
 use super::notes::NoteService;
 use super::planner::PlannerService;
@@ -36,6 +37,7 @@ pub struct Services {
     pub sleep: SleepService,
     pub water: WaterService,
     pub medicine: MedicineService,
+    pub meals: MealService,
     pub ideas: Rc<IdeaService>,
     pub digest: DigestService,
     pub calendar: CalendarService,

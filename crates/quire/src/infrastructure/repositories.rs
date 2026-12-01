@@ -938,3 +938,56 @@ impl SchoolLinks for SqliteSchool {
         tx.commit().map_err(store)
     }
 }
+
+// ---- meals (= python SqliteMealRepository) --------------------------------------------------------------------------
+
+use crate::application::ports::MealRepository;
+use crate::domain::meals::Meal;
+
+pub struct SqliteMeals(pub Rc<Database>);
+
+fn meal(r: &Row) -> rusqlite::Result<Meal> {
+    let day: String = r.get("day")?;
+    let prep: Option<String> = r.get("prep_day")?;
+    Ok(Meal {
+        day: NaiveDate::parse_from_str(&day, "%Y-%m-%d").unwrap_or_default(),
+        slot: r.get("slot")?,
+        title: r.get("title")?,
+        ingredients: r.get("ingredients")?,
+        prep_day: prep.and_then(|p| NaiveDate::parse_from_str(&p, "%Y-%m-%d").ok()),
+        id: Some(r.get("id")?),
+    })
+}
+
+impl MealRepository for SqliteMeals {
+    fn between(&self, first: NaiveDate, last: NaiveDate) -> AppResult<Vec<Meal>> {
+        let mut stmt = self.0.conn.prepare("SELECT * FROM meals WHERE day BETWEEN ? AND ? ORDER BY day, slot, id").map_err(store)?;
+        let rows = stmt.query_map(params![first.to_string(), last.to_string()], meal).map_err(store)?;
+        rows.collect::<Result<_, _>>().map_err(store)
+    }
+
+    fn prep_between(&self, first: NaiveDate, last: NaiveDate) -> AppResult<Vec<Meal>> {
+        let mut stmt = self.0.conn.prepare("SELECT * FROM meals WHERE prep_day BETWEEN ? AND ? ORDER BY prep_day, day, id").map_err(store)?;
+        let rows = stmt.query_map(params![first.to_string(), last.to_string()], meal).map_err(store)?;
+        rows.collect::<Result<_, _>>().map_err(store)
+    }
+
+    fn get(&self, id: i64) -> AppResult<Option<Meal>> {
+        self.0.conn.query_row("SELECT * FROM meals WHERE id = ?", [id], meal).optional().map_err(store)
+    }
+
+    fn add(&self, m: &Meal) -> AppResult<i64> {
+        self.0.conn.execute("INSERT INTO meals (day, slot, title, ingredients, prep_day) VALUES (?, ?, ?, ?, ?)",
+            params![m.day.to_string(), m.slot, m.title, m.ingredients, m.prep_day.map(|d| d.to_string())]).map_err(store)?;
+        Ok(self.0.conn.last_insert_rowid())
+    }
+
+    fn update(&self, m: &Meal) -> AppResult {
+        self.0.conn.execute("UPDATE meals SET day = ?, slot = ?, title = ?, ingredients = ?, prep_day = ? WHERE id = ?",
+            params![m.day.to_string(), m.slot, m.title, m.ingredients, m.prep_day.map(|d| d.to_string()), m.id]).map(|_| ()).map_err(store)
+    }
+
+    fn delete(&self, id: i64) -> AppResult {
+        self.0.conn.execute("DELETE FROM meals WHERE id = ?", [id]).map(|_| ()).map_err(store)
+    }
+}

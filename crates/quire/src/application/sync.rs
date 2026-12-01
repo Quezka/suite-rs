@@ -28,6 +28,7 @@ pub fn topic_of(kind: &str) -> Option<Topic> {
         "note" | "image" | "notebook" => Topic::Notes,
         "journal" => Topic::Journal,
         "idea" => Topic::Ideas,
+        "meal" => Topic::Meals,
         "sleep" => Topic::Sleep,
         "water" => Topic::Water,
         "medicine" | "dose" => Topic::Medicine,
@@ -37,8 +38,8 @@ pub fn topic_of(kind: &str) -> Option<Topic> {
     })
 }
 
-const ALL_TOPICS: [Topic; 11] = [Topic::Courses, Topic::Events, Topic::Tasks, Topic::Notes, Topic::Journal, Topic::Ideas,
-                                 Topic::Sleep, Topic::Water, Topic::Medicine, Topic::Work, Topic::Focus];
+const ALL_TOPICS: [Topic; 12] = [Topic::Courses, Topic::Events, Topic::Tasks, Topic::Notes, Topic::Journal, Topic::Ideas,
+                                 Topic::Sleep, Topic::Water, Topic::Medicine, Topic::Work, Topic::Focus, Topic::Meals];
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct SyncStatus {
