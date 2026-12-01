@@ -27,7 +27,7 @@ jobs:
           for editor in courses routine jobs shift event; do
             cargo run -q -p quire --bin quire-rs -- --demo --editor $editor --screenshot "shots/editor-$editor.png" --width 1240 --height 800 || true
           done
-          for page in today week tasks focus sleep water medicine ideas; do
+          for page in today week tasks work focus sleep water medicine ideas; do
             for theme in "" "--dark"; do
               cargo run -q -p quire --bin quire-rs -- --demo --page $page --screenshot "shots/$page${theme:+-dark}.png" $theme --width 1240 --height 800 || true
             done

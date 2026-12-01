@@ -16,3 +16,4 @@ pub mod timetable;
 pub mod today;
 pub mod week;
 pub mod window;
+pub mod work;
