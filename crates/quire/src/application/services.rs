@@ -7,6 +7,7 @@ use super::digest::DigestService;
 use super::focus::FocusService;
 use super::ideas::IdeaService;
 use super::meals::MealService;
+use super::vault::VaultService;
 use super::medicine::MedicineService;
 use super::notes::NoteService;
 use super::planner::PlannerService;
@@ -38,6 +39,8 @@ pub struct Services {
     pub water: WaterService,
     pub medicine: MedicineService,
     pub meals: MealService,
+    /// saved passwords, this device only
+    pub vault: VaultService,
     pub ideas: Rc<IdeaService>,
     pub digest: DigestService,
     pub calendar: CalendarService,

@@ -12,5 +12,6 @@ pub mod register;
 pub mod ical;
 pub mod ideas;
 pub mod meals;
+pub mod vault;
 
 pub use errors::ValidationError;

@@ -23,5 +23,6 @@ pub mod sync;
 pub mod tasks;
 pub mod timetable;
 pub mod updates;
+pub mod vault;
 pub mod water;
 pub mod work;

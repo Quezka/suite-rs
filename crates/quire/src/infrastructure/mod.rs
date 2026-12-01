@@ -15,4 +15,5 @@ pub mod repositories;
 pub mod sqlite;
 pub mod system_calendar;
 pub mod updates;
+pub mod vault;
 pub mod sync_store;

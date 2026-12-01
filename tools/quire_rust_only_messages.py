@@ -19,4 +19,5 @@ MESSAGES = {
     "Weekly schedule, contract and taxes are on the Work page (coming to this version).": (
         "Orario settimanale, contratto e tasse sono nella pagina Lavoro (in arrivo in questa versione).",
         "Недельный график, договор и налоги — на странице «Работа» (скоро в этой версии)."),
+    "Hide": ("Nascondi", "Скрыть"),
 }

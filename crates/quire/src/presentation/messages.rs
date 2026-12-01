@@ -349,6 +349,7 @@ pub const MESSAGES: Messages = &[
     ("Height", "Altezza", "Рост"),
     ("Here's a look at tomorrow.", "Ecco com'è domani.", "Вот что будет завтра."),
     ("Here's your day.", "Ecco la tua giornata.", "Вот твой день."),
+    ("Hide", "Nascondi", "Скрыть"),
     ("High contrast (black and white, thick lines)", "Alto contrasto (bianco e nero, linee spesse)", "Высокая контрастность (чёрное и белое, толстые линии)"),
     ("Homework", "Compiti", "Домашнее задание"),
     ("Homework & tests", "Compiti e verifiche", "ДЗ и контрольные"),

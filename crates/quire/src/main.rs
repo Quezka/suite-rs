@@ -1,4 +1,4 @@
-//! quire-rs [--demo] [--page today|week|tasks|work|focus|meals|sleep|water|medicine|ideas] [--editor courses|jobs|routine|event|shift] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
+//! quire-rs [--demo] [--page today|week|tasks|work|focus|meals|passwords|sleep|water|medicine|ideas] [--editor courses|jobs|routine|event|shift] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
 //! beside python quire until parity; same db file
 
 use quire::bootstrap::{build_services, Overrides};
@@ -32,11 +32,21 @@ fn main() -> Result<(), String> {
     let db = if flag("--demo").is_some() {
         let path = std::env::temp_dir().join("quire-rs-demo.db");
         std::fs::copy(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/fixtures/python.db"), &path).map_err(|e| e.to_string())?;
+        let _ = std::fs::remove_file(path.with_extension("vault")); // demo vault: fresh each run
         path
     } else {
         value("--db").map(Into::into).unwrap_or_else(|| quire::infrastructure::paths::data_dir().join("quire.db"))
     };
     let (services, _db) = build_services(&db, Overrides::default()).map_err(|e| e.to_string())?;
+    if flag("--demo").is_some() && value("--page").as_deref() == Some("passwords") {
+        // screenshot: an open vault with two made-up logins
+        let _ = services.vault.create("demo password", "demo password");
+        for (title, user) in [("Bank", "mario@example.org"), ("Classeviva", "S1234567")] {
+            let pw = services.vault.generate();
+            let _ = services.vault.save(None, &quire::domain::vault::Login { title: title.into(), username: user.into(),
+                password: pw, ..Default::default() });
+        }
+    }
     let mut window = QuireWindow::new(services);
     window.page = match value("--page").as_deref() {
         Some("ideas") => Page::Ideas,
@@ -45,6 +55,7 @@ fn main() -> Result<(), String> {
         Some("focus") => Page::Focus,
         Some("work") => Page::Work,
         Some("meals") => Page::Meals,
+        Some("passwords") => Page::Passwords,
         Some("sleep" | "water" | "medicine" | "health") => Page::Health,
         _ => Page::Today,
     };
