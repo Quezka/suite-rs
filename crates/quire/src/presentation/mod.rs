@@ -3,6 +3,7 @@
 pub mod common;
 pub mod event_dialog;
 pub mod format;
+pub mod health;
 pub mod i18n;
 pub mod ideas;
 pub mod messages;
