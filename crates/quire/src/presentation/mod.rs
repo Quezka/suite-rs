@@ -11,6 +11,7 @@ pub mod meals;
 pub mod messages;
 pub mod passwords;
 pub mod quick_log;
+pub mod school;
 pub mod task_dialog;
 pub mod tasks;
 pub mod time_grid;
