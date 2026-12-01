@@ -1,4 +1,4 @@
-//! quire-rs [--demo] [--page today|week|tasks|sleep|water|medicine|ideas] [--editor courses|jobs|routine|event|shift] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
+//! quire-rs [--demo] [--page today|week|tasks|focus|sleep|water|medicine|ideas] [--editor courses|jobs|routine|event|shift] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
 //! beside python quire until parity; same db file
 
 use quire::bootstrap::{build_services, Overrides};
@@ -42,6 +42,7 @@ fn main() -> Result<(), String> {
         Some("ideas") => Page::Ideas,
         Some("week") => Page::Week,
         Some("tasks") => Page::Tasks,
+        Some("focus") => Page::Focus,
         Some("sleep" | "water" | "medicine" | "health") => Page::Health,
         _ => Page::Today,
     };

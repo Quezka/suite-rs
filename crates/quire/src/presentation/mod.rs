@@ -2,6 +2,7 @@
 
 pub mod common;
 pub mod event_dialog;
+pub mod focus;
 pub mod format;
 pub mod health;
 pub mod i18n;
