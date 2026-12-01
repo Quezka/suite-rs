@@ -153,7 +153,7 @@ impl MealsPage {
             if wide {
                 ui.horizontal_top(|ui| {
                     let w = ui.available_width();
-                    ui.allocate_ui(egui::Vec2::new(w * 0.66, ui.available_height()), |ui| {
+                    ui.allocate_ui_with_layout(egui::Vec2::new(w * 0.66, ui.available_height()), egui::Layout::top_down(egui::Align::Min), |ui| {
                         ui.set_width(w * 0.66 - 10.0);
                         self.grid(ui, th, &week, start, today);
                     });

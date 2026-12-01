@@ -152,7 +152,8 @@ impl PasswordsPage {
         if wide {
             ui.horizontal_top(|ui| {
                 let h = ui.available_height();
-                ui.allocate_ui(egui::Vec2::new(300.0, h), |ui| {
+                // top-down inside (allocate_ui would keep horizontal_top's left-to-right: rows went off the side)
+                ui.allocate_ui_with_layout(egui::Vec2::new(300.0, h), egui::Layout::top_down(egui::Align::Min), |ui| {
                     ui.set_width(300.0);
                     list(ui, self);
                 });
