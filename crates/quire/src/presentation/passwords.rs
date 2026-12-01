@@ -28,10 +28,13 @@ pub struct PasswordsPage {
     deleted: Option<Login>,
     /// what we put on the clipboard + when (cleared after 30 s if still ours)
     clip: Option<(String, f64)>,
+    /// Add pressed: empty form on purpose (else the first login is shown)
+    adding: bool,
 }
 
 impl PasswordsPage {
     fn select(&mut self, l: Option<Login>) {
+        self.adding = false;
         self.current = l.as_ref().map(|x| x.id.clone());
         self.form = l.unwrap_or_default();
         self.show = false;
@@ -122,6 +125,11 @@ impl PasswordsPage {
 
     fn open(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, now: f64) {
         let logins = s.vault.logins(&self.search).unwrap_or_default();
+        if self.current.is_none() && !self.adding {
+            if let Some(first) = logins.first() {
+                self.select(Some(first.clone()));
+            }
+        }
         let wide = ui.available_width() > 760.0;
         let mut list = |ui: &mut Ui, this: &mut Self| {
             w::card(ui, th, |ui| {
@@ -129,12 +137,13 @@ impl PasswordsPage {
                     ui.add(egui::TextEdit::singleline(&mut this.search).hint_text(t("Search")).desired_width((ui.available_width() - 90.0).max(80.0)));
                     if f::inline_button(ui, th, &t("Add"), Kind::Filled) {
                         this.select(None);
+                        this.adding = true;
                     }
                 });
                 for l in &logins {
                     let chosen = this.current.as_deref() == Some(l.id.as_str());
-                    let label = if l.username.is_empty() { l.title.clone() } else { format!("{}\n{}", l.title, l.username) };
-                    if w::filter_chip(ui, th, &label, chosen) {
+                    let title = if chosen { format!("› {}", l.title) } else { l.title.clone() };
+                    if w::list_row(ui, th, "key", &title, &l.username, false) {
                         this.select(Some(l.clone()));
                     }
                 }
