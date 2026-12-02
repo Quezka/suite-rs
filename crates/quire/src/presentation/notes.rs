@@ -417,7 +417,7 @@ impl NotesPage {
                     if let Some(id) = d.id {
                         if f::inline_button(ui, th, &t("Export as PDF…"), Kind::Text) {
                         self.flush(s);
-                        let title = s.notes.note(d.id.unwrap_or_default()).map(|n| n.title).unwrap_or_default();
+                        let title = s.notes.note(d.id.unwrap_or_default()).map(|n| n.title()).unwrap_or_default();
                         let name = super::note_pdf::file_name(&title);
                         if let Some(mut path) = rfd::FileDialog::new().set_file_name(&name).add_filter("PDF", &["pdf"]).save_file() {
                             if path.extension().is_none_or(|e| !e.eq_ignore_ascii_case("pdf")) {
