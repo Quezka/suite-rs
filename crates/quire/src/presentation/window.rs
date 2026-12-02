@@ -18,6 +18,7 @@ use super::focus::FocusPage;
 use super::work::WorkPage;
 use super::meals::MealsPage;
 use super::passwords::PasswordsPage;
+use super::notes::NotesPage;
 use super::school::SchoolPage;
 use crate::application::services::Services;
 
@@ -26,6 +27,7 @@ pub enum Page {
     Today,
     Week,
     Tasks,
+    Notes,
     School,
     Work,
     Focus,
@@ -35,8 +37,8 @@ pub enum Page {
     Passwords,
 }
 
-const PAGES: [(Page, &str, &str); 10] = [(Page::Today, "today", "Today"), (Page::Week, "week", "Week"),
-    (Page::Tasks, "coursework", "Coursework"), (Page::School, "school", "School"), (Page::Work, "briefcase", "Work"), (Page::Focus, "timer", "Focus"), (Page::Health, "pill", "Health"), (Page::Meals, "meal", "Meals"),
+const PAGES: [(Page, &str, &str); 11] = [(Page::Today, "today", "Today"), (Page::Week, "week", "Week"),
+    (Page::Tasks, "coursework", "Coursework"), (Page::Notes, "notes", "Notes"), (Page::School, "school", "School"), (Page::Work, "briefcase", "Work"), (Page::Focus, "timer", "Focus"), (Page::Health, "pill", "Health"), (Page::Meals, "meal", "Meals"),
     (Page::Ideas, "idea", "Ideas"), (Page::Passwords, "key", "Passwords")];
 
 pub struct QuireWindow {
@@ -46,6 +48,7 @@ pub struct QuireWindow {
     today: TodayPage,
     pub week: WeekPage,
     tasks: TasksPage,
+    notes: NotesPage,
     school: SchoolPage,
     work: WorkPage,
     focus: FocusPage,
@@ -60,7 +63,7 @@ impl QuireWindow {
         let changes = Changes::watch(&services.bus);
         let today = TodayPage::new(services.planner.today());
         let week = WeekPage::new(services.planner.today());
-        Self { services, changes, page: Page::Today, today, week, tasks: TasksPage::default(), school: SchoolPage::default(), work: WorkPage::default(), focus: FocusPage::default(), health: HealthPage::default(), meals: MealsPage::default(), passwords: PasswordsPage::default(), ideas: IdeasPage::default() }
+        Self { services, changes, page: Page::Today, today, week, tasks: TasksPage::default(), notes: NotesPage::default(), school: SchoolPage::default(), work: WorkPage::default(), focus: FocusPage::default(), health: HealthPage::default(), meals: MealsPage::default(), passwords: PasswordsPage::default(), ideas: IdeasPage::default() }
     }
 
     fn keys(&mut self, ctx: &egui::Context) {
@@ -134,6 +137,9 @@ impl QuireWindow {
                 if self.page == Page::Today {
                     self.today.flush_journal(&self.services);
                 }
+                if self.page == Page::Notes {
+                    self.notes.flush(&self.services);
+                }
                 self.page = page;
             }
         }
@@ -145,6 +151,7 @@ impl QuireWindow {
             Page::Today => self.today.ui(ui, th, &self.services, count, width),
             Page::Week => self.week.ui(ui, th, &self.services, count),
             Page::Tasks => self.tasks.ui(ui, th, &self.services, count),
+            Page::Notes => self.notes.ui(ui, th, &self.services, count),
             Page::School => self.school.ui(ui, th, &self.services, count),
             Page::Work => self.work.ui(ui, th, &self.services, count),
             Page::Focus => self.focus.ui(ui, th, &self.services, count),
@@ -160,6 +167,7 @@ impl QuireWindow {
     /// before quit: unsaved day notes
     pub fn flush(&mut self) {
         self.today.flush_journal(&self.services);
+        self.notes.flush(&self.services);
         self.passwords.lock(&self.services); // window away: vault locked
     }
 }

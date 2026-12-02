@@ -1,0 +1,407 @@
+//! notes: list grouped by class | notebook + topic, markdown editor + format bar, autosave (= python `views/notes.py`)
+//! todo: pictures (paste | drop), ligature diagrams, pdf export, rename topic
+
+use egui::text::{CCursor, CCursorRange};
+use egui::Ui;
+use quezka_kit::fonts::Weight;
+use quezka_kit::forms as f;
+use quezka_kit::widgets::{self as w, Kind};
+use quezka_kit::Tokens;
+
+use super::common::{page_title, Notice};
+use super::i18n::{t, tf};
+use crate::application::services::Services;
+
+const AUTOSAVE_SECONDS: f64 = 1.5;
+const EDITOR: &str = "quire-note-editor";
+
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+enum Scope {
+    #[default]
+    All,
+    Course(i64),
+    Notebook(i64),
+}
+
+/// what the editor holds; saved when `dirty` + idle | note switch | page leave
+#[derive(Clone, Default)]
+struct Draft {
+    id: Option<i64>,
+    body: String,
+    course_id: Option<i64>,
+    notebook_id: Option<i64>,
+    topic: String,
+    pinned: bool,
+}
+
+#[derive(Default)]
+pub struct NotesPage {
+    search: String,
+    scope: Scope,
+    draft: Option<Draft>,
+    dirty: bool,
+    edited_at: f64,
+    preview: bool,
+    notice: Notice,
+    deleted: Option<Draft>,
+    new_notebook: Option<String>,
+    started: bool,
+}
+
+/// wrap selection in `mark` | prefix current lines with `prefix`
+fn apply_format(body: &mut String, range: (usize, usize), wrap: Option<&str>, prefix: Option<&str>) -> (usize, usize) {
+    let chars: Vec<char> = body.chars().collect();
+    let (a, b) = (range.0.min(range.1).min(chars.len()), range.0.max(range.1).min(chars.len()));
+    if let Some(m) = wrap {
+        let n = m.chars().count();
+        let mid: String = chars[a..b].iter().collect();
+        let out: String = chars[..a].iter().collect::<String>() + m + &mid + m + &chars[b..].iter().collect::<String>();
+        *body = out;
+        return (a + n, b + n);
+    }
+    let p = prefix.unwrap_or_default();
+    let start = chars[..a].iter().rposition(|c| *c == '\n').map(|i| i + 1).unwrap_or(0);
+    let lines: Vec<String> = body.split('\n').map(String::from).collect();
+    let (mut out, mut at, mut first_shift, mut added) = (Vec::new(), 0usize, 0i64, 0i64);
+    for line in lines {
+        let len = line.chars().count();
+        if at >= start && at <= b {
+            // heading levels replace each other
+            let rest = if p.starts_with('#') { line.trim_start_matches('#').trim_start().to_string() } else { line.clone() };
+            let delta = p.chars().count() as i64 - (len - rest.chars().count()) as i64;
+            if at == start {
+                first_shift = delta;
+            }
+            added += delta;
+            out.push(format!("{p}{rest}"));
+        } else {
+            out.push(line);
+        }
+        at += len + 1;
+    }
+    *body = out.join("\n");
+    ((a as i64 + first_shift).max(0) as usize, (b as i64 + added).max(0) as usize)
+}
+
+impl NotesPage {
+    fn load(&mut self, s: &Services, id: i64) {
+        if let Ok(n) = s.notes.note(id) {
+            self.draft = Some(Draft { id: n.id, body: n.body, course_id: n.course_id, notebook_id: n.notebook_id, topic: n.topic, pinned: n.pinned });
+            self.dirty = false;
+        }
+    }
+
+    /// write the draft now (note switch, page leave, quit)
+    pub fn flush(&mut self, s: &Services) {
+        if !self.dirty {
+            return;
+        }
+        self.dirty = false;
+        let Some(d) = self.draft.as_mut() else { return };
+        let r = match d.id {
+            Some(id) => s.notes.update(id, &d.body, d.course_id, d.pinned, &d.topic, d.notebook_id).map(|_| ()),
+            None if d.body.trim().is_empty() => Ok(()),
+            None => s.notes.create(&d.body, d.course_id, &d.topic, d.notebook_id).map(|n| d.id = n.id),
+        };
+        if let Err(e) = r {
+            self.notice.fail(t(&e.to_string()));
+        }
+    }
+
+    fn new_note(&mut self, s: &Services) {
+        self.flush(s);
+        let (course_id, notebook_id) = match self.scope {
+            Scope::Course(c) => (Some(c), None),
+            Scope::Notebook(n) => (None, Some(n)),
+            Scope::All => (None, None),
+        };
+        self.draft = Some(Draft { course_id, notebook_id, ..Default::default() });
+        self.preview = false;
+    }
+
+    pub fn ui(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, _count: u64) {
+        let now = ui.input(|i| i.time);
+        if self.dirty {
+            if now - self.edited_at > AUTOSAVE_SECONDS {
+                self.flush(s);
+            } else {
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(300));
+            }
+        }
+        if ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::N)) {
+            self.new_note(s);
+        }
+        let (course, notebook) = match self.scope {
+            Scope::Course(c) => (Some(c), None),
+            Scope::Notebook(n) => (None, Some(n)),
+            Scope::All => (None, None),
+        };
+        let groups = s.notes.grouped(&self.search, course, notebook).unwrap_or_default();
+        if !self.started {
+            self.started = true;
+            if let Some(first) = groups.first().and_then(|g| g.notes.first()) {
+                self.load(s, first.id);
+            }
+        }
+        let found: usize = groups.iter().map(|g| g.notes.len()).sum();
+        ui.horizontal(|ui| {
+            let sub = if self.search.trim().is_empty() { String::new() } else { tf("{notes} found", &[("notes", &found.to_string())]) };
+            ui.vertical(|ui| page_title(ui, th, &t("Notes"), &sub));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if f::inline_button(ui, th, &t("Note"), Kind::Filled) {
+                    self.new_note(s);
+                }
+            });
+        });
+        self.notice.ui(ui, th);
+        ui.add_space(8.0);
+        let wide = ui.available_width() > 760.0;
+        if wide {
+            ui.horizontal_top(|ui| {
+                let h = ui.available_height();
+                ui.allocate_ui_with_layout(egui::Vec2::new(320.0, h), egui::Layout::top_down(egui::Align::Min), |ui| {
+                    ui.set_width(320.0);
+                    egui::ScrollArea::vertical().id_salt("notes-list").auto_shrink([false, false]).show(ui, |ui| self.list(ui, th, s, &groups));
+                });
+                ui.vertical(|ui| self.editor(ui, th, s, now));
+            });
+        } else {
+            egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                self.editor(ui, th, s, now);
+                self.list(ui, th, s, &groups);
+            });
+        }
+    }
+
+    fn list(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, groups: &[crate::application::notes::NoteGroup]) {
+        w::card(ui, th, |ui| {
+            ui.add(egui::TextEdit::singleline(&mut self.search).hint_text(t("Search notes")).desired_width(f32::INFINITY));
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                if w::filter_chip(ui, th, &t("All notes"), self.scope == Scope::All) {
+                    self.scope = Scope::All;
+                }
+                for c in s.timetable.courses().unwrap_or_default() {
+                    if let Some(id) = c.id {
+                        if w::filter_chip(ui, th, &c.name, self.scope == Scope::Course(id)) {
+                            self.scope = Scope::Course(id);
+                        }
+                    }
+                }
+                for (nb, n) in s.notes.notebooks().unwrap_or_default() {
+                    if let Some(id) = nb.id {
+                        if w::filter_chip(ui, th, &format!("{} ({n})", nb.name), self.scope == Scope::Notebook(id)) {
+                            self.scope = Scope::Notebook(id);
+                        }
+                    }
+                }
+                if self.new_notebook.is_none() && f::inline_button(ui, th, &t("New notebook…"), Kind::Text) {
+                    self.new_notebook = Some(String::new());
+                }
+            });
+            if let Some(name) = self.new_notebook.as_mut() {
+                let mut done = None;
+                ui.horizontal(|ui| {
+                    let r = ui.add(egui::TextEdit::singleline(name).hint_text(t("Title")).desired_width((ui.available_width() - 80.0).max(80.0)));
+                    if (r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))) || f::inline_button(ui, th, "OK", Kind::Tonal) {
+                        done = Some(name.clone());
+                    }
+                });
+                if let Some(name) = done {
+                    self.new_notebook = None;
+                    match s.notes.create_notebook(&name, "") {
+                        Ok(nb) => self.scope = nb.id.map(Scope::Notebook).unwrap_or_default(),
+                        Err(e) => self.notice.fail(t(&e.to_string())),
+                    }
+                }
+            }
+            ui.add_space(6.0);
+            if groups.is_empty() {
+                ui.label(w::text(t("Select a note, or press Ctrl+N to start one."), 14.0, th.muted, Weight::Regular));
+            }
+            let open = self.draft.as_ref().and_then(|d| d.id);
+            for g in groups {
+                let home = g.course.as_ref().map(|c| c.name.clone()).or_else(|| g.notebook.as_ref().map(|n| n.name.clone()))
+                    .unwrap_or_else(|| t("Not filed"));
+                let head = if g.topic.is_empty() { home } else { format!("{home} · {}", g.topic) };
+                ui.add_space(4.0);
+                ui.label(w::text(head.to_uppercase(), 12.0, th.muted, Weight::Bold));
+                for n in &g.notes {
+                    let title = if open == Some(n.id) { format!("› {}", n.title) } else { n.title.clone() };
+                    let glyph = if n.pinned { "pin" } else { "notes" };
+                    if w::list_row(ui, th, glyph, &title, &n.snippet, false) && open != Some(n.id) {
+                        self.flush(s);
+                        self.load(s, n.id);
+                        self.preview = false;
+                    }
+                }
+            }
+        });
+    }
+
+    fn editor(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, now: f64) {
+        let Some(mut d) = self.draft.clone() else {
+            w::card(ui, th, |ui| {
+                ui.label(w::text(t("Select a note, or press Ctrl+N to start one."), 15.0, th.muted, Weight::Regular));
+            });
+            return;
+        };
+        let before = (d.body.clone(), d.course_id, d.notebook_id, d.topic.clone(), d.pinned);
+        let editor_id = egui::Id::new(EDITOR);
+        w::card(ui, th, |ui| {
+            // format bar
+            let mut action: Option<(Option<&str>, Option<&str>)> = None;
+            ui.horizontal_wrapped(|ui| {
+                for (label, wrap, prefix) in [("Heading", None, Some("# ")), ("Subheading", None, Some("## ")), ("Bold", Some("**"), None),
+                    ("Italic", Some("*"), None), ("Code", Some("`"), None), ("Bulleted list", None, Some("- ")),
+                    ("Checklist", None, Some("- [ ] ")), ("Quote", None, Some("> "))] {
+                    if !self.preview && f::inline_button(ui, th, &t(label), Kind::Text) {
+                        action = Some((wrap, prefix));
+                    }
+                }
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let label = if self.preview { t("Editing…") } else { t("Plain text") };
+                    if f::inline_button(ui, th, &if self.preview { t("Note") } else { label }, Kind::Tonal) {
+                        self.preview = !self.preview;
+                    }
+                });
+            });
+            if let Some((wrap, prefix)) = action {
+                let mut state = egui::TextEdit::load_state(ui.ctx(), editor_id).unwrap_or_default();
+                let n = d.body.chars().count();
+                let r = state.cursor.char_range().map(|r| (r.primary.index, r.secondary.index)).unwrap_or((n, n));
+                let (a, b) = apply_format(&mut d.body, r, wrap, prefix);
+                state.cursor.set_char_range(Some(CCursorRange::two(CCursor::new(a), CCursor::new(b))));
+                state.store(ui.ctx(), editor_id);
+                ui.memory_mut(|m| m.request_focus(editor_id));
+            }
+            ui.add_space(4.0);
+            if self.preview {
+                preview(ui, th, &d.body);
+            } else {
+                let height = (ui.available_height() - 200.0).max(260.0);
+                egui::ScrollArea::vertical().id_salt("note-body").max_height(height).show(ui, |ui| {
+                    ui.add(egui::TextEdit::multiline(&mut d.body).id(editor_id).desired_width(f32::INFINITY)
+                        .desired_rows(14).min_size(egui::Vec2::new(0.0, height)).font(egui::FontId::new(16.0, Weight::Regular.family())));
+                });
+            }
+            ui.add_space(6.0);
+            ui.label(w::text(t("No class or notebook"), 13.0, th.muted, Weight::Medium));
+            ui.horizontal_wrapped(|ui| {
+                if w::filter_chip(ui, th, &t("Not filed"), d.course_id.is_none() && d.notebook_id.is_none()) {
+                    d.course_id = None;
+                    d.notebook_id = None;
+                }
+                for c in s.timetable.courses().unwrap_or_default() {
+                    if w::filter_chip(ui, th, &c.name, c.id.is_some() && d.course_id == c.id) {
+                        d.course_id = c.id;
+                        d.notebook_id = None;
+                    }
+                }
+                for (nb, _) in s.notes.notebooks().unwrap_or_default() {
+                    if w::filter_chip(ui, th, &nb.name, nb.id.is_some() && d.notebook_id == nb.id) {
+                        d.notebook_id = nb.id;
+                        d.course_id = None;
+                    }
+                }
+            });
+            f::field(ui, th, &t("No topic"), &mut d.topic, &t("Topic within the class or notebook, e.g. a chapter or unit"));
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                if f::checkbox(ui, th, d.pinned) {
+                    d.pinned = !d.pinned;
+                }
+                ui.label(w::text(t("Pin to top"), 14.0, th.text, Weight::Medium));
+                let words = d.body.split_whitespace().count();
+                ui.label(w::text(format!("· {words} w"), 13.0, th.muted, Weight::Regular));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if let Some(id) = d.id {
+                        if f::inline_button(ui, th, &t("Delete note"), Kind::Text) {
+                            match s.notes.delete(id) {
+                                Ok(()) => {
+                                    self.deleted = Some(Draft { id: None, ..d.clone() });
+                                    self.draft = None;
+                                    self.dirty = false;
+                                    self.notice.say(t("Delete note"));
+                                }
+                                Err(e) => self.notice.fail(t(&e.to_string())),
+                            }
+                        }
+                    }
+                    if self.deleted.is_some() && f::inline_button(ui, th, &t("Undo"), Kind::Text) {
+                        if let Some(old) = self.deleted.take() {
+                            if let Ok(n) = s.notes.create(&old.body, old.course_id, &old.topic, old.notebook_id) {
+                                if let Some(id) = n.id {
+                                    self.load(s, id);
+                                }
+                            }
+                        }
+                    }
+                    if !self.dirty && d.id.is_some() {
+                        ui.label(w::text(t("Saved"), 13.0, th.muted, Weight::Regular));
+                    }
+                });
+            });
+        });
+        if self.draft.is_none() {
+            return; // deleted this frame
+        }
+        if before != (d.body.clone(), d.course_id, d.notebook_id, d.topic.clone(), d.pinned) {
+            self.dirty = true;
+            self.edited_at = now;
+        }
+        self.draft = Some(d);
+    }
+}
+
+/// light markdown view: headings, lists, checklists, quotes; pictures as a placeholder
+fn preview(ui: &mut Ui, th: &Tokens, body: &str) {
+    for line in body.lines() {
+        let l = line.trim_end();
+        let (text, size, weight, ink) = if let Some(x) = l.strip_prefix("# ") {
+            (x.to_string(), 24.0, Weight::Bold, th.text)
+        } else if let Some(x) = l.strip_prefix("## ") {
+            (x.to_string(), 20.0, Weight::Bold, th.text)
+        } else if let Some(x) = l.strip_prefix("### ") {
+            (x.to_string(), 17.0, Weight::SemiBold, th.text)
+        } else if let Some(x) = l.strip_prefix("- [ ] ") {
+            (format!("☐ {x}"), 16.0, Weight::Regular, th.text)
+        } else if let Some(x) = l.strip_prefix("- [x] ").or_else(|| l.strip_prefix("- [X] ")) {
+            (format!("☑ {x}"), 16.0, Weight::Regular, th.muted)
+        } else if let Some(x) = l.strip_prefix("- ").or_else(|| l.strip_prefix("* ")) {
+            (format!("•  {x}"), 16.0, Weight::Regular, th.text)
+        } else if let Some(x) = l.strip_prefix("> ") {
+            (format!("│ {x}"), 16.0, Weight::Regular, th.muted)
+        } else if l.starts_with("![") {
+            (format!("[{}]", t("Picture")), 14.0, Weight::Medium, th.muted)
+        } else {
+            (l.replace("**", "").replace('`', ""), 16.0, Weight::Regular, th.text)
+        };
+        if text.is_empty() {
+            ui.add_space(8.0);
+        } else {
+            ui.label(w::text(text, size, ink, weight));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::apply_format;
+
+    #[test]
+    fn formats() {
+        let mut b = "hello world".to_string();
+        assert_eq!(apply_format(&mut b, (6, 11), Some("**"), None), (8, 13));
+        assert_eq!(b, "hello **world**");
+        let mut b = "one\ntwo".to_string();
+        apply_format(&mut b, (5, 5), None, Some("- "));
+        assert_eq!(b, "one\n- two");
+        let mut b = "# Title".to_string();
+        apply_format(&mut b, (3, 3), None, Some("## "));
+        assert_eq!(b, "## Title");
+        let mut b = String::new();
+        apply_format(&mut b, (0, 0), None, Some("# "));
+        assert_eq!(b, "# ");
+    }
+}

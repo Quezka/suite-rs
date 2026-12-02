@@ -9,6 +9,7 @@ pub mod i18n;
 pub mod ideas;
 pub mod meals;
 pub mod messages;
+pub mod notes;
 pub mod passwords;
 pub mod quick_log;
 pub mod school;
