@@ -247,7 +247,7 @@ impl NotesPage {
             return;
         };
         let before = (d.body.clone(), d.course_id, d.notebook_id, d.topic.clone(), d.pinned);
-        let editor_id = egui::Id::new(EDITOR);
+        let editor_id = egui::Id::NULL.with(EDITOR);
         w::card(ui, th, |ui| {
             // format bar
             let mut action: Option<(Option<&str>, Option<&str>)> = None;
@@ -269,7 +269,7 @@ impl NotesPage {
             if let Some((wrap, prefix)) = action {
                 let mut state = egui::TextEdit::load_state(ui.ctx(), editor_id).unwrap_or_default();
                 let n = d.body.chars().count();
-                let r = state.cursor.char_range().map(|r| (r.primary.index, r.secondary.index)).unwrap_or((n, n));
+                let r = state.cursor.char_range().map(|r| (r.primary.index.0, r.secondary.index.0)).unwrap_or((n, n));
                 let (a, b) = apply_format(&mut d.body, r, wrap, prefix);
                 state.cursor.set_char_range(Some(CCursorRange::two(CCursor::new(a), CCursor::new(b))));
                 state.store(ui.ctx(), editor_id);
