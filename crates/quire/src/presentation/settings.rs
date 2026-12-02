@@ -33,6 +33,8 @@ pub struct SettingsPage {
     invite: String,
     create: bool,
     replace: bool,
+    /// "Check now" tapped: window runs the check (owns the update flow)
+    pub check_now: bool,
 }
 
 const LANGS: [(&str, &str); 4] = [("", "System default"), ("en", "English"), ("it", "Italiano"), ("ru", "Русский")];
@@ -218,6 +220,9 @@ impl SettingsPage {
                 let on = s.updates.auto_check();
                 if w::switch_row(ui, th, &t("Check for updates automatically"), on) {
                     fail(&mut self.notice, s.updates.set_auto_check(!on));
+                }
+                if f::inline_button(ui, th, &t("Check now"), Kind::Tonal) {
+                    self.check_now = true;
                 }
             });
         });

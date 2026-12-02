@@ -16,6 +16,7 @@ pub mod passwords;
 pub mod quick_log;
 pub mod school;
 pub mod settings;
+pub mod updates_ui;
 pub mod task_dialog;
 pub mod tasks;
 pub mod time_grid;

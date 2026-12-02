@@ -38,12 +38,15 @@ pub struct SchoolPage {
     /// what do I need?: target average, number of tests
     target: f64,
     tests: u32,
+    /// notice opened: (id, title, text | none while loading)
+    reading: Option<(String, String, Option<String>)>,
+    reading_rx: Option<Receiver<AppResult<String>>>,
 }
 
 impl Default for SchoolPage {
     fn default() -> Self {
         Self { tab: Tab::Grades, username: String::new(), password: String::new(), notice: Notice::default(), syncing: None,
-            open_subject: None, target: crate::domain::model::PASS_MARK, tests: 1 }
+            open_subject: None, target: crate::domain::model::PASS_MARK, tests: 1, reading: None, reading_rx: None }
     }
 }
 
@@ -150,7 +153,7 @@ impl SchoolPage {
                 Tab::Grades => self.grades(ui, th, s),
                 Tab::Agenda => self.agenda(ui, th, s),
                 Tab::Absences => self.absences(ui, th, s),
-                Tab::Notices => self.notices(ui, th, s),
+                Tab::Notices => { self.notices(ui, th, s); self.reading(ui, th, s); }
                 Tab::Lessons => self.lessons(ui, th, s),
                 Tab::Books => self.books(ui, th, s),
             }
@@ -278,11 +281,54 @@ impl SchoolPage {
             }
             for n in notices.iter().take(40) {
                 let detail = format!("{} · {}{}", n.published.format("%d/%m/%Y"), n.category, if n.read { String::new() } else { format!(" · {}", t("new")) });
-                if w::list_row(ui, th, "bell", &n.title, &detail, false) && !n.read {
-                    if let Err(e) = s.school_sync.mark_notice_read(&n.external_id) { self.notice.fail(t(&e.to_string())) }
+                if w::list_row(ui, th, "bell", &n.title, &detail, true) {
+                    // text from the register on a thread; read mark once it came
+                    let (tx, rx) = channel();
+                    let register = s.school_sync.register.clone();
+                    let credentials = s.school_sync.login_for_phone();
+                    let notice = n.clone();
+                    std::thread::spawn(move || {
+                        let _ = tx.send(SchoolSyncService::notice_text(&*register, credentials, &notice));
+                    });
+                    self.reading = Some((n.external_id.clone(), n.title.clone(), None));
+                    self.reading_rx = Some(rx);
                 }
             }
         });
+    }
+
+    fn reading(&mut self, ui: &mut Ui, th: &Tokens, s: &Services) {
+        if let Some(rx) = &self.reading_rx {
+            ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+            if let Ok(r) = rx.try_recv() {
+                self.reading_rx = None;
+                match r {
+                    Ok(text) => {
+                        if let Some((id, _, body)) = &mut self.reading {
+                            let _ = s.school_sync.mark_notice_read(id);
+                            *body = Some(text);
+                        }
+                    }
+                    Err(e) => {
+                        self.reading = None;
+                        self.notice.fail(t(&e.to_string()));
+                    }
+                }
+            }
+        }
+        let Some((_, title, body)) = &self.reading else { return };
+        let mut close = false;
+        let out = f::dialog(ui.ctx(), th, egui::Id::NULL.with("quire-notice"), title, |ui| {
+            match body {
+                Some(text) => { ui.label(w::text(text.trim(), 15.0, th.text, Weight::Regular)); }
+                None => { ui.label(w::text(t("Loading…"), 15.0, th.muted, Weight::Regular)); }
+            }
+            close = f::dialog_buttons(ui, th, &[(&t("Close"), Kind::Filled)]).is_some();
+        });
+        if close || out.dismissed {
+            self.reading = None;
+            self.reading_rx = None;
+        }
     }
 
     fn lessons(&mut self, ui: &mut Ui, th: &Tokens, s: &Services) {

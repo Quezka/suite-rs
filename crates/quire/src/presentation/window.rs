@@ -49,6 +49,7 @@ pub struct QuireWindow {
     changes: Changes,
     pub page: Page,
     alerts: super::alerts::Alerts,
+    updates: super::updates_ui::UpdatesUi,
     /// off for screenshots (no notifications from ci)
     pub alerts_on: bool,
     today: TodayPage,
@@ -70,7 +71,7 @@ impl QuireWindow {
         let changes = Changes::watch(&services.bus);
         let today = TodayPage::new(services.planner.today());
         let week = WeekPage::new(services.planner.today());
-        Self { services, changes, page: Page::Today, alerts: Default::default(), alerts_on: true, today, week, tasks: TasksPage::default(), notes: NotesPage::default(), settings: SettingsPage::default(), school: SchoolPage::default(), work: WorkPage::default(), focus: FocusPage::default(), health: HealthPage::default(), meals: MealsPage::default(), passwords: PasswordsPage::default(), ideas: IdeasPage::default() }
+        Self { services, changes, page: Page::Today, alerts: Default::default(), updates: Default::default(), alerts_on: true, today, week, tasks: TasksPage::default(), notes: NotesPage::default(), settings: SettingsPage::default(), school: SchoolPage::default(), work: WorkPage::default(), focus: FocusPage::default(), health: HealthPage::default(), meals: MealsPage::default(), passwords: PasswordsPage::default(), ideas: IdeasPage::default() }
     }
 
     fn keys(&mut self, ctx: &egui::Context) {
@@ -96,6 +97,7 @@ impl QuireWindow {
         if self.alerts_on {
             self.alerts.tick(ui.ctx(), &self.services);
         }
+        self.updates.ui(ui.ctx(), th, &self.services, self.alerts_on);
         let width = width_class(ui.available_width());
         egui::Frame::new().fill(th.bg).inner_margin(egui::Margin::same(GAP as i8)).show(ui, |ui| {
             ui.set_min_size(ui.available_size());
@@ -164,7 +166,12 @@ impl QuireWindow {
             Page::Health => self.health.ui(ui, th, &self.services, count),
             Page::Meals => self.meals.ui(ui, th, &self.services, count),
             Page::Passwords => self.passwords.ui(ui, th, &self.services),
-            Page::Settings => self.settings.ui(ui, th, &self.services),
+            Page::Settings => {
+                self.settings.ui(ui, th, &self.services);
+                if std::mem::take(&mut self.settings.check_now) {
+                    self.updates.check(&self.services, true);
+                }
+            }
             Page::Ideas => {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| self.ideas.ui(ui, th, &self.services, count));
             }
