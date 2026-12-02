@@ -28,6 +28,10 @@ pub struct SettingsPage {
     job: Option<Job>,
     setting_up: bool,
     address: String,
+    /// firebase instead of a quire server (python: "Sync through")
+    firebase: bool,
+    project_id: String,
+    api_key: String,
     email: String,
     password: String,
     invite: String,
@@ -94,7 +98,12 @@ impl SettingsPage {
     }
 
     fn start_sign_in(&mut self, s: &Services) {
-        let config = match SyncService::check_server(&self.address, &self.email, &self.password) {
+        let checked = if self.firebase {
+            SyncService::check(&self.project_id, &self.api_key, &self.email, &self.password)
+        } else {
+            SyncService::check_server(&self.address, &self.email, &self.password)
+        };
+        let config = match checked {
             Ok(c) => c,
             Err(e) => return self.notice.fail(t(&e.to_string())),
         };
@@ -271,12 +280,22 @@ impl SettingsPage {
                 if w::filter_chip(ui, th, &t("I already have one"), !self.create) { self.create = false; }
                 if w::filter_chip(ui, th, &t("New account"), self.create) { self.create = true; }
             });
-            f::field(ui, th, &t("Server address"), &mut self.address, "https://sync.example.com");
+            ui.label(w::text(t("Sync through"), 14.0, th.muted, Weight::Medium));
+            ui.horizontal(|ui| {
+                if w::filter_chip(ui, th, &t("Quire server"), !self.firebase) { self.firebase = false; }
+                if w::filter_chip(ui, th, &t("Firebase"), self.firebase) { self.firebase = true; }
+            });
+            if self.firebase {
+                f::field(ui, th, &t("Project ID"), &mut self.project_id, "quire-sync-1a2b3");
+                f::field(ui, th, &t("Web API key"), &mut self.api_key, "AIza…");
+            } else {
+                f::field(ui, th, &t("Server address"), &mut self.address, "https://sync.example.com");
+            }
             f::field(ui, th, &t("Email"), &mut self.email, &t("you@example.com"));
             ui.label(w::text(t("Password"), 14.0, th.muted, Weight::Medium));
             ui.add(egui::TextEdit::singleline(&mut self.password).password(true).desired_width(f32::INFINITY)
                 .hint_text(if self.create { t("at least 6 characters") } else { String::new() }));
-            if self.create {
+            if self.create && !self.firebase {
                 f::field(ui, th, &t("Invite code"), &mut self.invite, &t("only if the server asks for one"));
             }
             ui.horizontal(|ui| {
