@@ -62,6 +62,7 @@ pub struct Overrides {
     pub calendar: Option<Rc<dyn SystemCalendar>>,
     /// tests | demo: in memory (else `<db>.vault` beside the db, like python)
     pub vault: Option<Rc<dyn crate::application::vault::VaultFile>>,
+    pub notifier: Option<Rc<dyn crate::application::ports::Notifier>>,
 }
 
 /// services + db handle (db = backup, close)
@@ -108,11 +109,13 @@ pub fn wire(db: Rc<Database>, o: Overrides) -> Services {
         },
         water: WaterService { logs: Rc::new(SqliteWater(db.clone())), settings: settings.clone(), clock: clock.clone(), bus: bus.clone(), last_reminder: Cell::new(None) },
         medicine: MedicineService { repo: Rc::new(SqliteMedicines(db.clone())), clock: clock.clone(), bus: bus.clone(), reminded: RefCell::default() },
+        notifier: o.notifier.unwrap_or_else(|| Rc::new(crate::infrastructure::notify::SystemNotifier)),
         vault: crate::application::vault::VaultService::new(
             o.vault.unwrap_or_else(|| Rc::new(crate::infrastructure::vault::VaultFileOnDisk(db.path.with_extension("vault")))),
             Rc::new(crate::infrastructure::vault::ScryptAesGcm::default()), clock.clone()),
         meals: crate::application::meals::MealService { repo: Rc::new(crate::infrastructure::repositories::SqliteMeals(db.clone())), bus: bus.clone(), settings: settings.clone() },
-        digest: DigestService { planner: planner.clone(), tasks: tasks_service.clone(), ideas: ideas.clone(), settings: settings.clone(), clock: clock.clone() },
+        digest: DigestService { planner: planner.clone(), tasks: tasks_service.clone(), ideas: ideas.clone(), settings: settings.clone(), clock: clock.clone(),
+            meals: Some(Rc::new(crate::infrastructure::repositories::SqliteMeals(db.clone()))) },
         calendar: CalendarService {
             planner: planner.clone(), tasks: tasks_service.clone(),
             system: o.calendar.unwrap_or_else(|| Rc::from(platform_calendar())), settings: settings.clone(), clock: clock.clone(),

@@ -26,3 +26,6 @@ keyring = { version = "3.6", features = ["async-secret-service", "async-io", "cr
 [[bin]]
 name = "quire-rs"
 path = "src/main.rs"
+
+[target.'cfg(windows)'.dependencies]
+tauri-winrt-notification = "0.7"

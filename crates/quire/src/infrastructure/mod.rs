@@ -8,6 +8,7 @@ pub mod credentials;
 pub mod firebase;
 pub mod http;
 pub mod login_item;
+pub mod notify;
 pub mod paths;
 pub mod quiet;
 pub mod quire_server;

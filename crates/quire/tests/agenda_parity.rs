@@ -89,7 +89,7 @@ fn day_agendas_match_python() {
             .map(|i| serde_json::json!([i.shift.day.to_string(), i.shift.start, i.shift.duration, i.pay, i.net])).collect();
         assert_eq!(Value::from(items), expected["items"]);
     }
-    let digest = DigestService { planner: Rc::new(planner), tasks, ideas, settings, clock };
+    let digest = DigestService { planner: Rc::new(planner), tasks, ideas, settings, clock, meals: None };
     for expected in fixture["digests"].as_array().unwrap() {
         let morning = expected["morning"].as_bool().unwrap();
         let g = digest.build(morning, today, false).unwrap();

@@ -1,6 +1,8 @@
 //! screens (egui on `quezka_kit`); knows application, never infrastructure (wired in `bootstrap.rs`)
 
+pub mod alerts;
 pub mod common;
+pub mod digest_text;
 pub mod event_dialog;
 pub mod focus;
 pub mod format;

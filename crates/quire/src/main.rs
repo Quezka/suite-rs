@@ -1,17 +1,36 @@
-//! quire-rs [--demo] [--page today|week|tasks|notes|school|settings|work|focus|meals|passwords|sleep|water|medicine|ideas] [--editor courses|jobs|routine|event|shift] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
+//! quire-rs [--background] [--demo] [--page today|week|tasks|notes|school|settings|work|focus|meals|passwords|sleep|water|medicine|ideas] [--editor courses|jobs|routine|event|shift] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
 //! beside python quire until parity; same db file
 
 use quire::bootstrap::{build_services, Overrides};
 use quire::presentation::window::{Page, QuireWindow};
 
+const ICON: &[u8] = include_bytes!("../../../icons/apps/quire.svg");
+
 struct Shown {
     window: QuireWindow,
     dark: Option<bool>,
+    tray: Option<quezka_kit::tray::Tray>,
+    intro: quezka_kit::intro::Intro,
 }
 
 impl quezka_kit::App for Shown {
     fn ui(&mut self, ui: &mut egui::Ui, th: &quezka_kit::Tokens) {
+        if let Some(tray) = &self.tray {
+            for e in tray.events() {
+                match e {
+                    quezka_kit::tray::TrayEvent::Show => {
+                        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Focus);
+                    }
+                    quezka_kit::tray::TrayEvent::Quit => {
+                        self.window.flush();
+                        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+                    }
+                }
+            }
+        }
         self.window.ui(ui, th);
+        self.intro.show(ui.ctx());
     }
     fn dark(&self) -> Option<bool> {
         self.dark
@@ -78,15 +97,30 @@ fn main() -> Result<(), String> {
         window.week.open_editor(&window.services, &which); // disjoint fields: fine
     }
     let shot = value("--screenshot").is_some();
+    window.alerts_on = !shot && flag("--demo").is_none(); // no real notifications from screenshots | demo
     // screenshots: light unless --dark (else they follow the build machine's theme)
-    let mut app = Shown { window, dark: if flag("--dark").is_some() { Some(true) } else if shot { Some(false) } else { None } };
+    let background = flag("--background").is_some();
+    let intro = quezka_kit::intro::Intro::new("Quire", quire::presentation::i18n::t("Notes, planner and timetable."),
+        egui::Color32::from_rgb(0x4F, 0x46, 0xE5), Some(("quire-intro", ICON)), shot || background);
+    let mut app = Shown { window, dark: if flag("--dark").is_some() { Some(true) } else if shot { Some(false) } else { None },
+                          tray: None, intro };
     match value("--screenshot") {
         Some(path) => {
             let size = [value("--width").and_then(|v| v.parse().ok()).unwrap_or(1366.0), value("--height").and_then(|v| v.parse().ok()).unwrap_or(720.0)];
             quezka_kit::screenshot(&mut app, size, 1.0, 20, &path)
         }
         None => {
-            let r = quezka_kit::run("Quire", app);
+            let pixels = |side: u32| quezka_kit::icons::render_svg(ICON, side)
+                .map(|img| (img.pixels.iter().flat_map(|c| c.to_srgba_unmultiplied()).collect::<Vec<u8>>(), side));
+            let keep = app.window.services.startup.background_on_close();
+            if keep {
+                // linux tray takes the icon by name from the theme; windows needs pixels
+                app.tray = quezka_kit::tray::spawn("io.github.quezka.Quire", "Quire", if cfg!(windows) { pixels(32) } else { None },
+                    &quire::presentation::i18n::t("Open Quire"), &quire::presentation::i18n::t("Quit Quire"));
+            }
+            let options = quezka_kit::Options { title: "Quire".into(), app_id: "io.github.quezka.Quire".into(), icon: pixels(64),
+                start_hidden: background && app.tray.is_some(), close_hides: keep && app.tray.is_some() };
+            let r = quezka_kit::run_with(options, app);
             r
         }
     }

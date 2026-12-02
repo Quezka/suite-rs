@@ -48,6 +48,9 @@ pub struct QuireWindow {
     pub services: Services,
     changes: Changes,
     pub page: Page,
+    alerts: super::alerts::Alerts,
+    /// off for screenshots (no notifications from ci)
+    pub alerts_on: bool,
     today: TodayPage,
     pub week: WeekPage,
     tasks: TasksPage,
@@ -67,7 +70,7 @@ impl QuireWindow {
         let changes = Changes::watch(&services.bus);
         let today = TodayPage::new(services.planner.today());
         let week = WeekPage::new(services.planner.today());
-        Self { services, changes, page: Page::Today, today, week, tasks: TasksPage::default(), notes: NotesPage::default(), settings: SettingsPage::default(), school: SchoolPage::default(), work: WorkPage::default(), focus: FocusPage::default(), health: HealthPage::default(), meals: MealsPage::default(), passwords: PasswordsPage::default(), ideas: IdeasPage::default() }
+        Self { services, changes, page: Page::Today, alerts: Default::default(), alerts_on: true, today, week, tasks: TasksPage::default(), notes: NotesPage::default(), settings: SettingsPage::default(), school: SchoolPage::default(), work: WorkPage::default(), focus: FocusPage::default(), health: HealthPage::default(), meals: MealsPage::default(), passwords: PasswordsPage::default(), ideas: IdeasPage::default() }
     }
 
     fn keys(&mut self, ctx: &egui::Context) {
@@ -89,10 +92,9 @@ impl QuireWindow {
 
     pub fn ui(&mut self, ui: &mut Ui, th: &Tokens) {
         self.keys(ui.ctx());
-        // pomodoro runs whatever page is shown; phase ends are logged by tick (notifications: todo)
-        if self.services.focus.state().running {
-            let _ = self.services.focus.tick();
-            ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
+        // pomodoro, reminders, digest: whatever page is shown, also hidden in the tray
+        if self.alerts_on {
+            self.alerts.tick(ui.ctx(), &self.services);
         }
         let width = width_class(ui.available_width());
         egui::Frame::new().fill(th.bg).inner_margin(egui::Margin::same(GAP as i8)).show(ui, |ui| {

@@ -441,3 +441,8 @@ pub trait MealRepository {
     fn update(&self, meal: &Meal) -> AppResult;
     fn delete(&self, id: i64) -> AppResult;
 }
+
+/// a desktop notification (the system's own)
+pub trait Notifier {
+    fn notify(&self, title: &str, body: &str);
+}
