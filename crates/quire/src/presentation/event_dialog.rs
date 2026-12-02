@@ -42,8 +42,8 @@ impl EventDialog {
         let e = s.planner.event(id).ok()?;
         let all_day = e.time.start == 0 && e.time.end == 24 * 60;
         let milestone = e.time.end - e.time.start == crate::domain::model::MILESTONE_MINUTES;
-        Some(Self { id: Some(id), title: e.title, day: e.day, start: e.time.start, end: e.time.end, all_day, milestone,
-            quiet: crate::application::quiet::marked_quiet(&e.title, &e.details),
+        let quiet = crate::application::quiet::marked_quiet(&e.title, &e.details);
+        Some(Self { id: Some(id), title: e.title, day: e.day, start: e.time.start, end: e.time.end, all_day, milestone, quiet,
             color: e.color, details: crate::application::quiet::with_quiet_mark(&e.details, false), picking_day: false, error: String::new() })
     }
 
