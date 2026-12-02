@@ -30,6 +30,8 @@ pub struct EventDialog {
 pub enum Outcome {
     Open,
     Closed,
+    /// closed + show this note on the Notes page (class notes)
+    Note(i64),
 }
 
 impl EventDialog {

@@ -154,6 +154,11 @@ impl QuireWindow {
     }
 
     fn page_ui(&mut self, ui: &mut Ui, th: &Tokens, width: WidthClass) {
+        // class notes asked for on Today | Week
+        if let Some(id) = self.today.open_note.take().or_else(|| self.week.open_note.take()) {
+            self.notes.open(&self.services, id);
+            self.page = Page::Notes;
+        }
         let count = self.changes.count();
         match self.page {
             Page::Today => self.today.ui(ui, th, &self.services, count, width),

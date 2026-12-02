@@ -72,4 +72,6 @@ done 2026-12-01 (2): `meals.rs` + `application/meals.rs` + `SqliteMeals` (Topic:
 done 2026-12-02: `notes.rs` (grouped list, notebooks, md editor + format bar, preview, autosave 1.5 s, flush on page leave/quit); todo notes: pictures, ligature, pdf, rename topic, block editor
 done 2026-12-02 (2): `settings.rs` (language per device `ui.language`, startup, reminders + digest, dnd + `#quiet` / `marked_only`, calendar, sync = quire server sign-in + sync on worker thread, updates); `alerts.rs` (reminders, water, medicine, bedtime, focus phases, digest -> `Notifier` port, `infrastructure/notify.rs` notify-send | winrt toast); tray + `--background` + close hides; intro splash; digest = python 0.56 (routines, all_day, more, meals, prep) + `digest_text.rs` + Today Digest button; school: books + documents tab, trend chart + what do I need per subject
 done 2026-12-02 (3): open notice text, update flow (`updates_ui.rs`), firebase sync setup
-next: notes pictures/pdf/ligature, block editor, todo list above
+done 2026-12-02 (4): note pictures (`note_images.rs`: file | clipboard (arboard) | drop, fit 700 KB = python), rename topic, Edit in Ligature (`DiagramEditor` port, `infrastructure/ligature.rs`, file polled 1 s)
+done (5): class menu (class notes -> Notes page via `open_note`, add homework, edit course), weekly shift menu (change this week = `ShiftDialog::replacing`, skip, edit schedule)
+next: notes pdf export, block editor, time picker "to" alignment

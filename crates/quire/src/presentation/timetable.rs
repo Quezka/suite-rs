@@ -9,7 +9,7 @@ use quezka_kit::widgets::{self as w, Kind};
 use quezka_kit::Tokens;
 
 use super::event_dialog::Outcome;
-use super::i18n::t;
+use super::i18n::{t, tf};
 use crate::application::planner::RoutineInput;
 use crate::application::services::Services;
 use crate::application::timetable::{CourseInput, SlotInput};
@@ -329,6 +329,8 @@ impl JobsDialog {
 
 pub struct ShiftDialog {
     id: Option<i64>,
+    /// one week's weekly shift changed: (job, day, start) it stands in for
+    replaces: Option<(i64, NaiveDate, i32)>,
     input: ShiftInput,
     picking: bool,
     error: String,
@@ -338,14 +340,22 @@ impl ShiftDialog {
     pub fn new_at(s: &Services, day: NaiveDate, start: i32) -> Option<Self> {
         let job = s.work.jobs().ok()?.into_iter().find_map(|j| j.id)?;
         Some(Self { id: None, input: ShiftInput { job_id: job, day, start, end: (start + 4 * 60).min(24 * 60 - 1), break_minutes: 0,
-            notes: String::new() }, picking: false, error: String::new() })
+            notes: String::new() }, picking: false, error: String::new(), replaces: None })
+    }
+
+    /// change just this week's occurrence of a weekly shift (= python `weekly_shift_menu` change)
+    pub fn replacing(s: &Services, job_id: i64, day: NaiveDate, start: i32) -> Option<Self> {
+        let job = s.work.job(job_id).ok()?;
+        let p = job.schedule.iter().find(|p| u32::from(p.weekday) == day.weekday().num_days_from_monday() && p.start == start)?;
+        Some(Self { id: None, input: ShiftInput { job_id, day, start, end: (start + p.duration) % (24 * 60), break_minutes: p.break_minutes,
+            notes: String::new() }, picking: false, error: String::new(), replaces: Some((job_id, day, start)) })
     }
 
     pub fn edit(s: &Services, id: i64) -> Option<Self> {
         let x = s.work.shift(id).ok()?;
         let end = x.start + x.duration;
         Some(Self { id: Some(id), input: ShiftInput { job_id: x.job_id, day: x.day, start: x.start, end: end.min(24 * 60 - 1),
-            break_minutes: x.break_minutes, notes: x.notes }, picking: false, error: String::new() })
+            break_minutes: x.break_minutes, notes: x.notes }, picking: false, error: String::new(), replaces: None })
     }
 
     pub fn ui(&mut self, ctx: &egui::Context, th: &Tokens, s: &Services) -> Outcome {
@@ -397,12 +407,66 @@ impl ShiftDialog {
                 return Outcome::Closed;
             }
             Some(1) => return Outcome::Closed,
-            Some(_) => match s.work.save_shift(self.id, &self.input, 0, None) {
+            Some(_) => match s.work.save_shift(self.id, &self.input, 0, self.replaces) {
                 Ok(_) => return Outcome::Closed,
                 Err(e) => self.error = t(&e.to_string()),
             },
             None => {}
         }
         if out.dismissed { Outcome::Closed } else { Outcome::Open }
+    }
+}
+
+// ---- menus for one class | one week of a weekly shift (= python `class_menu`, `weekly_shift_menu`) ----
+
+pub enum ItemMenu {
+    Class { course_id: i64, day: NaiveDate },
+    WeeklyShift { job_id: i64, day: NaiveDate, start: i32, name: String },
+}
+
+pub enum MenuPick {
+    None,
+    Close,
+    Note(i64),
+    Then(super::week::Open),
+}
+
+impl ItemMenu {
+    pub fn ui(&mut self, ctx: &egui::Context, th: &Tokens, s: &Services, title: &str) -> MenuPick {
+        let mut pick = None;
+        let options: Vec<String> = match self {
+            ItemMenu::Class { .. } => vec![t("Open class notes"), t("Add homework…"), t("Edit course…")],
+            ItemMenu::WeeklyShift { name, .. } => vec![t("Change just this week…"), t("Skip this week"),
+                tf("Edit {name}'s weekly schedule…", &[("name", name)])],
+        };
+        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-item-menu"), title, |ui| {
+            for (i, o) in options.iter().enumerate() {
+                if w::list_row(ui, th, ["notes", "plus", "edit"][i], o, "", true) {
+                    pick = Some(i);
+                }
+            }
+        });
+        let open = |o: Option<super::week::Open>| o.map_or(MenuPick::Close, MenuPick::Then);
+        match (self, pick) {
+            (ItemMenu::Class { course_id, day }, Some(0)) => match s.notes.class_note(*course_id, *day) {
+                Ok(n) => n.id.map_or(MenuPick::Close, MenuPick::Note),
+                Err(_) => MenuPick::Close,
+            },
+            (ItemMenu::Class { course_id, day }, Some(1)) => {
+                let due = s.timetable.next_meeting(*course_id, *day).ok().flatten().unwrap_or(*day);
+                let mut d = super::task_dialog::TaskDialog::new(due, Some(*course_id));
+                d.homework();
+                MenuPick::Then(super::week::Open::Task(d))
+            }
+            (ItemMenu::Class { course_id, .. }, Some(_)) => MenuPick::Then(super::week::Open::Courses(CoursesDialog::open(s, Some(*course_id)))),
+            (ItemMenu::WeeklyShift { job_id, day, start, .. }, Some(0)) => open(ShiftDialog::replacing(s, *job_id, *day, *start).map(super::week::Open::Shift)),
+            (ItemMenu::WeeklyShift { job_id, day, start, .. }, Some(1)) => {
+                let _ = s.work.skip_occurrence(*job_id, *day, *start);
+                MenuPick::Close
+            }
+            (ItemMenu::WeeklyShift { job_id, .. }, Some(_)) => MenuPick::Then(super::week::Open::Jobs(JobsDialog::open(s, Some(*job_id)))),
+            (_, None) if out.dismissed => MenuPick::Close,
+            (_, None) => MenuPick::None,
+        }
     }
 }

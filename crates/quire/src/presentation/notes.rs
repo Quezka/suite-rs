@@ -93,6 +93,13 @@ fn apply_format(body: &mut String, range: (usize, usize), wrap: Option<&str>, pr
 }
 
 impl NotesPage {
+    /// show this note (class notes from Today | Week)
+    pub fn open(&mut self, s: &Services, id: i64) {
+        self.flush(s);
+        self.load(s, id);
+        self.preview = false;
+    }
+
     fn load(&mut self, s: &Services, id: i64) {
         if let Ok(n) = s.notes.note(id) {
             self.draft = Some(Draft { id: n.id, body: n.body, course_id: n.course_id, notebook_id: n.notebook_id, topic: n.topic, pinned: n.pinned });

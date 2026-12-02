@@ -51,12 +51,14 @@ pub struct TodayPage {
     scrolled_for: Option<NaiveDate>,
     /// digest asked for by hand (= python `DigestDialog`)
     digest: Option<crate::application::digest::Digest>,
+    /// class notes asked for: window shows it on Notes
+    pub open_note: Option<i64>,
 }
 
 impl TodayPage {
     pub fn new(today: NaiveDate) -> Self {
         Self { day: today, loaded: None, quick: String::new(), journal: String::new(), journal_day: None, journal_edit: None,
-            picking: false, notice: Notice::default(), quick_log: QuickLog::default(), dialog: None, scrolled_for: None, digest: None }
+            picking: false, notice: Notice::default(), quick_log: QuickLog::default(), dialog: None, scrolled_for: None, digest: None, open_note: None }
     }
 
     fn go(&mut self, s: &Services, day: NaiveDate) {
@@ -247,8 +249,13 @@ impl TodayPage {
             });
         });
         if let Some(d) = &mut self.dialog {
-            if let Outcome::Closed = d.ui(ui.ctx(), th, s) {
-                self.dialog = None;
+            match d.ui(ui.ctx(), th, s) {
+                Outcome::Open => {}
+                Outcome::Closed => self.dialog = None,
+                Outcome::Note(id) => {
+                    self.dialog = None;
+                    self.open_note = Some(id);
+                }
             }
         }
     }

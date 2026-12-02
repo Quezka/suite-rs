@@ -29,6 +29,11 @@ pub struct TaskDialog {
 }
 
 impl TaskDialog {
+    /// new homework (class menu)
+    pub fn homework(&mut self) {
+        self.input.kind = TaskKind::Homework;
+    }
+
     pub fn new(today: NaiveDate, course_id: Option<i64>) -> Self {
         Self { id: None, input: TaskInput { course_id, ..TaskInput::titled("") }, has_due: true, due: today, picking: false,
             error: String::new() }

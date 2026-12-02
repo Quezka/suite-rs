@@ -27,6 +27,9 @@ pub enum Open {
     Routine(RoutineDialog),
     Jobs(JobsDialog),
     Shift(ShiftDialog),
+    Task(super::task_dialog::TaskDialog),
+    /// class | weekly shift: what to do with it
+    Menu(super::timetable::ItemMenu, String),
 }
 
 impl Open {
@@ -37,6 +40,16 @@ impl Open {
             Open::Routine(d) => d.ui(ctx, th, s),
             Open::Jobs(d) => d.ui(ctx, th, s),
             Open::Shift(d) => d.ui(ctx, th, s),
+            Open::Task(d) => d.ui(ctx, th, s),
+            Open::Menu(m, title) => match m.ui(ctx, th, s, title) {
+                super::timetable::MenuPick::None => Outcome::Open,
+                super::timetable::MenuPick::Close => Outcome::Closed,
+                super::timetable::MenuPick::Note(id) => Outcome::Note(id),
+                super::timetable::MenuPick::Then(next) => {
+                    *self = next;
+                    Outcome::Open
+                }
+            },
         }
     }
 
@@ -45,10 +58,14 @@ impl Open {
         let id = item.ref_id?;
         match item.kind {
             ItemKind::Event => EventDialog::edit(s, id).map(Open::Event),
-            ItemKind::Class => Some(Open::Courses(CoursesDialog::open(s, Some(id)))),
+            ItemKind::Class => Some(Open::Menu(super::timetable::ItemMenu::Class { course_id: id, day: item.day }, item.title.clone())),
             ItemKind::Routine => RoutineDialog::edit(s, id).map(Open::Routine),
             ItemKind::Shift => ShiftDialog::edit(s, id).map(Open::Shift),
-            ItemKind::WeeklyShift => Some(Open::Jobs(JobsDialog::open(s, Some(id)))),
+            ItemKind::WeeklyShift => {
+                let (day, start) = item.origin.unwrap_or((item.day, item.time.start));
+                let name = s.work.job(id).map(|j| j.name).unwrap_or_default();
+                Some(Open::Menu(super::timetable::ItemMenu::WeeklyShift { job_id: id, day, start, name }, item.title.clone()))
+            }
         }
     }
 }
@@ -68,11 +85,13 @@ pub struct WeekPage {
     notice: Notice,
     /// week the grid was last scrolled to the morning for
     scrolled_for: Option<NaiveDate>,
+    /// class notes asked for: window shows it on Notes
+    pub open_note: Option<i64>,
 }
 
 impl WeekPage {
     pub fn new(today: NaiveDate) -> Self {
-        Self { monday: monday_of(today), loaded: None, dialog: None, strip: Strip::None, notice: Notice::default(), scrolled_for: None }
+        Self { monday: monday_of(today), loaded: None, dialog: None, strip: Strip::None, notice: Notice::default(), scrolled_for: None, open_note: None }
     }
 
     /// screenshots: open an editor (`courses` | `jobs` | `routine` | `event` | `shift`)
@@ -213,8 +232,13 @@ impl WeekPage {
         });
         ui.ctx().request_repaint_after(std::time::Duration::from_secs(60)); // now line
         if let Some(d) = &mut self.dialog {
-            if let Outcome::Closed = d.ui(ui.ctx(), th, s) {
-                self.dialog = None;
+            match d.ui(ui.ctx(), th, s) {
+                Outcome::Open => {}
+                Outcome::Closed => self.dialog = None,
+                Outcome::Note(id) => {
+                    self.dialog = None;
+                    self.open_note = Some(id);
+                }
             }
         }
     }
