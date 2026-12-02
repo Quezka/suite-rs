@@ -255,7 +255,7 @@ impl NotesPage {
             let mut action: Option<(Option<&str>, Option<&str>)> = None;
             let mut picture: Option<Option<(Vec<u8>, String)>> = None;
             // a picture file dropped on the window
-            if let Some(path) = ui.ctx().input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
+            if let Some(path) = ui.ctx().input(|i| i.raw.dropped_files.first().map(|f| f.path().to_path_buf())) {
                 picture = Some(super::note_images::picture_from_file(&path));
             }
             ui.horizontal_wrapped(|ui| {
