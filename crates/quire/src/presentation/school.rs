@@ -1,5 +1,5 @@
 //! school: register account (connect, sync on a worker thread), overview tiles, grades by subject, homework & tests,
-//! absences, noticeboard, lesson topics (= python `views/school.py` + `school_panels.py`)
+//! absences, noticeboard, lesson topics, books + report cards; per subject: trend + what do I need (= python `views/school.py` + `school_panels.py`)
 
 use std::sync::mpsc::{channel, Receiver};
 
@@ -25,6 +25,7 @@ enum Tab {
     Absences,
     Notices,
     Lessons,
+    Books,
 }
 
 pub struct SchoolPage {
@@ -34,12 +35,15 @@ pub struct SchoolPage {
     notice: Notice,
     syncing: Option<Receiver<AppResult<RegisterSnapshot>>>,
     open_subject: Option<String>,
+    /// what do I need?: target average, number of tests
+    target: f64,
+    tests: u32,
 }
 
 impl Default for SchoolPage {
     fn default() -> Self {
         Self { tab: Tab::Grades, username: String::new(), password: String::new(), notice: Notice::default(), syncing: None,
-            open_subject: None }
+            open_subject: None, target: crate::domain::model::PASS_MARK, tests: 1 }
     }
 }
 
@@ -133,7 +137,7 @@ impl SchoolPage {
             }
             ui.add_space(8.0);
             let tabs = [(Tab::Grades, t("Grade")), (Tab::Agenda, t("Homework & tests")), (Tab::Absences, t("Absences")),
-                        (Tab::Notices, t("Noticeboard")), (Tab::Lessons, t("Lesson topics"))];
+                        (Tab::Notices, t("Noticeboard")), (Tab::Lessons, t("Lesson topics")), (Tab::Books, t("Books & documents"))];
             ui.horizontal_wrapped(|ui| {
                 for (tab, name) in &tabs {
                     if w::filter_chip(ui, th, name, self.tab == *tab) {
@@ -148,6 +152,7 @@ impl SchoolPage {
                 Tab::Absences => self.absences(ui, th, s),
                 Tab::Notices => self.notices(ui, th, s),
                 Tab::Lessons => self.lessons(ui, th, s),
+                Tab::Books => self.books(ui, th, s),
             }
         });
     }
@@ -191,6 +196,9 @@ impl SchoolPage {
                 }
                 let _ = ink;
                 if open {
+                    let points = s.school.trend(Some(&sg.subject), None).unwrap_or_default();
+                    trend_chart(ui, th, &points);
+                    self.needed(ui, th, s, &sg.subject);
                     for g in &sg.grades {
                         let mut line = format!("{} · {} · {}", g.day.format("%d/%m"), g.display, g.component);
                         if g.cancelled {
@@ -291,5 +299,110 @@ impl SchoolPage {
                 ui.add_space(4.0);
             }
         });
+    }
+
+    fn needed(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, subject: &str) {
+        use crate::domain::register::{GRADE_MAX, GRADE_MIN};
+        ui.add_space(6.0);
+        ui.label(w::text(t("What do I need?"), 15.0, th.text, Weight::SemiBold));
+        ui.horizontal_wrapped(|ui| {
+            for v in [6.0, 7.0, 8.0, 9.0] {
+                if w::filter_chip(ui, th, &format!("{v:.0}"), (self.target - v).abs() < 0.01) {
+                    self.target = v;
+                }
+            }
+            ui.add_space(12.0);
+            for n in 1..=4u32 {
+                let label = format!("{n} {}", if n == 1 { t("test") } else { t("tests") });
+                if w::filter_chip(ui, th, &label, self.tests == n) {
+                    self.tests = n;
+                }
+            }
+        });
+        let Ok(r) = s.school.needed(subject, self.target, self.tests, None) else { return };
+        let target = format!("{:.2}", r.target);
+        let (answer, detail) = if r.already_safe() {
+            (t("You're safe"), tf("Even a {low} keeps your average at {target} or above.", &[("low", &format!("{GRADE_MIN:.0}")), ("target", &target)]))
+        } else if !r.reachable() {
+            (t("Not reachable yet"), tf("You'd need {mark} on each test: try over more tests.", &[("mark", &format!("{:.2}", r.mark))]))
+        } else {
+            let detail = if self.tests == 1 { tf("on the next test, to reach an average of {target}.", &[("target", &target)]) }
+                else { tf("on each of the next {count} tests, to reach an average of {target}.", &[("count", &self.tests.to_string()), ("target", &target)]) };
+            (format!("{:.2}", r.mark.clamp(GRADE_MIN, GRADE_MAX)), detail)
+        };
+        ui.horizontal_wrapped(|ui| {
+            ui.label(w::text(answer, 20.0, th.accent, Weight::Bold));
+            ui.label(w::text(detail, 14.0, th.muted, Weight::Regular));
+        });
+        ui.add_space(6.0);
+    }
+
+    fn books(&mut self, ui: &mut Ui, th: &Tokens, s: &Services) {
+        use crate::domain::register::DocumentKind;
+        let books = s.school.books().unwrap_or_default();
+        w::card(ui, th, |ui| {
+            ui.label(w::text(t("Textbooks"), 17.0, th.text, Weight::SemiBold));
+            if books.is_empty() {
+                ui.label(w::text(t("No textbook list yet."), 15.0, th.muted, Weight::Regular));
+            }
+            let to_buy: Vec<_> = books.iter().filter(|b| b.to_buy && !b.owned).collect();
+            if !to_buy.is_empty() {
+                let cost: f64 = to_buy.iter().filter_map(|b| b.price).sum();
+                ui.label(w::text(tf("{books} to buy, {cost}", &[("books", &super::i18n::plural(to_buy.len() as i64, "book", None)),
+                    ("cost", &format!("€ {cost:.2}"))]), 14.0, th.danger, Weight::Medium));
+            }
+            let mut subject = "";
+            for b in &books {
+                if b.subject != subject {
+                    subject = &b.subject;
+                    ui.add_space(6.0);
+                    ui.label(w::text(subject, 13.0, th.muted, Weight::SemiBold));
+                }
+                let mut status = if b.owned { t("Owned") } else if b.to_buy { t("To buy") } else { t("Recommended") };
+                if b.new_adoption {
+                    status = format!("{status} · {}", t("new"));
+                }
+                let title = if b.volume.is_empty() { b.title.clone() } else { format!("{} ({})", b.title, b.volume) };
+                let price = b.price.map(|p| format!(" · € {p:.2}")).unwrap_or_default();
+                if w::list_row(ui, th, "book", &title, &format!("{status} · {} · {}{price}", b.author, b.isbn), false) {
+                    ui.ctx().copy_text(b.isbn.clone()); // tap = copy isbn (python: double-click)
+                    self.notice.say(format!("{}: {}", t("ISBN"), b.isbn));
+                }
+            }
+        });
+        let documents = s.school.documents().unwrap_or_default();
+        if documents.is_empty() {
+            return;
+        }
+        w::card(ui, th, |ui| {
+            ui.label(w::text(t("Report cards & documents"), 17.0, th.text, Weight::SemiBold));
+            for d in &documents {
+                let kind = if d.kind == DocumentKind::Report { t("Report card") } else { super::i18n::c("school", "Document") };
+                let title = if d.title.is_empty() { t("Document") } else { d.title.clone() };
+                if w::list_row(ui, th, "file-text", &title, &kind, !d.link.is_empty()) && !d.link.is_empty() {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(&d.link));
+                }
+            }
+        });
+    }
+}
+
+/// average over time, scale 1..10, pass line at 6 (= python grade trend chart, simplified)
+fn trend_chart(ui: &mut Ui, th: &Tokens, points: &[(chrono::NaiveDate, f64)]) {
+    if points.len() < 2 {
+        return;
+    }
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width().min(520.0), 90.0), egui::Sense::hover());
+    let p = ui.painter_at(rect);
+    let first = points[0].0;
+    let span = (points[points.len() - 1].0 - first).num_days().max(1) as f32;
+    let at = |d: chrono::NaiveDate, v: f64| egui::pos2(rect.left() + rect.width() * (d - first).num_days() as f32 / span,
+        rect.bottom() - rect.height() * ((v as f32 - 1.0) / 9.0).clamp(0.0, 1.0));
+    let pass = at(first, crate::domain::model::PASS_MARK).y;
+    p.line_segment([egui::pos2(rect.left(), pass), egui::pos2(rect.right(), pass)], egui::Stroke::new(1.0, th.danger.gamma_multiply(0.5)));
+    let line: Vec<egui::Pos2> = points.iter().map(|(d, v)| at(*d, *v)).collect();
+    p.add(egui::Shape::line(line.clone(), egui::Stroke::new(2.5, th.accent)));
+    for q in line {
+        p.circle_filled(q, 3.5, th.accent);
     }
 }

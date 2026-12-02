@@ -49,12 +49,14 @@ pub struct TodayPage {
     dialog: Option<super::week::Open>,
     /// day the grid was scrolled to its morning for
     scrolled_for: Option<NaiveDate>,
+    /// digest asked for by hand (= python `DigestDialog`)
+    digest: Option<crate::application::digest::Digest>,
 }
 
 impl TodayPage {
     pub fn new(today: NaiveDate) -> Self {
         Self { day: today, loaded: None, quick: String::new(), journal: String::new(), journal_day: None, journal_edit: None,
-            picking: false, notice: Notice::default(), quick_log: QuickLog::default(), dialog: None, scrolled_for: None }
+            picking: false, notice: Notice::default(), quick_log: QuickLog::default(), dialog: None, scrolled_for: None, digest: None }
     }
 
     fn go(&mut self, s: &Services, day: NaiveDate) {
@@ -147,8 +149,27 @@ impl TodayPage {
                 if w::icon_button(ui, th, "chevron-left", th.text) {
                     self.go(s, self.day - Duration::days(1));
                 }
+                if f::inline_button(ui, th, &t("Digest"), Kind::Text) {
+                    match s.digest.current() {
+                        Ok(d) => self.digest = Some(d),
+                        Err(e) => self.notice.fail(t(&e.to_string())),
+                    }
+                }
             });
         });
+        if let Some(d) = &self.digest {
+            let mut close = false;
+            let out = f::dialog(ui.ctx(), th, egui::Id::NULL.with("quire-digest"), &super::digest_text::title(d), |ui| {
+                for line in super::digest_text::lines(d) {
+                    ui.label(w::text(line, 16.0, th.text, Weight::Regular));
+                    ui.add_space(4.0);
+                }
+                close = f::dialog_buttons(ui, th, &[(&t("Close"), Kind::Filled)]).is_some();
+            });
+            if close || out.dismissed {
+                self.digest = None;
+            }
+        }
         if self.picking {
             let mut day = self.day;
             let mut chosen = false;
