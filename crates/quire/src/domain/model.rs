@@ -318,7 +318,33 @@ pub struct NoteImage {
     pub id: Option<i64>,
 }
 
+const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
+
+/// ligature png export: diagram in a `zTXt` chunk keyword `ligature` (= python `ligature.has_diagram`)
+pub fn has_diagram(png: &[u8]) -> bool {
+    if !png.starts_with(PNG_SIGNATURE) {
+        return false;
+    }
+    let mut pos = PNG_SIGNATURE.len();
+    while pos + 8 <= png.len() {
+        let length = u32::from_be_bytes([png[pos], png[pos + 1], png[pos + 2], png[pos + 3]]) as usize;
+        let kind = &png[pos + 4..pos + 8];
+        if kind == b"zTXt" && png[pos + 8..].starts_with(b"ligature\0") {
+            return true;
+        }
+        if kind == b"IEND" {
+            return false;
+        }
+        pos += 12 + length;
+    }
+    false
+}
+
 impl NoteImage {
+    pub fn diagram(&self) -> bool {
+        has_diagram(&self.data)
+    }
+
     pub fn check(&self) -> Checked {
         if !IMAGE_TYPES.contains(&self.mime.as_str()) {
             return err("Notes can show PNG, JPEG, GIF and WebP pictures.");
@@ -867,5 +893,30 @@ mod tests {
         assert_eq!(round2(0.125), 0.12);
         assert_eq!(round2(1.005), 1.0);
         assert_eq!(round2(-2.675), -2.67);
+    }
+}
+
+#[cfg(test)]
+mod diagram_tests {
+    use super::has_diagram;
+
+    fn chunk(kind: &[u8], data: &[u8]) -> Vec<u8> {
+        let mut c = (data.len() as u32).to_be_bytes().to_vec();
+        c.extend_from_slice(kind);
+        c.extend_from_slice(data);
+        c.extend_from_slice(&[0, 0, 0, 0]); // crc not checked
+        c
+    }
+
+    #[test]
+    fn finds_ligature_chunk() {
+        let mut png = b"\x89PNG\r\n\x1a\n".to_vec();
+        png.extend(chunk(b"IHDR", &[0; 13]));
+        let plain = [png.clone(), chunk(b"IEND", &[])].concat();
+        png.extend(chunk(b"zTXt", b"ligature\0\0xyz"));
+        png.extend(chunk(b"IEND", &[]));
+        assert!(has_diagram(&png));
+        assert!(!has_diagram(&plain));
+        assert!(!has_diagram(b"GIF89a"));
     }
 }

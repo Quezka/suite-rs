@@ -446,3 +446,11 @@ pub trait MealRepository {
 pub trait Notifier {
     fn notify(&self, title: &str, body: &str);
 }
+
+/// the diagram app (ligature) that edits diagram pictures in place (= python `infrastructure/ligature.LigatureApp`)
+pub trait DiagramEditor {
+    fn available(&self) -> bool;
+    /// write `data` to a file named `name`, open it in the app -> file to watch
+    fn open(&self, name: &str, data: &[u8]) -> AppResult<std::path::PathBuf>;
+    fn read(&self, path: &std::path::Path) -> Option<Vec<u8>>;
+}

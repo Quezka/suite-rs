@@ -1,6 +1,8 @@
 //! notes: list grouped by class | notebook + topic, markdown editor + format bar, autosave (= python `views/notes.py`)
 //! pictures: file picker, paste from clipboard, drop a file; shown in the preview
-//! todo: ligature diagrams, pdf export, rename topic
+//! topic rename (= python menu on a group: tap the group head)
+//! ligature diagrams: "Edit in Ligature" under a diagram picture, file polled each second, saves taken back
+//! todo: pdf export
 
 use egui::text::{CCursor, CCursorRange};
 use egui::Ui;
@@ -48,6 +50,11 @@ pub struct NotesPage {
     new_notebook: Option<String>,
     started: bool,
     pictures: super::note_images::Pictures,
+    /// (course, notebook, old topic, new name)
+    renaming: Option<(Option<i64>, Option<i64>, String, String)>,
+    /// diagrams open in ligature: (file, picture uid, last seen change)
+    diagrams: Vec<(std::path::PathBuf, String, Option<std::time::SystemTime>)>,
+    diagrams_checked: f64,
 }
 
 /// wrap selection in `mark` | prefix current lines with `prefix`
@@ -123,6 +130,26 @@ impl NotesPage {
 
     pub fn ui(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, _count: u64) {
         let now = ui.input(|i| i.time);
+        self.rename_dialog(ui, th, s);
+        if !self.diagrams.is_empty() && now - self.diagrams_checked >= 1.0 {
+            // ligature replaces the whole file on save: compare its time
+            self.diagrams_checked = now;
+            ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
+            for (path, uid, seen) in &mut self.diagrams {
+                let modified = std::fs::metadata(&*path).and_then(|m| m.modified()).ok();
+                if modified.is_some() && modified != *seen {
+                    *seen = modified;
+                    match s.notes.diagram_saved(uid, path, &*s.diagrams) {
+                        Ok(true) => {
+                            self.pictures.forget(uid);
+                            self.notice.say(t("Diagram updated from Ligature."));
+                        }
+                        Ok(false) => {}
+                        Err(e) => self.notice.fail(t(&e.to_string())),
+                    }
+                }
+            }
+        }
         if self.dirty {
             if now - self.edited_at > AUTOSAVE_SECONDS {
                 self.flush(s);
@@ -227,7 +254,10 @@ impl NotesPage {
                     .unwrap_or_else(|| t("Not filed"));
                 let head = if g.topic.is_empty() { home } else { format!("{home} · {}", g.topic) };
                 ui.add_space(4.0);
-                ui.label(w::text(head.to_uppercase(), 12.0, th.muted, Weight::Bold));
+                let r = ui.add(egui::Label::new(w::text(head.to_uppercase(), 12.0, th.muted, Weight::Bold)).sense(egui::Sense::click()));
+                if !g.topic.is_empty() && r.on_hover_text(t("Rename topic…")).clicked() {
+                    self.renaming = Some((g.course.as_ref().and_then(|c| c.id), g.notebook.as_ref().and_then(|n| n.id), g.topic.clone(), g.topic.clone()));
+                }
                 for n in &g.notes {
                     let title = if open == Some(n.id) { format!("› {}", n.title) } else { n.title.clone() };
                     let glyph = if n.pinned { "pin" } else { "notes" };
@@ -239,6 +269,29 @@ impl NotesPage {
                 }
             }
         });
+    }
+
+    fn rename_dialog(&mut self, ui: &mut Ui, th: &Tokens, s: &Services) {
+        let Some((course, notebook, old, mut new)) = self.renaming.take() else { return };
+        let mut pick = None;
+        let out = f::dialog(ui.ctx(), th, egui::Id::NULL.with("quire-rename-topic"), &t("Rename topic"), |ui| {
+            f::field(ui, th, &t("New name (use an existing name to merge):"), &mut new, &old);
+            pick = f::dialog_buttons(ui, th, &[(&t("Cancel"), Kind::Text), (&t("Save"), Kind::Filled)]);
+        });
+        match pick {
+            Some(1) => {
+                self.flush(s);
+                if let Err(e) = s.notes.rename_topic(course, &old, &new, notebook) {
+                    self.notice.fail(t(&e.to_string()));
+                }
+                if let Some(id) = self.draft.as_ref().and_then(|d| d.id) {
+                    self.load(s, id);
+                }
+            }
+            Some(_) => {}
+            None if out.dismissed => {}
+            None => self.renaming = Some((course, notebook, old, new)),
+        }
     }
 
     fn editor(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, now: f64) {
@@ -305,7 +358,18 @@ impl NotesPage {
             }
             ui.add_space(4.0);
             if self.preview {
-                preview(ui, th, &d.body, s, &mut self.pictures);
+                if let Some(uid) = preview(ui, th, &d.body, s, &mut self.pictures) {
+                    self.flush(s);
+                    match s.notes.edit_diagram(&uid, &*s.diagrams) {
+                        Ok(path) => {
+                            let seen = std::fs::metadata(&path).and_then(|m| m.modified()).ok();
+                            self.diagrams.retain(|(_, u, _)| *u != uid);
+                            self.diagrams.push((path, uid, seen));
+                            self.notice.say(t("Editing the diagram in Ligature: save there to update it here."));
+                        }
+                        Err(e) => self.notice.fail(t(&e.to_string())),
+                    }
+                }
             } else {
                 let height = (ui.available_height() - 200.0).max(260.0);
                 egui::ScrollArea::vertical().id_salt("note-body").max_height(height).show(ui, |ui| {
@@ -382,8 +446,9 @@ impl NotesPage {
     }
 }
 
-/// light markdown view: headings, lists, checklists, quotes, pictures
-fn preview(ui: &mut Ui, th: &Tokens, body: &str, s: &Services, pictures: &mut super::note_images::Pictures) {
+/// light markdown view: headings, lists, checklists, quotes, pictures -> diagram uid to edit in ligature
+fn preview(ui: &mut Ui, th: &Tokens, body: &str, s: &Services, pictures: &mut super::note_images::Pictures) -> Option<String> {
+    let mut edit = None;
     for line in body.lines() {
         let l = line.trim_end();
         if let Some(uid) = crate::domain::model::image_uids(l).first() {
@@ -392,6 +457,12 @@ fn preview(ui: &mut Ui, th: &Tokens, body: &str, s: &Services, pictures: &mut su
                     let size = tex.size_vec2();
                     let scale = (ui.available_width() / size.x).min(1.0);
                     ui.add(egui::Image::new(&tex).fit_to_exact_size(size * scale).corner_radius(12));
+                    if s.notes.image(uid).ok().flatten().is_some_and(|i| i.diagram()) {
+                        let label = if s.diagrams.available() { t("Edit in Ligature") } else { t("Edit in Ligature (install Ligature first)") };
+                        if f::inline_button(ui, th, &label, Kind::Tonal) && s.diagrams.available() {
+                            edit = Some(uid.clone());
+                        }
+                    }
                 }
                 None => { ui.label(w::text(format!("[{}]", t("Picture")), 14.0, th.muted, Weight::Medium)); }
             }
@@ -422,6 +493,7 @@ fn preview(ui: &mut Ui, th: &Tokens, body: &str, s: &Services, pictures: &mut su
             ui.label(w::text(text, size, ink, weight));
         }
     }
+    edit
 }
 
 #[cfg(test)]

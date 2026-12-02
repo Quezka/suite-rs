@@ -217,4 +217,27 @@ impl NoteService {
         }
         Ok(out)
     }
+
+    /// open a diagram picture in the diagram app -> file to watch for its saves
+    pub fn edit_diagram(&self, uid: &str, editor: &dyn super::ports::DiagramEditor) -> AppResult<std::path::PathBuf> {
+        let image = self.images.get(uid)?.ok_or_else(|| AppError::NotFound("That picture is no longer here.".into()))?;
+        if !image.diagram() {
+            return Err(AppError::NotFound("That picture wasn't made with Ligature.".into()));
+        }
+        editor.open(&format!("diagram-{}.png", &uid[..uid.len().min(8)]), &image.data)
+    }
+
+    /// diagram app saved: take the new picture -> false if unchanged
+    pub fn diagram_saved(&self, uid: &str, path: &std::path::Path, editor: &dyn super::ports::DiagramEditor) -> AppResult<bool> {
+        let Some(data) = editor.read(path) else { return Ok(false) };
+        let Some(current) = self.images.get(uid)? else { return Ok(false) };
+        if data.is_empty() || data == current.data {
+            return Ok(false);
+        }
+        let image = NoteImage { uid: uid.into(), mime: "image/png".into(), data, id: None };
+        image.check()?;
+        self.images.replace(uid, &image.mime, &image.data)?;
+        self.bus.publish(Topic::Notes);
+        Ok(true)
+    }
 }

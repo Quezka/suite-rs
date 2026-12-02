@@ -40,6 +40,7 @@ pub struct Services {
     pub medicine: MedicineService,
     pub meals: MealService,
     pub notifier: Rc<dyn super::ports::Notifier>,
+    pub diagrams: Rc<dyn super::ports::DiagramEditor>,
     /// saved passwords, this device only
     pub vault: VaultService,
     pub ideas: Rc<IdeaService>,

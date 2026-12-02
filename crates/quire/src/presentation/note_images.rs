@@ -78,6 +78,11 @@ pub struct Pictures {
 }
 
 impl Pictures {
+    /// picture changed (diagram saved): decode again next time
+    pub fn forget(&mut self, uid: &str) {
+        self.cache.remove(uid);
+    }
+
     pub fn get(&mut self, ctx: &egui::Context, s: &crate::application::services::Services, uid: &str) -> Option<egui::TextureHandle> {
         self.cache.entry(uid.to_string()).or_insert_with(|| {
             let pic = s.notes.image(uid).ok()??;
