@@ -2,7 +2,7 @@
 //! pictures: file picker, paste from clipboard, drop a file; shown in the preview
 //! topic rename (= python menu on a group: tap the group head)
 //! ligature diagrams: "Edit in Ligature" under a diagram picture, file polled each second, saves taken back
-//! todo: pdf export
+//! pdf export (`note_pdf.rs`)
 
 use egui::text::{CCursor, CCursorRange};
 use egui::Ui;
@@ -415,7 +415,21 @@ impl NotesPage {
                 ui.label(w::text(format!("· {words} w"), 13.0, th.muted, Weight::Regular));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if let Some(id) = d.id {
-                        if f::inline_button(ui, th, &t("Delete note"), Kind::Text) {
+                        if f::inline_button(ui, th, &t("Export as PDF…"), Kind::Text) {
+                        self.flush(s);
+                        let title = s.notes.note(d.id.unwrap_or_default()).map(|n| n.title).unwrap_or_default();
+                        let name = super::note_pdf::file_name(&title);
+                        if let Some(mut path) = rfd::FileDialog::new().set_file_name(&name).add_filter("PDF", &["pdf"]).save_file() {
+                            if path.extension().is_none_or(|e| !e.eq_ignore_ascii_case("pdf")) {
+                                path.set_extension("pdf");
+                            }
+                            match super::note_pdf::note_pdf(s, &title, &d.body, &path) {
+                                Ok(()) => self.notice.say(tf("Exported to {name}", &[("name", &path.file_name().unwrap_or_default().to_string_lossy())])),
+                                Err(_) => self.notice.fail(t("Couldn't save the file there.")),
+                            }
+                        }
+                    }
+                    if f::inline_button(ui, th, &t("Delete note"), Kind::Text) {
                             match s.notes.delete(id) {
                                 Ok(()) => {
                                     self.deleted = Some(Draft { id: None, ..d.clone() });

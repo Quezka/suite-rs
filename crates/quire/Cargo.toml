@@ -22,6 +22,7 @@ getrandom = "0.3"
 keyring = { version = "3.6", features = ["async-secret-service", "async-io", "crypto-rust", "windows-native"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
 rfd = "0.15"
+genpdf = { version = "0.2", features = ["images"] }
 arboard = { version = "3", default-features = false, features = ["image-data"] }
 
 [dev-dependencies]

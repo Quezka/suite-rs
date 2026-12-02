@@ -74,4 +74,5 @@ done 2026-12-02 (2): `settings.rs` (language per device `ui.language`, startup, 
 done 2026-12-02 (3): open notice text, update flow (`updates_ui.rs`), firebase sync setup
 done 2026-12-02 (4): note pictures (`note_images.rs`: file | clipboard (arboard) | drop, fit 700 KB = python), rename topic, Edit in Ligature (`DiagramEditor` port, `infrastructure/ligature.rs`, file polled 1 s)
 done (5): class menu (class notes -> Notes page via `open_note`, add homework, edit course), weekly shift menu (change this week = `ShiftDialog::replacing`, skip, edit schedule)
-next: notes pdf export, block editor, time picker "to" alignment
+done (6): notes pdf export (`note_pdf.rs`, genpdf + manrope, pictures as jpeg)
+next: block editor, time picker "to" alignment, multi-note pdf
