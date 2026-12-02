@@ -22,6 +22,7 @@ pub struct EventDialog {
     milestone: bool,
     color: String,
     details: String,
+    quiet: bool,
     picking_day: bool,
     error: String,
 }
@@ -34,7 +35,7 @@ pub enum Outcome {
 impl EventDialog {
     pub fn new_at(day: NaiveDate, start: i32) -> Self {
         Self { id: None, title: String::new(), day, start, end: (start + 60).min(24 * 60 - 1), all_day: false, milestone: false,
-            color: "#8a8f98".into(), details: String::new(), picking_day: false, error: String::new() }
+            color: "#8a8f98".into(), details: String::new(), quiet: false, picking_day: false, error: String::new() }
     }
 
     pub fn edit(s: &Services, id: i64) -> Option<Self> {
@@ -42,7 +43,8 @@ impl EventDialog {
         let all_day = e.time.start == 0 && e.time.end == 24 * 60;
         let milestone = e.time.end - e.time.start == crate::domain::model::MILESTONE_MINUTES;
         Some(Self { id: Some(id), title: e.title, day: e.day, start: e.time.start, end: e.time.end, all_day, milestone,
-            color: e.color, details: e.details, picking_day: false, error: String::new() })
+            quiet: crate::application::quiet::marked_quiet(&e.title, &e.details),
+            color: e.color, details: crate::application::quiet::with_quiet_mark(&e.details, false), picking_day: false, error: String::new() })
     }
 
     pub fn ui(&mut self, ctx: &egui::Context, th: &Tokens, s: &Services) -> Outcome {
@@ -115,6 +117,12 @@ impl EventDialog {
             });
             ui.add_space(6.0);
             f::area(ui, th, &t("Details"), &mut self.details, &t("Details (optional)"), 3);
+            ui.horizontal(|ui| {
+                if f::checkbox(ui, th, self.quiet) {
+                    self.quiet = !self.quiet;
+                }
+                ui.label(w::text(t("Do Not Disturb during this event"), 15.0, th.text, Weight::Medium));
+            });
             if !self.error.is_empty() {
                 ui.label(w::text(&self.error, 15.0, th.danger, Weight::Medium));
             }
@@ -135,7 +143,7 @@ impl EventDialog {
             Some(1) => return Outcome::Closed,
             Some(_) => {
                 let data = EventInput { day: self.day, start: self.start, end: self.end, title: self.title.clone(),
-                    details: self.details.clone(), color: self.color.clone(), all_day: self.all_day, milestone: self.milestone };
+                    details: crate::application::quiet::with_quiet_mark(&self.details, self.quiet), color: self.color.clone(), all_day: self.all_day, milestone: self.milestone };
                 match s.planner.save_event(self.id, &data) {
                     Ok(_) => return Outcome::Closed,
                     Err(e) => self.error = t(&e.to_string()),

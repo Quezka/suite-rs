@@ -260,8 +260,7 @@ impl NotesPage {
                     }
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let label = if self.preview { t("Editing…") } else { t("Plain text") };
-                    if f::inline_button(ui, th, &if self.preview { t("Note") } else { label }, Kind::Tonal) {
+                    if f::inline_button(ui, th, &if self.preview { t("Edit") } else { t("Preview") }, Kind::Tonal) {
                         self.preview = !self.preview;
                     }
                 });
@@ -286,7 +285,7 @@ impl NotesPage {
                 });
             }
             ui.add_space(6.0);
-            ui.label(w::text(t("No class or notebook"), 13.0, th.muted, Weight::Medium));
+            ui.label(w::text(t("Filed in"), 13.0, th.muted, Weight::Medium));
             ui.horizontal_wrapped(|ui| {
                 if w::filter_chip(ui, th, &t("Not filed"), d.course_id.is_none() && d.notebook_id.is_none()) {
                     d.course_id = None;
@@ -305,7 +304,7 @@ impl NotesPage {
                     }
                 }
             });
-            f::field(ui, th, &t("No topic"), &mut d.topic, &t("Topic within the class or notebook, e.g. a chapter or unit"));
+            f::field(ui, th, &t("Topic"), &mut d.topic, &t("Topic within the class or notebook, e.g. a chapter or unit"));
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 if f::checkbox(ui, th, d.pinned) {

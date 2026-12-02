@@ -20,4 +20,8 @@ MESSAGES = {
         "Orario settimanale, contratto e tasse sono nella pagina Lavoro (in arrivo in questa versione).",
         "Недельный график, договор и налоги — на странице «Работа» (скоро в этой версии)."),
     "Hide": ("Nascondi", "Скрыть"),
+    "Filed in": ("Archiviata in", "Где лежит"),
+    "Topic": ("Argomento", "Тема"),
+    "Preview": ("Anteprima", "Просмотр"),
+    "System default": ("Predefinita di sistema", "Как в системе"),
 }

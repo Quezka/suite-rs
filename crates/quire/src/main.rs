@@ -1,4 +1,4 @@
-//! quire-rs [--demo] [--page today|week|tasks|notes|school|work|focus|meals|passwords|sleep|water|medicine|ideas] [--editor courses|jobs|routine|event|shift] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
+//! quire-rs [--demo] [--page today|week|tasks|notes|school|settings|work|focus|meals|passwords|sleep|water|medicine|ideas] [--editor courses|jobs|routine|event|shift] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
 //! beside python quire until parity; same db file
 
 use quire::bootstrap::{build_services, Overrides};
@@ -38,6 +38,12 @@ fn main() -> Result<(), String> {
         value("--db").map(Into::into).unwrap_or_else(|| quire::infrastructure::paths::data_dir().join("quire.db"))
     };
     let (services, _db) = build_services(&db, Overrides::default()).map_err(|e| e.to_string())?;
+    // chosen in Settings (this device) unless QUIRE_LANG says otherwise
+    if chosen.is_empty() {
+        if let Some(lang) = quezka_kit::i18n::Lang::from_code(&services.startup.language()) {
+            quezka_kit::i18n::set_language(lang);
+        }
+    }
     if flag("--demo").is_some() && value("--page").as_deref() == Some("passwords") {
         // screenshot: an open vault with two made-up logins
         let _ = services.vault.create("demo password", "demo password");
@@ -56,6 +62,7 @@ fn main() -> Result<(), String> {
         Some("work") => Page::Work,
         Some("school") => Page::School,
         Some("notes") => Page::Notes,
+        Some("settings") => Page::Settings,
         Some("meals") => Page::Meals,
         Some("passwords") => Page::Passwords,
         Some("sleep" | "water" | "medicine" | "health") => Page::Health,

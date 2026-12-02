@@ -24,11 +24,37 @@ pub struct QuietSettings {
     pub classes: bool,
     pub events: bool,
     pub shifts: bool,
+    /// events: only those marked `#quiet` (python 0.53)
+    pub marked_only: bool,
 }
 
 impl Default for QuietSettings {
     fn default() -> Self {
-        Self { enabled: false, classes: true, events: true, shifts: false }
+        Self { enabled: false, classes: true, events: true, shifts: false, marked_only: false }
+    }
+}
+
+pub const QUIET_TAG: &str = "#quiet"; // in title | details: silence this event (= python `marked_quiet`)
+
+pub fn marked_quiet(title: &str, details: &str) -> bool {
+    format!("{title} {details}").to_lowercase().split_whitespace()
+        .any(|w| w.trim_matches(|c: char| ".,;:!?()".contains(c)) == QUIET_TAG)
+}
+
+/// details + mark on its own last line | every mark removed (= python `with_quiet_mark`)
+pub fn with_quiet_mark(details: &str, on: bool) -> String {
+    let kept: Vec<String> = details.lines().filter(|l| l.trim().to_lowercase() != QUIET_TAG).map(|l| {
+        if l.to_lowercase().contains(QUIET_TAG) {
+            l.split(' ').filter(|w| w.to_lowercase() != QUIET_TAG).collect::<Vec<_>>().join(" ")
+        } else {
+            l.to_string()
+        }
+    }).collect();
+    let text = kept.join("\n").trim_end().to_string();
+    match (on, text.is_empty()) {
+        (true, true) => QUIET_TAG.into(),
+        (true, false) => format!("{text}\n{QUIET_TAG}"),
+        (false, _) => text,
     }
 }
 
@@ -72,11 +98,11 @@ impl QuietService {
         let d = QuietSettings::default();
         let flag = |n: &str, def: bool| self.settings.get(&format!("{PREFIX}{n}")).map_or(def, |v| v == "1");
         QuietSettings { enabled: flag("enabled", d.enabled), classes: flag("classes", d.classes), events: flag("events", d.events),
-                        shifts: flag("shifts", d.shifts) }
+                        shifts: flag("shifts", d.shifts), marked_only: flag("marked_only", d.marked_only) }
     }
 
     pub fn save_settings(&self, s: QuietSettings) -> AppResult<bool> {
-        for (n, v) in [("enabled", s.enabled), ("classes", s.classes), ("events", s.events), ("shifts", s.shifts)] {
+        for (n, v) in [("enabled", s.enabled), ("classes", s.classes), ("events", s.events), ("shifts", s.shifts), ("marked_only", s.marked_only)] {
             self.settings.set(&format!("{PREFIX}{n}"), Some(if v { "1" } else { "0" }))?;
         }
         self.tick()
@@ -90,10 +116,11 @@ impl QuietService {
         self.switch.name()
     }
 
-    fn wanted(kind: ItemKind, s: &QuietSettings) -> bool {
-        match kind {
+    fn wanted(item: &super::planner::AgendaItem, s: &QuietSettings) -> bool {
+        match item.kind {
             ItemKind::Class => s.classes,
-            ItemKind::Event => s.events,
+            // marked by hand: always, even with events off
+            ItemKind::Event => marked_quiet(&item.title, &item.details) || (s.events && !s.marked_only),
             ItemKind::Shift | ItemKind::WeeklyShift => s.shifts,
             ItemKind::Routine => false,
         }
@@ -103,7 +130,7 @@ impl QuietService {
         let today = now.date();
         let mut found = Vec::new();
         for item in self.planner.items_between(today, today + Duration::days(CHECK_DAYS))? {
-            if item.is_milestone() || item.is_all_day() || !Self::wanted(item.kind, s) {
+            if item.is_milestone() || item.is_all_day() || !Self::wanted(&item, s) {
                 continue;
             }
             let midnight = item.day.and_hms_opt(0, 0, 0).unwrap();
@@ -149,5 +176,20 @@ impl QuietService {
             self.undo()?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod mark_tests {
+    use super::*;
+
+    #[test]
+    fn quiet_mark_like_python() {
+        assert!(marked_quiet("Exam #quiet", ""));
+        assert!(marked_quiet("Exam", "room 4\n#Quiet"));
+        assert!(!marked_quiet("Exam", "#quietly"));
+        assert_eq!(with_quiet_mark("room 4", true), "room 4\n#quiet");
+        assert_eq!(with_quiet_mark("room 4\n#quiet", false), "room 4");
+        assert_eq!(with_quiet_mark("", true), "#quiet");
     }
 }

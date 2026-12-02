@@ -34,6 +34,15 @@ impl StartupService {
             .map_err(|_| AppError::Startup("Couldn't change whether Quire starts when you log in.".into()))
     }
 
+    /// "" = follow system | "en" | "it" | "ru" (this device)
+    pub fn language(&self) -> String {
+        self.settings.get("ui.language").unwrap_or_default()
+    }
+
+    pub fn set_language(&self, code: &str) -> AppResult {
+        self.settings.set("ui.language", if code.is_empty() { None } else { Some(code) })
+    }
+
     /// rewrite entry if on -> follows quire if moved | updated; err ignored <- never block start
     pub fn refresh_login_item(&self) {
         if self.start_on_login() {
