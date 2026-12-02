@@ -1,5 +1,6 @@
 //! notes: list grouped by class | notebook + topic, markdown editor + format bar, autosave (= python `views/notes.py`)
-//! todo: pictures (paste | drop), ligature diagrams, pdf export, rename topic
+//! pictures: file picker, paste from clipboard, drop a file; shown in the preview
+//! todo: ligature diagrams, pdf export, rename topic
 
 use egui::text::{CCursor, CCursorRange};
 use egui::Ui;
@@ -46,6 +47,7 @@ pub struct NotesPage {
     deleted: Option<Draft>,
     new_notebook: Option<String>,
     started: bool,
+    pictures: super::note_images::Pictures,
 }
 
 /// wrap selection in `mark` | prefix current lines with `prefix`
@@ -251,6 +253,11 @@ impl NotesPage {
         w::card(ui, th, |ui| {
             // format bar
             let mut action: Option<(Option<&str>, Option<&str>)> = None;
+            let mut picture: Option<Option<(Vec<u8>, String)>> = None;
+            // a picture file dropped on the window
+            if let Some(path) = ui.ctx().input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
+                picture = Some(super::note_images::picture_from_file(&path));
+            }
             ui.horizontal_wrapped(|ui| {
                 for (label, wrap, prefix) in [("Heading", None, Some("# ")), ("Subheading", None, Some("## ")), ("Bold", Some("**"), None),
                     ("Italic", Some("*"), None), ("Code", Some("`"), None), ("Bulleted list", None, Some("- ")),
@@ -258,6 +265,12 @@ impl NotesPage {
                     if !self.preview && f::inline_button(ui, th, &t(label), Kind::Text) {
                         action = Some((wrap, prefix));
                     }
+                }
+                if !self.preview && f::inline_button(ui, th, &t("Picture…"), Kind::Text) {
+                    picture = super::note_images::pick_file().map(|p| super::note_images::picture_from_file(&p));
+                }
+                if !self.preview && f::inline_button(ui, th, &t("Paste picture"), Kind::Text) {
+                    picture = Some(super::note_images::picture_from_clipboard());
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if f::inline_button(ui, th, &if self.preview { t("Edit") } else { t("Preview") }, Kind::Tonal) {
@@ -274,9 +287,25 @@ impl NotesPage {
                 state.store(ui.ctx(), editor_id);
                 ui.memory_mut(|m| m.request_focus(editor_id));
             }
+            match picture {
+                Some(Some((data, mime))) => match s.notes.add_image(&data, &mime, "") {
+                    Ok(md) => {
+                        // on its own line at the cursor
+                        let state = egui::TextEdit::load_state(ui.ctx(), editor_id).unwrap_or_default();
+                        let n = d.body.chars().count();
+                        let at = state.cursor.char_range().map(|r| r.primary.index.0).unwrap_or(n).min(n);
+                        let byte = d.body.char_indices().nth(at).map(|(i, _)| i).unwrap_or(d.body.len());
+                        let before = if byte == 0 || d.body[..byte].ends_with('\n') { "" } else { "\n" };
+                        d.body.insert_str(byte, &format!("{before}{md}\n"));
+                    }
+                    Err(e) => self.notice.fail(t(&e.to_string())),
+                },
+                Some(None) => self.notice.fail(t("That isn't a picture Quire can open.")),
+                None => {}
+            }
             ui.add_space(4.0);
             if self.preview {
-                preview(ui, th, &d.body);
+                preview(ui, th, &d.body, s, &mut self.pictures);
             } else {
                 let height = (ui.available_height() - 200.0).max(260.0);
                 egui::ScrollArea::vertical().id_salt("note-body").max_height(height).show(ui, |ui| {
@@ -353,10 +382,21 @@ impl NotesPage {
     }
 }
 
-/// light markdown view: headings, lists, checklists, quotes; pictures as a placeholder
-fn preview(ui: &mut Ui, th: &Tokens, body: &str) {
+/// light markdown view: headings, lists, checklists, quotes, pictures
+fn preview(ui: &mut Ui, th: &Tokens, body: &str, s: &Services, pictures: &mut super::note_images::Pictures) {
     for line in body.lines() {
         let l = line.trim_end();
+        if let Some(uid) = crate::domain::model::image_uids(l).first() {
+            match pictures.get(ui.ctx(), s, uid) {
+                Some(tex) => {
+                    let size = tex.size_vec2();
+                    let scale = (ui.available_width() / size.x).min(1.0);
+                    ui.add(egui::Image::new(&tex).fit_to_exact_size(size * scale).corner_radius(12));
+                }
+                None => { ui.label(w::text(format!("[{}]", t("Picture")), 14.0, th.muted, Weight::Medium)); }
+            }
+            continue;
+        }
         let (text, size, weight, ink) = if let Some(x) = l.strip_prefix("# ") {
             (x.to_string(), 24.0, Weight::Bold, th.text)
         } else if let Some(x) = l.strip_prefix("## ") {

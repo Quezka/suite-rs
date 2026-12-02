@@ -24,4 +24,7 @@ MESSAGES = {
     "Topic": ("Argomento", "Тема"),
     "Preview": ("Anteprima", "Просмотр"),
     "System default": ("Predefinita di sistema", "Как в системе"),
+    "Picture…": ("Immagine…", "Картинка…"),
+    "Paste picture": ("Incolla immagine", "Вставить картинку"),
+    "That isn't a picture Quire can open.": ("Quire non riesce ad aprire questa immagine.", "Quire не может открыть эту картинку."),
 }
