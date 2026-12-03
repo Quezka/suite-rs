@@ -52,6 +52,8 @@ pub struct NotesPage {
     pictures: super::note_images::Pictures,
     /// Ctrl+F from anywhere
     pub focus_search: bool,
+    /// notebook being edited: (id, name, colour, asking to delete)
+    notebook_edit: Option<(i64, String, String, bool)>,
     /// (course, notebook, old topic, new name)
     renaming: Option<(Option<i64>, Option<i64>, String, String)>,
     /// diagrams open in ligature: (file, picture uid, last seen change)
@@ -140,6 +142,7 @@ impl NotesPage {
     pub fn ui(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, _count: u64) {
         let now = ui.input(|i| i.time);
         self.rename_dialog(ui, th, s);
+        self.notebook_dialog(ui, th, s);
         if !self.diagrams.is_empty() && now - self.diagrams_checked >= 1.0 {
             // ligature replaces the whole file on save: compare its time
             self.diagrams_checked = now;
@@ -237,6 +240,13 @@ impl NotesPage {
                         }
                     }
                 }
+                if let Scope::Notebook(id) = self.scope {
+                    if f::inline_button(ui, th, &t("Edit notebook…"), Kind::Text) {
+                        if let Some((nb, _)) = s.notes.notebooks().unwrap_or_default().into_iter().find(|(nb, _)| nb.id == Some(id)) {
+                            self.notebook_edit = Some((id, nb.name, nb.color, false));
+                        }
+                    }
+                }
                 if self.new_notebook.is_none() && f::inline_button(ui, th, &t("New notebook…"), Kind::Text) {
                     self.new_notebook = Some(String::new());
                 }
@@ -283,10 +293,21 @@ impl NotesPage {
                     .unwrap_or_else(|| t("Not filed"));
                 let head = if g.topic.is_empty() { home } else { format!("{home} · {}", g.topic) };
                 ui.add_space(4.0);
-                let r = ui.add(egui::Label::new(w::text(head.to_uppercase(), 12.0, th.muted, Weight::Bold)).sense(egui::Sense::click()));
-                if !g.topic.is_empty() && r.on_hover_text(t("Rename topic…")).clicked() {
-                    self.renaming = Some((g.course.as_ref().and_then(|c| c.id), g.notebook.as_ref().and_then(|n| n.id), g.topic.clone(), g.topic.clone()));
-                }
+                let (course_id, notebook_id) = (g.course.as_ref().and_then(|c| c.id), g.notebook.as_ref().and_then(|n| n.id));
+                ui.horizontal(|ui| {
+                    let r = ui.add(egui::Label::new(w::text(head.to_uppercase(), 12.0, th.muted, Weight::Bold)).sense(egui::Sense::click()));
+                    if !g.topic.is_empty() && r.on_hover_text(t("Rename topic…")).clicked() {
+                        self.renaming = Some((course_id, notebook_id, g.topic.clone(), g.topic.clone()));
+                    }
+                    let tip = if !g.topic.is_empty() { t("New note in this topic") } else if notebook_id.is_some() { t("New note in this notebook") }
+                        else { t("New note in this class") };
+                    if (course_id.is_some() || notebook_id.is_some()) && w::icon_button(ui, th, "plus", th.muted) {
+                        self.flush(s);
+                        self.draft = Some(Draft { course_id, notebook_id, topic: g.topic.clone(), ..Default::default() });
+                        self.preview = false;
+                        let _ = tip;
+                    }
+                });
                 for n in &g.notes {
                     let title = if open == Some(n.id) { format!("› {}", n.title) } else { n.title.clone() };
                     let glyph = if n.pinned { "pin" } else { "notes" };
@@ -298,6 +319,57 @@ impl NotesPage {
                 }
             }
         });
+    }
+
+    fn notebook_dialog(&mut self, ui: &mut Ui, th: &Tokens, s: &Services) {
+        let Some((id, mut name, mut color, mut asking)) = self.notebook_edit.take() else { return };
+        let mut pick = None;
+        let count = s.notes.notebooks().unwrap_or_default().into_iter().find(|(nb, _)| nb.id == Some(id)).map_or(0, |(_, n)| n);
+        let out = f::dialog(ui.ctx(), th, egui::Id::NULL.with("quire-notebook"), &t("Edit notebook"), |ui| {
+            if asking {
+                ui.label(w::text(tf("Delete the notebook “{name}”? Its {notes} stay, but aren't in any notebook.",
+                    &[("name", &name), ("notes", &super::i18n::plural(count as i64, "note", None))]), 15.0, th.text, Weight::Regular));
+                pick = f::dialog_buttons(ui, th, &[(&t("Cancel"), Kind::Text), (&t("Delete notebook"), Kind::Filled)]).map(|i| i + 10);
+                return;
+            }
+            f::field(ui, th, &t("Name"), &mut name, &t("e.g. Ideas, Trips, Project X"));
+            ui.horizontal_wrapped(|ui| {
+                for c in crate::domain::model::COURSE_COLORS {
+                    let fill = egui::Color32::from_hex(c).unwrap_or(th.accent);
+                    let (rect, r) = ui.allocate_exact_size(egui::vec2(32.0, 32.0), egui::Sense::click());
+                    ui.painter().circle_filled(rect.center(), 13.0, fill);
+                    if color.eq_ignore_ascii_case(c) {
+                        ui.painter().circle_stroke(rect.center(), 15.5, egui::Stroke::new(2.0, th.text));
+                    }
+                    if r.clicked() {
+                        color = c.to_string();
+                    }
+                }
+            });
+            pick = f::dialog_buttons(ui, th, &[(&t("Delete notebook"), Kind::Text), (&t("Cancel"), Kind::Text), (&t("Save"), Kind::Filled)]);
+        });
+        match pick {
+            Some(0) => asking = true,
+            Some(2) => {
+                if let Err(e) = s.notes.update_notebook(id, &name, &color) {
+                    self.notice.fail(t(&e.to_string()));
+                    self.notebook_edit = Some((id, name, color, asking));
+                }
+                return;
+            }
+            Some(11) => {
+                match s.notes.delete_notebook(id) {
+                    Ok(()) => self.scope = Scope::All,
+                    Err(e) => self.notice.fail(t(&e.to_string())),
+                }
+                return;
+            }
+            Some(10) => asking = false,
+            Some(_) => return,
+            None if out.dismissed => return,
+            None => {}
+        }
+        self.notebook_edit = Some((id, name, color, asking));
     }
 
     fn rename_dialog(&mut self, ui: &mut Ui, th: &Tokens, s: &Services) {
