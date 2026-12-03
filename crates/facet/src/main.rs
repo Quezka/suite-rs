@@ -1,5 +1,5 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
-//! facet [model.stl|.obj|.ply|.3mf] [--demo] [--write-icon x.png|x.ico]
+//! facet [model.stl|.obj|.ply|.3mf] [--demo] [--write-icon x.png|x.ico] [--svg-to-ico in.svg out.ico]
 //!       [--screenshot f.png [--dark] [--page home|viewer|settings] [--sample 0|1] [--width W --height H]]
 
 use std::sync::Arc;
@@ -38,8 +38,13 @@ impl quezka_kit::App for Shown {
 }
 
 fn write_icon(path: &str) -> Result<(), String> {
+    write_svg_icon(ICON, path)
+}
+
+/// any svg -> png | single-image ico (the setup's file-type icons)
+fn write_svg_icon(svg: &[u8], path: &str) -> Result<(), String> {
     use image::ImageEncoder;
-    let img = quezka_kit::icons::render_svg(ICON, 256).ok_or("the icon doesn't render")?;
+    let img = quezka_kit::icons::render_svg(svg, 256).ok_or("the icon doesn't render")?;
     let rgba: Vec<u8> = img.pixels.iter().flat_map(|c| c.to_srgba_unmultiplied()).collect();
     let mut png = Vec::new();
     image::codecs::png::PngEncoder::new(&mut png).write_image(&rgba, 256, 256, image::ExtendedColorType::Rgba8).map_err(|e| e.to_string())?;
@@ -89,6 +94,11 @@ fn main() -> Result<(), String> {
     }
     if let Some(path) = value("--write-icon") {
         return write_icon(&path);
+    }
+    if let Some(i) = args.iter().position(|a| a == "--svg-to-ico") {
+        let (Some(input), Some(output)) = (args.get(i + 1), args.get(i + 2)) else { return Err("--svg-to-ico <in.svg> <out.ico>".into()) };
+        let svg = std::fs::read(input).map_err(|e| e.to_string())?;
+        return write_svg_icon(&svg, output);
     }
     let shot = value("--screenshot");
     let settings: Box<dyn facet::application::ports::KeyValueStore> =
