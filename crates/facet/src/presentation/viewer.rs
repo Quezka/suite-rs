@@ -615,9 +615,9 @@ impl Viewer {
 
     /// toolbar: display mode, toggles, views, fit
     pub fn toolbar(&mut self, ui: &mut Ui, th: &Tokens) {
-        ui.horizontal(|ui| {
-            ui.allocate_ui(Vec2::new(300.0, 44.0), |ui| {
-                ui.set_width(300.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.allocate_ui(Vec2::new(240.0, 48.0), |ui| {
+                ui.set_width(240.0);
                 let names = [t("Solid"), t("Edges"), t("Wire")];
                 let refs: Vec<&str> = names.iter().map(String::as_str).collect();
                 if let Some(i) = w::segmented(ui, th, &refs, self.mode as usize) {

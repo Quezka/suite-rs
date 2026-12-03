@@ -323,9 +323,10 @@ impl FacetWindow {
         let panel_w = if narrow { 0.0 } else { 380f32.min(area.width() * 0.4) };
         let left = Rect::from_min_size(area.min, Vec2::new(area.width() - panel_w - if narrow { 0.0 } else { GAP }, area.height()));
         ui.painter().rect_filled(left, 20.0, th.surface);
-        let bar = Rect::from_min_size(left.min, Vec2::new(left.width(), 56.0));
-        place(ui, bar.shrink2(Vec2::new(10.0, 6.0)), |ui| self.viewer.toolbar(ui, th));
-        let view = Rect::from_min_max(egui::pos2(left.left() + 8.0, bar.bottom()), left.max - Vec2::new(8.0, 8.0));
+        let bar = Rect::from_min_size(left.min, Vec2::new(left.width(), 110.0)).shrink2(Vec2::new(10.0, 6.0));
+        let used = ui.scope_builder(egui::UiBuilder::new().max_rect(bar).layout(egui::Layout::top_down(egui::Align::Min)),
+                                    |ui| self.viewer.toolbar(ui, th)).response.rect.height();
+        let view = Rect::from_min_max(egui::pos2(left.left() + 8.0, bar.top() + used + 8.0), left.max - Vec2::new(8.0, 8.0));
         let models = &self.models;
         let measures = &self.measures;
         place(ui, view, |ui| self.viewer.view(ui, th, models, measures));
