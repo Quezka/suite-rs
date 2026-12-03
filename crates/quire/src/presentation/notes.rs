@@ -210,6 +210,7 @@ impl NotesPage {
     }
 
     fn list(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, groups: &[crate::application::notes::NoteGroup]) {
+        let found: usize = groups.iter().map(|g| g.notes.len()).sum();
         w::card(ui, th, |ui| {
             ui.add(egui::TextEdit::singleline(&mut self.search).hint_text(t("Search notes")).desired_width(f32::INFINITY));
             ui.add_space(6.0);
@@ -395,8 +396,11 @@ impl NotesPage {
                 }
             } else {
                 let height = (ui.available_height() - 200.0).max(260.0);
+                let mut layouter = |ui: &Ui, buf: &dyn egui::TextBuffer, wrap: f32| {
+                    ui.ctx().fonts_mut(|f| f.layout_job(super::note_style::layout(th, buf.as_str(), wrap)))
+                };
                 egui::ScrollArea::vertical().id_salt("note-body").max_height(height).show(ui, |ui| {
-                    ui.add(egui::TextEdit::multiline(&mut d.body).id(editor_id).desired_width(f32::INFINITY)
+                    ui.add(egui::TextEdit::multiline(&mut d.body).id(editor_id).desired_width(f32::INFINITY).layouter(&mut layouter)
                         .desired_rows(14).min_size(egui::Vec2::new(0.0, height)).font(egui::FontId::new(16.0, Weight::Regular.family())));
                 });
             }

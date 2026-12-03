@@ -13,6 +13,7 @@ pub mod meals;
 pub mod messages;
 pub mod note_images;
 pub mod note_pdf;
+pub mod note_style;
 pub mod notes;
 pub mod passwords;
 pub mod quick_log;
