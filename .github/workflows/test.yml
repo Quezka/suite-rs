@@ -43,6 +43,17 @@ jobs:
           done
           cargo run -q -p ligature -- --sample university --page sql --screenshot shots/ligature-sql.png --width 1240 --height 800 || true
           cargo run -q -p ligature -- --page settings --screenshot shots/ligature-settings.png --width 1240 --height 800 || true
+      - name: Screenshots of Facet
+        run: |
+          mkdir -p shots
+          cargo run -q -p facet -- --screenshot shots/facet-home.png --page home --width 1240 --height 800 || true
+          for sample in 0 1; do
+            for theme in "" "--dark"; do
+              cargo run -q -p facet -- --sample $sample --screenshot "shots/facet-$sample${theme:+-dark}.png" $theme --width 1240 --height 800 || true
+            done
+          done
+          cargo run -q -p facet -- crates/facet/tests/fixtures/cube.obj --screenshot shots/facet-obj.png --width 1240 --height 800 || true
+          cargo run -q -p facet -- --page settings --screenshot shots/facet-settings.png --width 1240 --height 800 || true
       - uses: actions/upload-artifact@v4
         with:
           name: quire-screens
