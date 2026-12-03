@@ -305,9 +305,13 @@ pub fn step_minutes(minutes: i32, delta: i32) -> i32 {
     (minutes + delta).rem_euclid(24 * 60)
 }
 
+const STEPPER: Vec2 = Vec2::new(44.0, 44.0 + 40.0 + 44.0);
+
 fn stepper(ui: &mut Ui, th: &Tokens, value: &str) -> i32 {
     let mut delta = 0;
-    ui.vertical(|ui| {
+    // fixed size: rows of pickers + labels line up (vertical in horizontal = staggered)
+    ui.allocate_ui_with_layout(STEPPER, Layout::top_down(Align::Center), |ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
         if round_icon(ui, th, "chevron-up") {
             delta = 1;
         }
@@ -324,7 +328,7 @@ fn stepper(ui: &mut Ui, th: &Tokens, value: &str) -> i32 {
 /// hh:mm picker: hour +-1, minute +-`step`; scroll wheel over hours/minutes works too
 pub fn time_picker(ui: &mut Ui, th: &Tokens, minutes: &mut i32, step: i32) -> bool {
     let before = *minutes;
-    ui.horizontal(|ui| {
+    ui.allocate_ui_with_layout(Vec2::new(STEPPER.x * 2.0 + 24.0, STEPPER.y), Layout::left_to_right(Align::Center), |ui| {
         let h = stepper(ui, th, &format!("{:02}", *minutes / 60));
         ui.label(text(":", 26.0, th.text, Weight::Bold));
         let m = stepper(ui, th, &format!("{:02}", *minutes % 60));

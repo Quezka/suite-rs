@@ -234,6 +234,22 @@ impl NotesPage {
                 if self.new_notebook.is_none() && f::inline_button(ui, th, &t("New notebook…"), Kind::Text) {
                     self.new_notebook = Some(String::new());
                 }
+                // the notes shown (scope + search) in one pdf (python: selected notes)
+                if found > 1 && f::inline_button(ui, th, &tf("Export {notes} as one PDF…", &[("notes", &super::i18n::plural(found as i64, "note", None))]), Kind::Text) {
+                    self.flush(s);
+                    let ids: Vec<i64> = groups.iter().flat_map(|g| g.notes.iter().map(|n| n.id)).collect();
+                    let bodies: Vec<String> = ids.iter().filter_map(|id| s.notes.note(*id).ok().map(|n| n.body)).collect();
+                    let name = format!("{}.pdf", t("Notes"));
+                    if let Some(mut path) = rfd::FileDialog::new().set_file_name(&name).add_filter("PDF", &["pdf"]).save_file() {
+                        if path.extension().is_none_or(|e| !e.eq_ignore_ascii_case("pdf")) {
+                            path.set_extension("pdf");
+                        }
+                        match super::note_pdf::notes_pdf(s, &t("Notes"), &bodies, &path) {
+                            Ok(()) => self.notice.say(tf("Saved {notes} to one PDF.", &[("notes", &super::i18n::plural(bodies.len() as i64, "note", None))])),
+                            Err(_) => self.notice.fail(t("Couldn't save the file there.")),
+                        }
+                    }
+                }
             });
             if let Some(name) = self.new_notebook.as_mut() {
                 let mut done = None;

@@ -3,7 +3,7 @@
 use std::io::Cursor;
 use std::path::Path;
 
-use genpdf::elements::{Break, Image, Paragraph};
+use genpdf::elements::{Break, Image, PageBreak, Paragraph};
 use genpdf::fonts::{FontData, FontFamily};
 use genpdf::style::Style;
 use genpdf::{Alignment, Element, Scale};
@@ -33,6 +33,11 @@ fn picture(s: &Services, uid: &str) -> Option<Image> {
 }
 
 pub fn note_pdf(s: &Services, title: &str, body: &str, path: &Path) -> Result<(), String> {
+    notes_pdf(s, title, &[body.to_string()], path)
+}
+
+/// several notes in one pdf, each from a new page (= python `notes_pdf`)
+pub fn notes_pdf(s: &Services, title: &str, bodies: &[String], path: &Path) -> Result<(), String> {
     let family = FontFamily { regular: font(REGULAR)?, bold: font(BOLD)?, italic: font(REGULAR)?, bold_italic: font(BOLD)? };
     let mut doc = genpdf::Document::new(family);
     doc.set_title(title);
@@ -41,6 +46,16 @@ pub fn note_pdf(s: &Services, title: &str, body: &str, path: &Path) -> Result<()
     deco.set_margins(18);
     doc.set_page_decorator(deco);
     doc.set_font_size(11);
+    for (i, body) in bodies.iter().enumerate() {
+        if i > 0 {
+            doc.push(PageBreak::new());
+        }
+        push_note(&mut doc, s, body);
+    }
+    doc.render_to_file(path).map_err(|e| e.to_string())
+}
+
+fn push_note(doc: &mut genpdf::Document, s: &Services, body: &str) {
     for line in body.lines() {
         let l = line.trim_end();
         if let Some(uid) = image_uids(l).first() {
@@ -73,7 +88,6 @@ pub fn note_pdf(s: &Services, title: &str, body: &str, path: &Path) -> Result<()
             doc.push(Paragraph::new(text).styled(style));
         }
     }
-    doc.render_to_file(path).map_err(|e| e.to_string())
 }
 
 /// file name from the note title (no characters windows refuses)
