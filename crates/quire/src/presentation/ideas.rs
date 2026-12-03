@@ -101,6 +101,33 @@ impl IdeasPage {
             if w::switch_row(ui, th, &t("Show the ones done"), self.show_done) {
                 self.show_done = !self.show_done;
             }
+            // export what's shown (= python Export menu)
+            ui.horizontal_wrapped(|ui| {
+                let text = || s.ideas.export_text(self.show_done, self.query.trim()).unwrap_or_default();
+                if f::inline_button(ui, th, &t("Copy all as text"), Kind::Text) {
+                    let all = text();
+                    if all.is_empty() { self.notice.fail(t("No ideas to export.")) } else { ui.ctx().copy_text(all); self.notice.say(t("Copied.")) }
+                }
+                if f::inline_button(ui, th, &t("Save as a text file…"), Kind::Text) {
+                    let all = text();
+                    if all.is_empty() {
+                        self.notice.fail(t("No ideas to export."));
+                    } else if let Some(path) = rfd::FileDialog::new().set_file_name(format!("{}.md", t("Ideas"))).save_file() {
+                        if std::fs::write(&path, all).is_err() { self.notice.fail(t("Couldn't save the file there.")) }
+                    }
+                }
+                if f::inline_button(ui, th, &t("Put them all in one note"), Kind::Text) {
+                    let all = text();
+                    if all.is_empty() {
+                        self.notice.fail(t("No ideas to export."));
+                    } else {
+                        match s.notes.create(&format!("# {}\n\n{all}", t("Ideas")), None, "", None) {
+                            Ok(_) => self.notice.say(t("Now in one note, under Notes.")),
+                            Err(e) => self.notice.fail(t(&e.to_string())),
+                        }
+                    }
+                }
+            });
             if ideas.is_empty() {
                 let empty = if self.query.trim().is_empty() { "No ideas yet. The next one that comes to mind goes here." }
                     else { "Nothing matches. Try fewer words." };
@@ -135,8 +162,23 @@ impl IdeasPage {
                                 Err(e) => self.notice.fail(t(&e.to_string())),
                             }
                         }
+                        if f::menu_item(ui, th, Some("notes"), &t("Make it a note"), false) {
+                            let body = crate::application::ideas::IdeaService::note_body(&idea.text);
+                            match s.notes.create(&body, None, "", None).and_then(|_| s.ideas.set_done(id, true)) {
+                                Ok(()) => self.notice.say(t("Now a note.")),
+                                Err(e) => self.notice.fail(t(&e.to_string())),
+                            }
+                        }
+                        if f::menu_item(ui, th, Some("copy"), &t("Copy this idea"), false) {
+                            ui.ctx().copy_text(idea.text.clone());
+                            self.notice.say(t("Copied."));
+                        }
                         if f::menu_item(ui, th, Some("edit"), &t("Edit"), false) {
                             self.editing = Some((id, idea.text.clone()));
+                        }
+                        let toggle = if idea.done { t("Bring back") } else { t("Mark as done") };
+                        if f::menu_item(ui, th, Some("check"), &toggle, false) {
+                            let _ = s.ideas.set_done(id, !idea.done);
                         }
                         if f::menu_item(ui, th, Some("trash"), &t("Delete"), true) {
                             match s.ideas.delete(id) {

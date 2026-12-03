@@ -121,4 +121,25 @@ impl IdeaService {
         }
         Ok(idea)
     }
+
+    /// every idea shown (search + done filter) as a markdown list, newest first; multi-line kept indented
+    /// (= python `export_text`)
+    pub fn export_text(&self, include_done: bool, query: &str) -> AppResult<String> {
+        let out: Vec<String> = self.ideas(include_done, query)?.iter().map(|i| {
+            let mut lines = i.text.trim().split('\n');
+            let first = lines.next().unwrap_or("").trim();
+            let rest: String = lines.map(|l| format!("\n  {}", l.trim_end())).collect();
+            format!("- {}{first}{rest}", if i.done { "[x] " } else { "" })
+        }).collect();
+        Ok(if out.is_empty() { String::new() } else { out.join("\n") + "\n" })
+    }
+
+    /// note body for one idea: first line as heading (= python `to_note` body)
+    pub fn note_body(text: &str) -> String {
+        let t = text.trim();
+        match t.split_once('\n') {
+            Some((first, rest)) => format!("# {}\n\n{}", first.trim(), rest.trim()),
+            None => format!("# {t}"),
+        }
+    }
 }
