@@ -25,6 +25,10 @@ pub trait App {
     fn ui_scale(&self) -> f32 {
         1.0
     }
+    /// app's own accent (school-branded apps) ; none = the suite's
+    fn brand(&self) -> Option<egui::Color32> {
+        None
+    }
     /// window X pressed: true = close ; false = stay (app asks first, then sends `ViewportCommand::Close`)
     fn close_requested(&mut self) -> bool {
         true
@@ -33,7 +37,18 @@ pub trait App {
 
 fn tokens_for(ctx: &egui::Context, app: &dyn App) -> Tokens {
     let dark = app.dark().unwrap_or_else(|| ctx.input(|i| i.raw.system_theme).is_none_or(|t| t == egui::Theme::Dark));
-    theme::tokens(dark, app.high_contrast())
+    let mut th = theme::tokens(dark, app.high_contrast());
+    if let (Some(c), false) = (app.brand(), app.high_contrast()) {
+        let mix = |a: egui::Color32, b: egui::Color32, k: f32| egui::Color32::from_rgb(
+            (a.r() as f32 * k + b.r() as f32 * (1.0 - k)) as u8, (a.g() as f32 * k + b.g() as f32 * (1.0 - k)) as u8,
+            (a.b() as f32 * k + b.b() as f32 * (1.0 - k)) as u8);
+        let accent = if dark { mix(c, egui::Color32::WHITE, 0.7) } else { c };
+        th.accent = accent;
+        th.accent_hover = mix(accent, th.bg, 0.85);
+        th.accent_soft = mix(accent, th.bg, if dark { 0.3 } else { 0.16 });
+        th.on_accent_soft = if dark { mix(accent, egui::Color32::WHITE, 0.6) } else { mix(c, egui::Color32::BLACK, 0.7) };
+    }
+    th
 }
 
 fn frame(ctx: &egui::Context, app: &mut dyn App, raw: egui::RawInput) -> (egui::FullOutput, Tokens) {

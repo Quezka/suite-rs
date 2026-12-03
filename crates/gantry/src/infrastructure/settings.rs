@@ -83,3 +83,62 @@ impl KeyValueStore for MemorySettings {
 }
 
 
+
+/// python qt `QSettings` ini: `recent=a, b, c` + `folder=...` (values with `,` quoted)
+pub fn qt_recent(conf: &str) -> (Vec<String>, Option<String>) {
+    let mut recent = vec![];
+    let mut folder = None;
+    let mut general = true;
+    for line in conf.lines() {
+        let line = line.trim();
+        if line.starts_with('[') {
+            general = line == "[General]";
+            continue;
+        }
+        if !general {
+            continue;
+        }
+        if let Some(v) = line.strip_prefix("recent=") {
+            recent = split_qt_list(v);
+        } else if let Some(v) = line.strip_prefix("folder=") {
+            folder = Some(unquote(v));
+        }
+    }
+    (recent, folder)
+}
+
+fn unquote(v: &str) -> String {
+    let v = v.trim();
+    if v.len() >= 2 && v.starts_with('"') && v.ends_with('"') {
+        v[1..v.len() - 1].replace("\\\"", "\"").replace("\\\\", "\\")
+    } else {
+        v.into()
+    }
+}
+
+fn split_qt_list(v: &str) -> Vec<String> {
+    let mut out = vec![];
+    let mut cur = String::new();
+    let mut quoted = false;
+    let mut chars = v.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '"' => quoted = !quoted,
+            '\\' if quoted => {
+                if let Some(n) = chars.next() {
+                    cur.push(n);
+                }
+            }
+            ',' if !quoted => {
+                out.push(cur.trim().to_string());
+                cur.clear();
+            }
+            _ => cur.push(c),
+        }
+    }
+    if !cur.trim().is_empty() {
+        out.push(cur.trim().to_string());
+    }
+    out.into_iter().filter(|s| !s.is_empty()).collect()
+}
+

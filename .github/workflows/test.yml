@@ -54,6 +54,16 @@ jobs:
           done
           cargo run -q -p facet -- crates/facet/tests/fixtures/cube.obj --screenshot shots/facet-obj.png --width 1240 --height 800 || true
           cargo run -q -p facet -- --page settings --screenshot shots/facet-settings.png --width 1240 --height 800 || true
+      - name: Screenshots of Gantry
+        run: |
+          mkdir -p shots
+          cargo run -q -p gantry -- --screenshot shots/gantry-home.png --page home --width 1240 --height 800 || true
+          for page in plan resources project; do
+            for theme in "" "--dark"; do
+              cargo run -q -p gantry -- --demo --page $page --screenshot "shots/gantry-$page${theme:+-dark}.png" $theme --width 1240 --height 800 || true
+            done
+          done
+          cargo run -q -p gantry -- crates/gantry/tests/fixtures/sample.gan --page plan --screenshot shots/gantry-sample.png --width 1240 --height 800 || true
       - uses: actions/upload-artifact@v4
         with:
           name: quire-screens
