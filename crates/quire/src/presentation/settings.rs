@@ -223,6 +223,13 @@ impl SettingsPage {
                 if r != before {
                     fail(&mut self.notice, s.reminders.save_settings(r));
                 }
+                let chime = s.startup.chime();
+                if w::switch_row(ui, th, &t("Play Quire's chime with notifications"), chime) {
+                    fail(&mut self.notice, s.startup.set_chime(!chime));
+                }
+                if chime && f::inline_button(ui, th, &t("Play"), Kind::Text) {
+                    s.notifier.notify(&t("Reminders"), &t("A desktop notification before things start, while Quire is open."));
+                }
                 let on = s.digest.enabled();
                 if w::switch_row(ui, th, &t("Morning and evening digest"), on) {
                     fail(&mut self.notice, s.digest.set_enabled(!on));

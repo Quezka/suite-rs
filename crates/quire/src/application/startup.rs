@@ -80,6 +80,15 @@ impl StartupService {
         self.settings.set("ui.currency", if code.is_empty() { None } else { Some(code) })
     }
 
+    /// quire's chime with notifications (on unless turned off)
+    pub fn chime(&self) -> bool {
+        self.settings.get("ui.chime").as_deref() != Some("0")
+    }
+
+    pub fn set_chime(&self, on: bool) -> AppResult {
+        self.settings.set("ui.chime", if on { None } else { Some("0") })
+    }
+
     /// rewrite entry if on -> follows quire if moved | updated; err ignored <- never block start
     pub fn refresh_login_item(&self) {
         if self.start_on_login() {

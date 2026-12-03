@@ -111,7 +111,7 @@ pub fn wire(db: Rc<Database>, o: Overrides) -> Services {
         medicine: MedicineService { repo: Rc::new(SqliteMedicines(db.clone())), clock: clock.clone(), bus: bus.clone(), reminded: RefCell::default() },
         storage: db.clone(),
         diagrams: Rc::new(crate::infrastructure::ligature::LigatureApp { folder: crate::infrastructure::paths::data_dir().join("diagrams") }),
-        notifier: o.notifier.unwrap_or_else(|| Rc::new(crate::infrastructure::notify::SystemNotifier)),
+        notifier: o.notifier.unwrap_or_else(|| Rc::new(crate::infrastructure::notify::SystemNotifier { settings: settings.clone() })),
         vault: crate::application::vault::VaultService::new(
             o.vault.unwrap_or_else(|| Rc::new(crate::infrastructure::vault::VaultFileOnDisk(db.path.with_extension("vault")))),
             Rc::new(crate::infrastructure::vault::ScryptAesGcm::default()), clock.clone()),
