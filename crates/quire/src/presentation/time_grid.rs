@@ -10,6 +10,26 @@ use super::format::fmt_min;
 use crate::application::planner::AgendaItem;
 
 pub const HOUR_PX: f32 = 56.0;
+
+thread_local! {
+    /// Ctrl+= / Ctrl+- zoom on HOUR_PX; 0 = fit the whole day in view (Ctrl+0) (= python TimeGrid zoom)
+    static ZOOM: std::cell::Cell<f32> = const { std::cell::Cell::new(1.0) };
+}
+
+/// +1 in | -1 out | 0 fit
+pub fn zoom(step: i32) {
+    ZOOM.with(|z| z.set(match step {
+        0 => 0.0,
+        s => ((if z.get() == 0.0 { 1.0 } else { z.get() }) * if s > 0 { 1.25 } else { 0.8 }).clamp(0.5, 3.0),
+    }));
+}
+
+fn hour_px(view_height: f32) -> f32 {
+    match ZOOM.with(|z| z.get()) {
+        0.0 => (view_height / 24.0).max(14.0),
+        z => HOUR_PX * z,
+    }
+}
 const GUTTER: f32 = 54.0;
 
 pub enum Hit {
@@ -25,18 +45,20 @@ pub fn hours(_items: &[&AgendaItem]) -> (i32, i32) {
 /// pixels to scroll so the day starts in view: first daytime item (>= 06:00) or 07:00, minus half an hour
 pub fn morning_offset(items: &[&AgendaItem]) -> f32 {
     let first = items.iter().map(|i| i.time.start).filter(|m| *m >= 6 * 60).min().unwrap_or(7 * 60).min(8 * 60);
-    ((first - 30).max(0) as f32 / 60.0) * HOUR_PX
+    let px = match ZOOM.with(|z| z.get()) { 0.0 => 0.0, z => HOUR_PX * z }; // fit: whole day shown, no scroll
+    ((first - 30).max(0) as f32 / 60.0) * px
 }
 
 /// `items` = timed only (no all-day); `col_of` = which column each item sits in; `now` = (col, minute) for the red line
 pub fn time_grid(ui: &mut Ui, th: &Tokens, cols: usize, items: &[&AgendaItem], col_of: &dyn Fn(&AgendaItem) -> usize,
                  now: Option<(usize, i32)>) -> Option<Hit> {
     let (first, last) = hours(items);
-    let height = (last - first) as f32 * HOUR_PX;
+    let hp = hour_px(ui.clip_rect().height());
+    let height = (last - first) as f32 * hp;
     let (rect, response) = ui.allocate_exact_size(Vec2::new(ui.available_width(), height), Sense::click());
     let p = ui.painter_at(rect);
     let col_w = (rect.width() - GUTTER) / cols.max(1) as f32;
-    let y_of = |minute: i32| rect.top() + (minute - first * 60) as f32 / 60.0 * HOUR_PX;
+    let y_of = |minute: i32| rect.top() + (minute - first * 60) as f32 / 60.0 * hp;
     for h in first..=last {
         let y = y_of(h * 60);
         p.line_segment([Pos2::new(rect.left() + GUTTER, y), Pos2::new(rect.right(), y)], Stroke::new(1.0, th.border));
@@ -102,7 +124,7 @@ pub fn time_grid(ui: &mut Ui, th: &Tokens, cols: usize, items: &[&AgendaItem], c
         if let Some(at) = pointer {
             if at.x > rect.left() + GUTTER {
                 let c = (((at.x - rect.left() - GUTTER) / col_w) as usize).min(cols - 1);
-                let minute = first * 60 + ((at.y - rect.top()) / HOUR_PX * 60.0) as i32;
+                let minute = first * 60 + ((at.y - rect.top()) / hp * 60.0) as i32;
                 hit = Some(Hit::Empty(c, (minute / 15) * 15));
             }
         }

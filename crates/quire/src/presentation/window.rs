@@ -96,6 +96,12 @@ impl QuireWindow {
                 self.week.open_editor(&self.services, which);
             }
         }
+        // day grid zoom (Today, Week)
+        for (key, step) in [(Key::Equals, 1), (Key::Plus, 1), (Key::Minus, -1), (Key::Num0, 0)] {
+            if pressed(Modifiers::COMMAND, key) {
+                super::time_grid::zoom(step);
+            }
+        }
         if pressed(Modifiers::COMMAND, Key::Comma) {
             self.page = Page::Settings;
         }
