@@ -1,0 +1,453 @@
+{
+ "format": "ligature",
+ "version": 1,
+ "kind": "er",
+ "title": "Casi difficili",
+ "notes": "MySQL 8\nNomi in italiano",
+ "notation": "crows_foot",
+ "entities": [
+  {
+   "id": "id1",
+   "name": "Order",
+   "x": 0,
+   "y": 0,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "id",
+     "type": "int",
+     "key": true,
+     "optional": false
+    },
+    {
+     "name": "data",
+     "type": "date",
+     "key": false,
+     "optional": false
+    },
+    {
+     "name": "select",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id2",
+   "name": "Riga ordine",
+   "x": 200,
+   "y": 0,
+   "weak": true,
+   "attributes": [
+    {
+     "name": "numero",
+     "type": "INT",
+     "key": true,
+     "optional": false
+    },
+    {
+     "name": "quantità",
+     "type": "INT",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id3",
+   "name": "Persona",
+   "x": 0,
+   "y": 200,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "cf",
+     "type": "CHAR(16)",
+     "key": true,
+     "optional": false
+    },
+    {
+     "name": "nome",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id4",
+   "name": "Passaporto",
+   "x": 200,
+   "y": 200,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "numero",
+     "type": "CHAR(9)",
+     "key": true,
+     "optional": false
+    },
+    {
+     "name": "scadenza",
+     "type": "DATE",
+     "key": false,
+     "optional": true
+    }
+   ]
+  },
+  {
+   "id": "id5",
+   "name": "Negozio",
+   "x": 400,
+   "y": 0,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "codice",
+     "type": "INT",
+     "key": true,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id6",
+   "name": "Articolo",
+   "x": 400,
+   "y": 200,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "sku",
+     "type": "CHAR(8)",
+     "key": true,
+     "optional": false
+    },
+    {
+     "name": "prezzo",
+     "type": "decimal( 10, 2 )",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id7",
+   "name": "Veicolo",
+   "x": 600,
+   "y": 0,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "targa",
+     "type": "CHAR(7)",
+     "key": true,
+     "optional": false
+    },
+    {
+     "name": "anno",
+     "type": "INT",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id8",
+   "name": "Auto",
+   "x": 600,
+   "y": 200,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "porte",
+     "type": "INT",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id9",
+   "name": "Moto",
+   "x": 700,
+   "y": 200,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "cilindrata",
+     "type": "INT",
+     "key": false,
+     "optional": false
+    },
+    {
+     "name": "anno",
+     "type": "INT",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id10",
+   "name": "Forma",
+   "x": 800,
+   "y": 0,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "id",
+     "type": "INT",
+     "key": true,
+     "optional": false
+    },
+    {
+     "name": "colore",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id11",
+   "name": "Cerchio",
+   "x": 800,
+   "y": 200,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "raggio",
+     "type": "DOUBLE",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id12",
+   "name": "Quadrato",
+   "x": 900,
+   "y": 200,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "lato",
+     "type": "DOUBLE",
+     "key": false,
+     "optional": false
+    },
+    {
+     "name": "colore",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id13",
+   "name": "Animale",
+   "x": 1000,
+   "y": 0,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "chip",
+     "type": "INT",
+     "key": true,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id14",
+   "name": "Cane",
+   "x": 1000,
+   "y": 200,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "razza",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id15",
+   "name": "Senza chiave",
+   "x": 1200,
+   "y": 0,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "cosa",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": false
+    }
+   ],
+   "notes": "Una nota\nsu due righe"
+  }
+ ],
+ "relationships": [
+  {
+   "id": "id16",
+   "name": "Contiene",
+   "x": 100.0,
+   "y": 0.0,
+   "participants": [
+    {
+     "entity": "id1",
+     "cardinality": "(1,N)",
+     "role": ""
+    },
+    {
+     "entity": "id2",
+     "cardinality": "(1,1)",
+     "role": ""
+    }
+   ],
+   "attributes": []
+  },
+  {
+   "id": "id17",
+   "name": "Possiede",
+   "x": 100.0,
+   "y": 200.0,
+   "participants": [
+    {
+     "entity": "id3",
+     "cardinality": "(0,1)",
+     "role": ""
+    },
+    {
+     "entity": "id4",
+     "cardinality": "(1,1)",
+     "role": ""
+    }
+   ],
+   "attributes": [
+    {
+     "name": "rilasciato",
+     "type": "DATE",
+     "key": false,
+     "optional": false
+    }
+   ],
+   "notes": "Uno per persona"
+  },
+  {
+   "id": "id18",
+   "name": "Capo",
+   "x": 190.0,
+   "y": 200.0,
+   "participants": [
+    {
+     "entity": "id3",
+     "cardinality": "(0,1)",
+     "role": "dipendente"
+    },
+    {
+     "entity": "id3",
+     "cardinality": "(0,N)",
+     "role": "capo"
+    }
+   ],
+   "attributes": []
+  },
+  {
+   "id": "id19",
+   "name": "Amicizia",
+   "x": 190.0,
+   "y": 200.0,
+   "participants": [
+    {
+     "entity": "id3",
+     "cardinality": "(0,N)",
+     "role": ""
+    },
+    {
+     "entity": "id3",
+     "cardinality": "(0,N)",
+     "role": ""
+    }
+   ],
+   "attributes": []
+  },
+  {
+   "id": "id20",
+   "name": "Vendita",
+   "x": 266.6666666666667,
+   "y": 133.33333333333334,
+   "participants": [
+    {
+     "entity": "id5",
+     "cardinality": "(0,N)",
+     "role": ""
+    },
+    {
+     "entity": "id6",
+     "cardinality": "(0,N)",
+     "role": ""
+    },
+    {
+     "entity": "id3",
+     "cardinality": "(0,N)",
+     "role": ""
+    }
+   ],
+   "attributes": [
+    {
+     "name": "data",
+     "type": "DATE",
+     "key": true,
+     "optional": false
+    },
+    {
+     "name": "order",
+     "type": "INT",
+     "key": false,
+     "optional": true
+    }
+   ]
+  }
+ ],
+ "generalisations": [
+  {
+   "id": "id21",
+   "parent": "id7",
+   "children": [
+    "id8",
+    "id9"
+   ],
+   "total": true,
+   "exclusive": true,
+   "mapping": "into_parent"
+  },
+  {
+   "id": "id22",
+   "parent": "id10",
+   "children": [
+    "id11",
+    "id12"
+   ],
+   "total": true,
+   "exclusive": false,
+   "mapping": "into_children"
+  },
+  {
+   "id": "id23",
+   "parent": "id13",
+   "children": [
+    "id14"
+   ],
+   "total": false,
+   "exclusive": false,
+   "mapping": "into_children"
+  }
+ ]
+}

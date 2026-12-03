@@ -1,0 +1,258 @@
+[
+ {
+  "name": "Classe",
+  "source": "id1",
+  "columns": [
+   [
+    "id_classe",
+    "INT",
+    true,
+    false,
+    false
+   ],
+   [
+    "anno",
+    "INT",
+    false,
+    false,
+    false
+   ],
+   [
+    "sezione",
+    "CHAR(1)",
+    false,
+    false,
+    false
+   ],
+   [
+    "cf_docente",
+    "CHAR(16)",
+    false,
+    false,
+    true
+   ]
+  ],
+  "foreign_keys": [
+   [
+    [
+     "cf_docente"
+    ],
+    "Docente",
+    [
+     "cf"
+    ],
+    true
+   ]
+  ]
+ },
+ {
+  "name": "Studente",
+  "source": "id2",
+  "columns": [
+   [
+    "matricola",
+    "CHAR(8)",
+    true,
+    false,
+    false
+   ],
+   [
+    "nome",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ],
+   [
+    "cognome",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ],
+   [
+    "data_nascita",
+    "DATE",
+    false,
+    false,
+    false
+   ],
+   [
+    "email",
+    "VARCHAR(50)",
+    false,
+    true,
+    false
+   ],
+   [
+    "id_classe",
+    "INT",
+    false,
+    false,
+    true
+   ]
+  ],
+  "foreign_keys": [
+   [
+    [
+     "id_classe"
+    ],
+    "Classe",
+    [
+     "id_classe"
+    ],
+    false
+   ]
+  ]
+ },
+ {
+  "name": "Materia",
+  "source": "id3",
+  "columns": [
+   [
+    "codice",
+    "CHAR(5)",
+    true,
+    false,
+    false
+   ],
+   [
+    "nome",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": []
+ },
+ {
+  "name": "Docente",
+  "source": "id4",
+  "columns": [
+   [
+    "cf",
+    "CHAR(16)",
+    true,
+    false,
+    false
+   ],
+   [
+    "nome",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ],
+   [
+    "cognome",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": []
+ },
+ {
+  "name": "Valutazione",
+  "source": "id6",
+  "columns": [
+   [
+    "matricola_studente",
+    "CHAR(8)",
+    true,
+    false,
+    true
+   ],
+   [
+    "codice_materia",
+    "CHAR(5)",
+    true,
+    false,
+    true
+   ],
+   [
+    "voto",
+    "DECIMAL(4,2)",
+    false,
+    false,
+    false
+   ],
+   [
+    "data",
+    "DATE",
+    false,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": [
+   [
+    [
+     "matricola_studente"
+    ],
+    "Studente",
+    [
+     "matricola"
+    ],
+    false
+   ],
+   [
+    [
+     "codice_materia"
+    ],
+    "Materia",
+    [
+     "codice"
+    ],
+    false
+   ]
+  ]
+ },
+ {
+  "name": "Insegna",
+  "source": "id7",
+  "columns": [
+   [
+    "cf_docente",
+    "CHAR(16)",
+    true,
+    false,
+    true
+   ],
+   [
+    "codice_materia",
+    "CHAR(5)",
+    true,
+    false,
+    true
+   ]
+  ],
+  "foreign_keys": [
+   [
+    [
+     "cf_docente"
+    ],
+    "Docente",
+    [
+     "cf"
+    ],
+    false
+   ],
+   [
+    [
+     "codice_materia"
+    ],
+    "Materia",
+    [
+     "codice"
+    ],
+    false
+   ]
+  ]
+ },
+ {
+  "issues": []
+ }
+]

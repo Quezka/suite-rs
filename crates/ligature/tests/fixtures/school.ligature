@@ -1,0 +1,215 @@
+{
+ "format": "ligature",
+ "version": 1,
+ "kind": "er",
+ "title": "Registro scolastico",
+ "notation": "chen",
+ "entities": [
+  {
+   "id": "id1",
+   "name": "Classe",
+   "x": 100,
+   "y": 140,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "id_classe",
+     "type": "INT",
+     "key": true,
+     "optional": false
+    },
+    {
+     "name": "anno",
+     "type": "INT",
+     "key": false,
+     "optional": false
+    },
+    {
+     "name": "sezione",
+     "type": "CHAR(1)",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id2",
+   "name": "Studente",
+   "x": 760,
+   "y": 140,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "matricola",
+     "type": "CHAR(8)",
+     "key": true,
+     "optional": false
+    },
+    {
+     "name": "nome",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": false
+    },
+    {
+     "name": "cognome",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": false
+    },
+    {
+     "name": "data_nascita",
+     "type": "DATE",
+     "key": false,
+     "optional": false
+    },
+    {
+     "name": "email",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": true
+    }
+   ]
+  },
+  {
+   "id": "id3",
+   "name": "Materia",
+   "x": 760,
+   "y": 540,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "codice",
+     "type": "CHAR(5)",
+     "key": true,
+     "optional": false
+    },
+    {
+     "name": "nome",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id4",
+   "name": "Docente",
+   "x": 100,
+   "y": 540,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "cf",
+     "type": "CHAR(16)",
+     "key": true,
+     "optional": false
+    },
+    {
+     "name": "nome",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": false
+    },
+    {
+     "name": "cognome",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": false
+    }
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "id": "id5",
+   "name": "Frequenta",
+   "x": 430.0,
+   "y": 140.0,
+   "participants": [
+    {
+     "entity": "id2",
+     "cardinality": "(1,1)",
+     "role": ""
+    },
+    {
+     "entity": "id1",
+     "cardinality": "(1,N)",
+     "role": ""
+    }
+   ],
+   "attributes": []
+  },
+  {
+   "id": "id6",
+   "name": "Valutazione",
+   "x": 760.0,
+   "y": 340.0,
+   "participants": [
+    {
+     "entity": "id2",
+     "cardinality": "(0,N)",
+     "role": ""
+    },
+    {
+     "entity": "id3",
+     "cardinality": "(0,N)",
+     "role": ""
+    }
+   ],
+   "attributes": [
+    {
+     "name": "voto",
+     "type": "DECIMAL(4,2)",
+     "key": false,
+     "optional": false
+    },
+    {
+     "name": "data",
+     "type": "DATE",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id7",
+   "name": "Insegna",
+   "x": 430.0,
+   "y": 540.0,
+   "participants": [
+    {
+     "entity": "id4",
+     "cardinality": "(1,N)",
+     "role": ""
+    },
+    {
+     "entity": "id3",
+     "cardinality": "(1,N)",
+     "role": ""
+    }
+   ],
+   "attributes": []
+  },
+  {
+   "id": "id8",
+   "name": "Coordina",
+   "x": 100.0,
+   "y": 340.0,
+   "participants": [
+    {
+     "entity": "id4",
+     "cardinality": "(0,1)",
+     "role": ""
+    },
+    {
+     "entity": "id1",
+     "cardinality": "(1,1)",
+     "role": ""
+    }
+   ],
+   "attributes": []
+  }
+ ],
+ "generalisations": []
+}

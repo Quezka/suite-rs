@@ -1,0 +1,113 @@
+{
+ "format": "ligature",
+ "version": 1,
+ "kind": "uml",
+ "title": "Figure geometriche",
+ "classes": [
+  {
+   "id": "id1",
+   "name": "Figura",
+   "x": 360,
+   "y": 120,
+   "kind": "abstract",
+   "attributes": [
+    "# nome: String"
+   ],
+   "operations": [
+    "+ abstract area(): double",
+    "+ getNome(): String"
+   ]
+  },
+  {
+   "id": "id2",
+   "name": "Cerchio",
+   "x": 200,
+   "y": 400,
+   "kind": "class",
+   "attributes": [
+    "- raggio: double"
+   ],
+   "operations": [
+    "+ Cerchio(raggio: double)",
+    "+ area(): double"
+   ]
+  },
+  {
+   "id": "id3",
+   "name": "Rettangolo",
+   "x": 520,
+   "y": 400,
+   "kind": "class",
+   "attributes": [
+    "- base: double",
+    "- altezza: double"
+   ],
+   "operations": [
+    "+ area(): double"
+   ]
+  },
+  {
+   "id": "id4",
+   "name": "Disegnabile",
+   "x": 720,
+   "y": 120,
+   "kind": "interface",
+   "attributes": [],
+   "operations": [
+    "+ disegna(): void"
+   ]
+  },
+  {
+   "id": "id5",
+   "name": "Disegno",
+   "x": 60,
+   "y": 120,
+   "kind": "class",
+   "attributes": [
+    "- titolo: String",
+    "+ static conteggio: int"
+   ],
+   "operations": [
+    "+ aggiungi(f: Figura): void"
+   ]
+  }
+ ],
+ "links": [
+  {
+   "id": "id6",
+   "kind": "inheritance",
+   "source": "id2",
+   "target": "id1",
+   "source_multiplicity": "",
+   "target_multiplicity": "",
+   "label": ""
+  },
+  {
+   "id": "id7",
+   "kind": "inheritance",
+   "source": "id3",
+   "target": "id1",
+   "source_multiplicity": "",
+   "target_multiplicity": "",
+   "label": ""
+  },
+  {
+   "id": "id8",
+   "kind": "realization",
+   "source": "id1",
+   "target": "id4",
+   "source_multiplicity": "",
+   "target_multiplicity": "",
+   "label": ""
+  },
+  {
+   "id": "id9",
+   "kind": "composition",
+   "source": "id5",
+   "target": "id1",
+   "source_multiplicity": "1",
+   "target_multiplicity": "0..*",
+   "label": "contiene"
+  }
+ ]
+}

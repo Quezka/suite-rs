@@ -1,0 +1,213 @@
+[
+ {
+  "name": "Persona",
+  "source": "id1",
+  "columns": [
+   [
+    "cf",
+    "CHAR(16)",
+    true,
+    false,
+    false
+   ],
+   [
+    "nome",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ],
+   [
+    "cognome",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ],
+   [
+    "email",
+    "VARCHAR(50)",
+    false,
+    true,
+    false
+   ]
+  ],
+  "foreign_keys": []
+ },
+ {
+  "name": "Studente",
+  "source": "id2",
+  "columns": [
+   [
+    "cf",
+    "CHAR(16)",
+    true,
+    false,
+    true
+   ],
+   [
+    "matricola",
+    "CHAR(8)",
+    false,
+    false,
+    false
+   ],
+   [
+    "anno_corso",
+    "INT",
+    false,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": [
+   [
+    [
+     "cf"
+    ],
+    "Persona",
+    [
+     "cf"
+    ],
+    false
+   ]
+  ]
+ },
+ {
+  "name": "Docente",
+  "source": "id3",
+  "columns": [
+   [
+    "cf",
+    "CHAR(16)",
+    true,
+    false,
+    true
+   ],
+   [
+    "ruolo",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": [
+   [
+    [
+     "cf"
+    ],
+    "Persona",
+    [
+     "cf"
+    ],
+    false
+   ]
+  ]
+ },
+ {
+  "name": "Corso",
+  "source": "id4",
+  "columns": [
+   [
+    "codice",
+    "CHAR(6)",
+    true,
+    false,
+    false
+   ],
+   [
+    "titolo",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ],
+   [
+    "cfu",
+    "INT",
+    false,
+    false,
+    false
+   ],
+   [
+    "cf_docente",
+    "CHAR(16)",
+    false,
+    false,
+    true
+   ]
+  ],
+  "foreign_keys": [
+   [
+    [
+     "cf_docente"
+    ],
+    "Docente",
+    [
+     "cf"
+    ],
+    false
+   ]
+  ]
+ },
+ {
+  "name": "Esame",
+  "source": "id6",
+  "columns": [
+   [
+    "cf_studente",
+    "CHAR(16)",
+    true,
+    false,
+    true
+   ],
+   [
+    "codice_corso",
+    "CHAR(6)",
+    true,
+    false,
+    true
+   ],
+   [
+    "voto",
+    "INT",
+    false,
+    false,
+    false
+   ],
+   [
+    "data",
+    "DATE",
+    false,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": [
+   [
+    [
+     "cf_studente"
+    ],
+    "Studente",
+    [
+     "cf"
+    ],
+    false
+   ],
+   [
+    [
+     "codice_corso"
+    ],
+    "Corso",
+    [
+     "codice"
+    ],
+    false
+   ]
+  ]
+ },
+ {
+  "issues": []
+ }
+]

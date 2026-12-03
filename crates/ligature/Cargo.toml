@@ -1,0 +1,23 @@
+[package]
+name = "ligature"
+version = "0.23.0"
+description = "Ligature: ER (Chen / crow's foot) and UML class diagrams for school, with SQL generation. Rust rewrite of the Python app."
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+autobins = false
+
+[[bin]]
+name = "ligature"
+path = "src/main.rs"
+
+[dependencies]
+quezka-kit = { path = "../kit" }
+egui.workspace = true
+image.workspace = true
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+base64 = "0.22"
+flate2 = "1"
+crc32fast = "1"
+unicode-normalization = "0.1"

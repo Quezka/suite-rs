@@ -1,0 +1,171 @@
+{
+ "format": "ligature",
+ "version": 1,
+ "kind": "er",
+ "title": "Università",
+ "notation": "chen",
+ "entities": [
+  {
+   "id": "id1",
+   "name": "Persona",
+   "x": 400,
+   "y": 100,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "cf",
+     "type": "CHAR(16)",
+     "key": true,
+     "optional": false
+    },
+    {
+     "name": "nome",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": false
+    },
+    {
+     "name": "cognome",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": false
+    },
+    {
+     "name": "email",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": true
+    }
+   ]
+  },
+  {
+   "id": "id2",
+   "name": "Studente",
+   "x": 200,
+   "y": 330,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "matricola",
+     "type": "CHAR(8)",
+     "key": false,
+     "optional": false
+    },
+    {
+     "name": "anno_corso",
+     "type": "INT",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id3",
+   "name": "Docente",
+   "x": 600,
+   "y": 330,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "ruolo",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id4",
+   "name": "Corso",
+   "x": 400,
+   "y": 580,
+   "weak": false,
+   "attributes": [
+    {
+     "name": "codice",
+     "type": "CHAR(6)",
+     "key": true,
+     "optional": false
+    },
+    {
+     "name": "titolo",
+     "type": "VARCHAR(50)",
+     "key": false,
+     "optional": false
+    },
+    {
+     "name": "cfu",
+     "type": "INT",
+     "key": false,
+     "optional": false
+    }
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "id": "id6",
+   "name": "Esame",
+   "x": 300.0,
+   "y": 455.0,
+   "participants": [
+    {
+     "entity": "id2",
+     "cardinality": "(0,N)",
+     "role": ""
+    },
+    {
+     "entity": "id4",
+     "cardinality": "(0,N)",
+     "role": ""
+    }
+   ],
+   "attributes": [
+    {
+     "name": "voto",
+     "type": "INT",
+     "key": false,
+     "optional": false
+    },
+    {
+     "name": "data",
+     "type": "DATE",
+     "key": false,
+     "optional": false
+    }
+   ]
+  },
+  {
+   "id": "id7",
+   "name": "Tiene",
+   "x": 500.0,
+   "y": 455.0,
+   "participants": [
+    {
+     "entity": "id3",
+     "cardinality": "(0,N)",
+     "role": ""
+    },
+    {
+     "entity": "id4",
+     "cardinality": "(1,1)",
+     "role": ""
+    }
+   ],
+   "attributes": []
+  }
+ ],
+ "generalisations": [
+  {
+   "id": "id5",
+   "parent": "id1",
+   "children": [
+    "id2",
+    "id3"
+   ],
+   "total": false,
+   "exclusive": true,
+   "mapping": "separate"
+  }
+ ]
+}

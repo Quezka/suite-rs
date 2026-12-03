@@ -1,0 +1,495 @@
+[
+ {
+  "name": "Order",
+  "source": "id1",
+  "columns": [
+   [
+    "id",
+    "int",
+    true,
+    false,
+    false
+   ],
+   [
+    "data",
+    "date",
+    false,
+    false,
+    false
+   ],
+   [
+    "select",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": []
+ },
+ {
+  "name": "Riga_ordine",
+  "source": "id2",
+  "columns": [
+   [
+    "numero",
+    "INT",
+    true,
+    false,
+    false
+   ],
+   [
+    "id_order",
+    "int",
+    true,
+    false,
+    true
+   ],
+   [
+    "quantita",
+    "INT",
+    false,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": [
+   [
+    [
+     "id_order"
+    ],
+    "Order",
+    [
+     "id"
+    ],
+    false
+   ]
+  ]
+ },
+ {
+  "name": "Persona",
+  "source": "id3",
+  "columns": [
+   [
+    "cf",
+    "CHAR(16)",
+    true,
+    false,
+    false
+   ],
+   [
+    "nome",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ],
+   [
+    "cf_capo",
+    "CHAR(16)",
+    false,
+    true,
+    true
+   ]
+  ],
+  "foreign_keys": [
+   [
+    [
+     "cf_capo"
+    ],
+    "Persona",
+    [
+     "cf"
+    ],
+    false
+   ]
+  ]
+ },
+ {
+  "name": "Passaporto",
+  "source": "id4",
+  "columns": [
+   [
+    "numero",
+    "CHAR(9)",
+    true,
+    false,
+    false
+   ],
+   [
+    "scadenza",
+    "DATE",
+    false,
+    true,
+    false
+   ],
+   [
+    "cf_persona",
+    "CHAR(16)",
+    false,
+    false,
+    true
+   ],
+   [
+    "rilasciato",
+    "DATE",
+    false,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": [
+   [
+    [
+     "cf_persona"
+    ],
+    "Persona",
+    [
+     "cf"
+    ],
+    true
+   ]
+  ]
+ },
+ {
+  "name": "Negozio",
+  "source": "id5",
+  "columns": [
+   [
+    "codice",
+    "INT",
+    true,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": []
+ },
+ {
+  "name": "Articolo",
+  "source": "id6",
+  "columns": [
+   [
+    "sku",
+    "CHAR(8)",
+    true,
+    false,
+    false
+   ],
+   [
+    "prezzo",
+    "decimal( 10, 2 )",
+    false,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": []
+ },
+ {
+  "name": "Veicolo",
+  "source": "id7",
+  "columns": [
+   [
+    "targa",
+    "CHAR(7)",
+    true,
+    false,
+    false
+   ],
+   [
+    "anno",
+    "INT",
+    false,
+    false,
+    false
+   ],
+   [
+    "porte",
+    "INT",
+    false,
+    true,
+    false
+   ],
+   [
+    "cilindrata",
+    "INT",
+    false,
+    true,
+    false
+   ],
+   [
+    "moto_anno",
+    "INT",
+    false,
+    true,
+    false
+   ],
+   [
+    "tipo",
+    "VARCHAR(30)",
+    false,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": []
+ },
+ {
+  "name": "Cerchio",
+  "source": "id11",
+  "columns": [
+   [
+    "id",
+    "INT",
+    true,
+    false,
+    false
+   ],
+   [
+    "colore",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ],
+   [
+    "raggio",
+    "DOUBLE",
+    false,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": []
+ },
+ {
+  "name": "Quadrato",
+  "source": "id12",
+  "columns": [
+   [
+    "id",
+    "INT",
+    true,
+    false,
+    false
+   ],
+   [
+    "colore",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ],
+   [
+    "lato",
+    "DOUBLE",
+    false,
+    false,
+    false
+   ],
+   [
+    "quadrato_colore",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": []
+ },
+ {
+  "name": "Animale",
+  "source": "id13",
+  "columns": [
+   [
+    "chip",
+    "INT",
+    true,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": []
+ },
+ {
+  "name": "Cane",
+  "source": "id14",
+  "columns": [
+   [
+    "chip",
+    "INT",
+    true,
+    false,
+    true
+   ],
+   [
+    "razza",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": [
+   [
+    [
+     "chip"
+    ],
+    "Animale",
+    [
+     "chip"
+    ],
+    false
+   ]
+  ]
+ },
+ {
+  "name": "Senza_chiave",
+  "source": "id15",
+  "columns": [
+   [
+    "id",
+    "INT",
+    true,
+    false,
+    false
+   ],
+   [
+    "cosa",
+    "VARCHAR(50)",
+    false,
+    false,
+    false
+   ]
+  ],
+  "foreign_keys": []
+ },
+ {
+  "name": "Amicizia",
+  "source": "id19",
+  "columns": [
+   [
+    "cf__1",
+    "CHAR(16)",
+    true,
+    false,
+    true
+   ],
+   [
+    "cf__2",
+    "CHAR(16)",
+    true,
+    false,
+    true
+   ]
+  ],
+  "foreign_keys": [
+   [
+    [
+     "cf__1"
+    ],
+    "Persona",
+    [
+     "cf"
+    ],
+    false
+   ],
+   [
+    [
+     "cf__2"
+    ],
+    "Persona",
+    [
+     "cf"
+    ],
+    false
+   ]
+  ]
+ },
+ {
+  "name": "Vendita",
+  "source": "id20",
+  "columns": [
+   [
+    "codice_negozio",
+    "INT",
+    true,
+    false,
+    true
+   ],
+   [
+    "sku_articolo",
+    "CHAR(8)",
+    true,
+    false,
+    true
+   ],
+   [
+    "cf_persona",
+    "CHAR(16)",
+    true,
+    false,
+    true
+   ],
+   [
+    "data",
+    "DATE",
+    true,
+    false,
+    false
+   ],
+   [
+    "order",
+    "INT",
+    false,
+    true,
+    false
+   ]
+  ],
+  "foreign_keys": [
+   [
+    [
+     "codice_negozio"
+    ],
+    "Negozio",
+    [
+     "codice"
+    ],
+    false
+   ],
+   [
+    [
+     "sku_articolo"
+    ],
+    "Articolo",
+    [
+     "sku"
+    ],
+    false
+   ],
+   [
+    [
+     "cf_persona"
+    ],
+    "Persona",
+    [
+     "cf"
+    ],
+    false
+   ]
+  ]
+ },
+ {
+  "issues": [
+   [
+    "children_need_total",
+    "Animale"
+   ],
+   [
+    "no_key",
+    "Senza chiave"
+   ]
+  ]
+ }
+]
