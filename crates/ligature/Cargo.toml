@@ -14,7 +14,11 @@ path = "src/main.rs"
 [dependencies]
 quezka-kit = { path = "../kit" }
 egui.workspace = true
-image.workspace = true
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
+resvg = { version = "0.47", default-features = false, features = ["text"] }
+genpdf = { version = "0.2", features = ["images"] }
+rfd = "0.15"
+arboard = { version = "3", default-features = false, features = ["image-data"] }
 serde = "1"
 serde_json = { version = "1", features = ["preserve_order"] }
 base64 = "0.22"

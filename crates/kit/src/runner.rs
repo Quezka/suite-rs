@@ -25,6 +25,10 @@ pub trait App {
     fn ui_scale(&self) -> f32 {
         1.0
     }
+    /// window X pressed: true = close ; false = stay (app asks first, then sends `ViewportCommand::Close`)
+    fn close_requested(&mut self) -> bool {
+        true
+    }
 }
 
 fn tokens_for(ctx: &egui::Context, app: &dyn App) -> Tokens {
@@ -462,7 +466,13 @@ impl<A: App> Runner<A> {
                 self.hidden = true;
                 event_loop.set_control_flow(winit::event_loop::ControlFlow::WaitUntil(std::time::Instant::now() + HIDDEN_TICK));
             }
-            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::CloseRequested => {
+                if self.app.close_requested() {
+                    event_loop.exit();
+                } else {
+                    window.request_redraw();
+                }
+            }
             WindowEvent::Resized(size) => {
                 if let Some(gpu) = &mut self.gpu {
                     gpu.config.width = size.width.max(1);

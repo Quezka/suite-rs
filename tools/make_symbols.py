@@ -38,6 +38,11 @@ MAP = {
     "heading": "title", "quote": "format_quote", "code": "code", "idea": "lightbulb", "sync": "sync",
     "clock": "schedule", "grade": "grade", "book": "book_2", "palette": "palette", "arrow-up": "arrow_upward",
     "arrow-down": "arrow_downward", "menu": "menu", "event-busy": "event_busy",
+    # Ligature (2026-12-03)
+    "redo": "redo", "zoom-in": "zoom_in", "zoom-out": "zoom_out", "fit": "fit_screen", "swap": "swap_horiz",
+    "pointer": "arrow_selector_tool", "entity": "table", "relationship": "diamond", "inherit": "account_tree",
+    "class": "view_agenda", "arrow-up-right": "arrow_outward", "align": "align_horizontal_left", "side-panel": "dock_to_left",
+    "database": "database",
 }
 
 

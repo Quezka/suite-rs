@@ -32,6 +32,17 @@ jobs:
               cargo run -q -p quire --bin quire-rs -- --demo --page $page --screenshot "shots/$page${theme:+-dark}.png" $theme --width 1240 --height 800 || true
             done
           done
+      - name: Screenshots of Ligature
+        run: |
+          mkdir -p shots
+          cargo run -q -p ligature -- --screenshot shots/ligature-home.png --page home --width 1240 --height 800 || true
+          for sample in school university shapes; do
+            for theme in "" "--dark"; do
+              cargo run -q -p ligature -- --sample $sample --screenshot "shots/ligature-$sample${theme:+-dark}.png" $theme --width 1240 --height 800 || true
+            done
+          done
+          cargo run -q -p ligature -- --sample university --page sql --screenshot shots/ligature-sql.png --width 1240 --height 800 || true
+          cargo run -q -p ligature -- --page settings --screenshot shots/ligature-settings.png --width 1240 --height 800 || true
       - uses: actions/upload-artifact@v4
         with:
           name: quire-screens

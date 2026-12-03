@@ -28,3 +28,11 @@ pub trait KeyValueStore {
     fn get(&self, key: &str) -> Option<String>;
     fn set(&self, key: &str, value: Option<&str>);
 }
+
+/// system clipboard for pictures: png bytes kept as they are (the diagram rides inside)
+pub trait PictureClipboard {
+    /// png (+ plain picture for apps that re-encode) ; false = couldn't
+    fn put_png(&self, png: &[u8]) -> bool;
+    /// png on the clipboard, untouched
+    fn get_png(&self) -> Option<Vec<u8>>;
+}
