@@ -25,6 +25,7 @@ impl quezka_kit::App for Shown {
                         ui.ctx().send_viewport_cmd(egui::ViewportCommand::Focus);
                     }
                     quezka_kit::tray::TrayEvent::Quit => ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close),
+                    quezka_kit::tray::TrayEvent::Action(_) => {}
                 }
             }
             let status = self.window.status_line();

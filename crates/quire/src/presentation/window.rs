@@ -79,6 +79,12 @@ impl QuireWindow {
         Self { services, changes, page: Page::Today, alerts: Default::default(), updates: Default::default(), alerts_on: true, today, week, tasks: TasksPage::default(), notes: NotesPage::default(), settings: SettingsPage::default(), school: SchoolPage::default(), work: WorkPage::default(), focus: FocusPage::default(), health: HealthPage::default(), meals: MealsPage::default(), passwords: PasswordsPage::default(), ideas: IdeasPage::default() }
     }
 
+    /// tray "New idea…" | Ctrl+I
+    pub fn new_idea(&mut self) {
+        self.page = Page::Ideas;
+        self.ideas.focus_entry = true;
+    }
+
     fn keys(&mut self, ctx: &egui::Context) {
         use egui::{Key, Modifiers};
         // = python main_window shortcuts; shift ones first (plain consume_key would eat them)

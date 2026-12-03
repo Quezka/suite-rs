@@ -22,6 +22,12 @@ impl quezka_kit::App for Shown {
                         ui.ctx().send_viewport_cmd(egui::ViewportCommand::Visible(true));
                         ui.ctx().send_viewport_cmd(egui::ViewportCommand::Focus);
                     }
+                    quezka_kit::tray::TrayEvent::Action(_) => {
+                        // "New idea…": window up on Ideas, cursor in the box (= python tray)
+                        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Focus);
+                        self.window.new_idea();
+                    }
                     quezka_kit::tray::TrayEvent::Quit => {
                         self.window.flush();
                         ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
@@ -129,8 +135,8 @@ fn main() -> Result<(), String> {
             let keep = app.window.services.startup.background_on_close();
             if keep {
                 // linux tray takes the icon by name from the theme; windows needs pixels
-                app.tray = quezka_kit::tray::spawn("io.github.quezka.Quire", "Quire", if cfg!(windows) { pixels(32) } else { None },
-                    &quire::presentation::i18n::t("Open Quire"), &quire::presentation::i18n::t("Quit Quire"));
+                app.tray = quezka_kit::tray::spawn_with_actions("io.github.quezka.Quire", "Quire", if cfg!(windows) { pixels(32) } else { None },
+                    &quire::presentation::i18n::t("Open Quire"), &quire::presentation::i18n::t("Quit Quire"), &[quire::presentation::i18n::t("New idea…")]);
             }
             let options = quezka_kit::Options { title: "Quire".into(), app_id: "io.github.quezka.Quire".into(), icon: pixels(64),
                 start_hidden: background && app.tray.is_some(), close_hides: keep && app.tray.is_some() };
