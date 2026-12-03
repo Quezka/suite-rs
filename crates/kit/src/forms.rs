@@ -129,7 +129,9 @@ pub fn dialog(ctx: &egui::Context, th: &Tokens, id: Id, title: &str, body: impl 
             ui.set_width(width);
             ui.label(text(title, 22.0, th.text, Weight::Bold));
             ui.add_space(12.0);
-            egui::ScrollArea::vertical().max_height((screen.height() - 160.0).max(120.0)).auto_shrink([false, true]).show(ui, body);
+            // min_scrolled_height: centred area's available height = screen bottom - its own top => it settled at ~half
+            let tall = (screen.height() - 160.0).max(120.0);
+            egui::ScrollArea::vertical().max_height(tall).min_scrolled_height(tall).auto_shrink([false, true]).show(ui, body);
         });
     DialogOutcome { dismissed: response.should_close() }
 }
