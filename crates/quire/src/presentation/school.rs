@@ -41,12 +41,15 @@ pub struct SchoolPage {
     /// notice opened: (id, title, text | none while loading)
     reading: Option<(String, String, Option<String>)>,
     reading_rx: Option<Receiver<AppResult<String>>>,
+    /// last sync's news + problems (= python "What's new" card)
+    news: Vec<String>,
+    failed_parts: bool,
 }
 
 impl Default for SchoolPage {
     fn default() -> Self {
         Self { tab: Tab::Grades, username: String::new(), password: String::new(), notice: Notice::default(), syncing: None,
-            open_subject: None, target: crate::domain::model::PASS_MARK, tests: 1, reading: None, reading_rx: None }
+            open_subject: None, target: crate::domain::model::PASS_MARK, tests: 1, reading: None, reading_rx: None, news: Vec::new(), failed_parts: false }
     }
 }
 
@@ -79,16 +82,26 @@ impl SchoolPage {
                     Ok(r) if r.first_sync => self.notice.say(tf("Imported {assignments}, {grades} and {lessons}.", &[
                         ("assignments", &r.new_tasks.len().to_string()), ("grades", &r.new_grades.len().to_string()),
                         ("lessons", &r.lessons.to_string())])),
-                    Ok(r) if !r.has_news() => self.notice.say(t("Nothing new since the last sync.")),
+                    Ok(r) if !r.has_news() && r.problems.is_empty() => {
+                        self.news.clear();
+                        self.failed_parts = false;
+                        self.notice.say(t("Nothing new since the last sync."));
+                    }
                     Ok(r) => {
-                        let mut lines: Vec<String> = r.new_grades.iter().map(|g| tf("New grade in {subject}: {mark}",
-                            &[("subject", &g.subject), ("mark", &g.display)])).collect();
+                        let kind = |k| super::task_dialog::KINDS.iter().find(|(x, _)| *x == k).map_or(String::new(), |(_, l)| t(l).to_lowercase());
+                        let mut lines: Vec<String> = r.new_tasks.iter().map(|x| tf("New {kind}: {title}", &[("kind", &kind(x.kind)), ("title", &x.title)])).collect();
+                        lines.extend(r.updated_tasks.iter().map(|x| tf("Changed: {title}", &[("title", &x.title)])));
+                        lines.extend(r.new_grades.iter().map(|g| tf("New grade in {subject}: {mark}", &[("subject", &g.subject), ("mark", &g.display)])));
                         lines.extend(r.new_notices.iter().map(|n| tf("New notice: {title}", &[("title", n)])));
                         if r.new_absences > 0 {
                             lines.push(tf("New on your absences: {count}", &[("count", &r.new_absences.to_string())]));
                         }
-                        lines.extend(r.new_tasks.iter().map(|x| x.title.clone()));
-                        self.notice.say(lines.join(" · "));
+                        lines.extend(r.problems.iter().map(|p| {
+                            let (part, reason) = p.split_once(": ").unwrap_or((p.as_str(), ""));
+                            tf("Couldn't sync {part}: {reason}", &[("part", &t(part).to_lowercase()), ("reason", &t(reason))])
+                        }));
+                        self.failed_parts = !r.problems.is_empty();
+                        self.news = lines;
                     }
                     Err(e) => self.notice.fail(t(&e.to_string())),
                 }
@@ -102,7 +115,16 @@ impl SchoolPage {
         self.poll_sync(ui, s);
         let status = s.school_sync.status();
         ui.horizontal(|ui| {
-            let sub = if status.connected { format!("{} · {}", status.register, status.student_name) }
+            let when = if self.syncing.is_some() { t("syncing…") } else if status.last_sync.is_some() && self.failed_parts {
+                t("synced, but some parts failed (see What's new)")
+            } else if let Some(at) = status.last_sync {
+                let minutes = (chrono::Local::now().naive_local() - at).num_minutes();
+                if minutes < 1 { t("synced just now") }
+                else if minutes < 60 { tf("synced {minutes} ago", &[("minutes", &super::i18n::plural(minutes, "minute", None))]) }
+                else { tf("synced {when}", &[("when", &relative_date(at.date(), s.planner.today()).to_lowercase())]) }
+            } else { t("not synced yet") };
+            let who = if status.student_name.is_empty() { status.username.clone() } else { status.student_name.clone() };
+            let sub = if status.connected { format!("{} · {who} · {when}", status.register) }
                 else { tf("Not connected to {register}", &[("register", &status.register)]) };
             ui.vertical(|ui| page_title(ui, th, &t("School"), &sub));
             if status.connected {
@@ -136,6 +158,23 @@ impl SchoolPage {
                 } else {
                     let names: Vec<String> = o.below_pass.iter().map(|g| format!("{} {}", g.subject, mark(g.average))).collect();
                     ui.label(w::text(format!("{}: {}", t("BELOW 6"), names.join(", ")), 14.0, th.danger, Weight::Medium));
+                }
+            }
+            if !self.news.is_empty() {
+                let mut close = false;
+                w::card(ui, th, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(w::text(t("What's new"), 17.0, th.text, Weight::SemiBold));
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            close = w::icon_button(ui, th, "x", th.muted);
+                        });
+                    });
+                    for line in &self.news {
+                        ui.label(w::text(line, 14.0, th.text, Weight::Regular));
+                    }
+                });
+                if close {
+                    self.news.clear();
                 }
             }
             ui.add_space(8.0);
