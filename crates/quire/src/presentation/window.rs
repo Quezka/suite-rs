@@ -66,6 +66,11 @@ pub struct QuireWindow {
     ideas: IdeasPage,
 }
 
+/// sidebar names in order (shortcuts list)
+pub fn page_names() -> Vec<String> {
+    PAGES.iter().map(|p| t(p.2)).collect()
+}
+
 impl QuireWindow {
     pub fn new(services: Services) -> Self {
         let changes = Changes::watch(&services.bus);

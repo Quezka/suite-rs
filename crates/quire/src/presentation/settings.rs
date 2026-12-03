@@ -295,6 +295,26 @@ impl SettingsPage {
                 });
             });
 
+            w::settings_card(ui, th, Some(&t("Keyboard shortcuts")), |ui| {
+                let pages = super::window::page_names().join(" / ");
+                for (keys, what) in [("Ctrl+1 … 9", pages), ("Ctrl+,", t("Settings")), ("Ctrl+Shift+W", t("New work shift")),
+                    ("Ctrl+D", t("Jump to today")), ("Ctrl+R", t("Sync school register")), ("Ctrl+N", t("New note")),
+                    ("Ctrl+T", t("New task")), ("Ctrl+I", t("New idea…")), ("Ctrl+Shift+E", t("New event")),
+                    ("Ctrl+Shift+C", t("Courses & timetable")), ("Ctrl+F", t("Search notes"))] {
+                    ui.horizontal_wrapped(|ui| {
+                        ui.add_sized([150.0, 20.0], egui::Label::new(w::text(keys, 14.0, th.text, Weight::Bold)));
+                        ui.label(w::text(what, 14.0, th.muted, Weight::Regular));
+                    });
+                }
+            });
+
+            w::settings_card(ui, th, Some(&t("About Quire")), |ui| {
+                ui.label(w::text(t("Notes, day planner and school timetable."), 15.0, th.text, Weight::Medium));
+                ui.label(w::text(tf("By {developer}", &[("developer", "Quezka")]), 14.0, th.muted, Weight::Regular));
+                ui.hyperlink_to(w::text("https://github.com/Quezka/quire", 14.0, th.accent, Weight::Medium), "https://github.com/Quezka/quire");
+                ui.label(w::text(t("Free software under the GNU General Public License, version 3 or later."), 13.0, th.muted, Weight::Regular));
+            });
+
             w::settings_card(ui, th, Some(&t("Updates")), |ui| {
                 let on = s.updates.auto_check();
                 if w::switch_row(ui, th, &t("Check for updates automatically"), on) {
