@@ -131,7 +131,10 @@ impl WeekPage {
         let today = s.planner.today();
         let items = self.items(s, count);
         ui.horizontal(|ui| {
-            ui.vertical(|ui| page_title(ui, th, &self.title(), &t("Click a class, event or shift to change it, or an empty slot to add an event.")));
+            // no courses yet: point at Timetable (= python week subtitle)
+            let hint = if s.timetable.courses().map(|c| c.is_empty()).unwrap_or(true) { t("Add your classes and work schedule under Timetable") }
+                else { t("Click a class, event or shift to change it, or an empty slot to add an event.") };
+            ui.vertical(|ui| page_title(ui, th, &self.title(), &hint));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if f::inline_button(ui, th, &t("Add"), Kind::Filled) {
                     self.strip = if self.strip == Strip::Add { Strip::None } else { Strip::Add };

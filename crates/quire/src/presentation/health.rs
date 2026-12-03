@@ -385,6 +385,21 @@ impl HealthPage {
                 p.remind = !p.remind;
                 if let Err(e) = s.water.save_profile(&p) { self.fail(e) }
             }
+            if o.profile.remind {
+                let (mut start, mut end) = (o.profile.start, o.profile.end.min(24 * 60 - 1));
+                let mut changed = false;
+                ui.horizontal(|ui| {
+                    ui.label(w::text(t("Between"), 15.0, th.muted, Weight::Medium));
+                    changed |= f::time_picker(ui, th, &mut start, 30);
+                    ui.label(w::text(t("to"), 15.0, th.muted, Weight::Medium));
+                    changed |= f::time_picker(ui, th, &mut end, 30);
+                });
+                if changed {
+                    let mut p = o.profile.clone();
+                    (p.start, p.end) = (start, end);
+                    if let Err(e) = s.water.save_profile(&p) { self.fail(e) }
+                }
+            }
         });
     }
 

@@ -136,7 +136,8 @@ impl FocusPage {
                     ui.label(w::text(tf("{rounds} focus rounds with {breaks} min of breaks in between.",
                         &[("rounds", &rounds.to_string()), ("breaks", &breaks.to_string())]), 14.0, th.muted, Weight::Regular));
                 }
-                if f::inline_button(ui, th, &t("Start a focus block"), Kind::Filled) {
+                let label = if s.focus.state().block_left_seconds.is_some() { t("Restart the block") } else { t("Start a focus block") };
+                if f::inline_button(ui, th, &label, Kind::Filled) {
                     if let Err(e) = s.focus.start_block(self.block_minutes) { self.notice.fail(t(&e.to_string())) }
                 }
             });
