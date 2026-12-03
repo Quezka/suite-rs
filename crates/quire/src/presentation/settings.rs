@@ -254,6 +254,25 @@ impl SettingsPage {
 
             self.sync_card(ui, th, s);
 
+            w::settings_card(ui, th, Some(&t("Your data")), |ui| {
+                let at = s.storage.location();
+                ui.label(w::text(format!("{}: {}", t("Stored in"), at.display()), 13.0, th.muted, Weight::Regular));
+                ui.horizontal(|ui| {
+                    if f::inline_button(ui, th, &t("Back up data…"), Kind::Tonal) {
+                        let name = format!("quire-backup-{}.db", s.planner.today().format("%Y-%m-%d"));
+                        if let Some(path) = rfd::FileDialog::new().set_file_name(&name).add_filter(&t("Quire database"), &["db"]).save_file() {
+                            match s.storage.backup_to(&path) {
+                                Ok(()) => self.notice.say(tf("Saved a copy of your data to\n{path}", &[("path", &path.display().to_string())])),
+                                Err(e) => self.notice.fail(t(&e.to_string())),
+                            }
+                        }
+                    }
+                    if f::inline_button(ui, th, &t("Open data folder"), Kind::Text) {
+                        s.storage.open_folder();
+                    }
+                });
+            });
+
             w::settings_card(ui, th, Some(&t("Updates")), |ui| {
                 let on = s.updates.auto_check();
                 if w::switch_row(ui, th, &t("Check for updates automatically"), on) {

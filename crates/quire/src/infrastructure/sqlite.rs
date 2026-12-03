@@ -309,3 +309,18 @@ pub fn columns(conn: &Connection, table: &str) -> rusqlite::Result<Vec<String>> 
     let names = stmt.query_map([], |row| row.get::<_, String>(1))?.collect();
     names
 }
+
+impl crate::application::ports::Storage for Database {
+    fn backup_to(&self, dest: &Path) -> crate::application::errors::AppResult {
+        Database::backup_to(self, dest).map_err(|_| crate::application::errors::AppError::Storage("Couldn't save the file there.".into()))
+    }
+    fn location(&self) -> PathBuf {
+        self.path.clone()
+    }
+    fn open_folder(&self) {
+        let Some(dir) = self.path.parent() else { return };
+        let opener = if cfg!(windows) { "explorer" } else { "xdg-open" };
+        let _ = std::process::Command::new(opener).arg(dir).stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn();
+    }
+}

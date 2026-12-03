@@ -454,3 +454,11 @@ pub trait DiagramEditor {
     fn open(&self, name: &str, data: &[u8]) -> AppResult<std::path::PathBuf>;
     fn read(&self, path: &std::path::Path) -> Option<Vec<u8>>;
 }
+
+/// the database file itself (= python `services.storage`): copy + where it lives
+pub trait Storage {
+    fn backup_to(&self, dest: &std::path::Path) -> AppResult;
+    fn location(&self) -> std::path::PathBuf;
+    /// show its folder in the file manager
+    fn open_folder(&self);
+}
