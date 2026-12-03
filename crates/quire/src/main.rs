@@ -33,7 +33,21 @@ impl quezka_kit::App for Shown {
         self.intro.show(ui.ctx());
     }
     fn dark(&self) -> Option<bool> {
-        self.dark
+        // screenshots: forced; else settings (system = none)
+        self.dark.or_else(|| match self.window.services.startup.theme().as_str() {
+            "dark" => Some(true),
+            "light" => Some(false),
+            _ => None,
+        })
+    }
+    fn high_contrast(&self) -> bool {
+        self.window.services.startup.high_contrast()
+    }
+    fn ui_scale(&self) -> f32 {
+        match self.window.services.startup.ui_scale() {
+            0 => 1.0,
+            p => p as f32 / 100.0,
+        }
     }
 }
 

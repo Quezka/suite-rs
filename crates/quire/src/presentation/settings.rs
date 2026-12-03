@@ -127,6 +127,32 @@ impl SettingsPage {
             let fail = |n: &mut Notice, r: AppResult| if let Err(e) = r { n.fail(t(&e.to_string())) };
 
             w::settings_card(ui, th, Some(&t("Look")), |ui| {
+                ui.label(w::text(t("Appearance"), 15.0, th.muted, Weight::Medium));
+                let mode = s.startup.theme();
+                ui.horizontal_wrapped(|ui| {
+                    for (m, label) in [("system", t("Match system")), ("light", t("Light")), ("dark", t("Dark"))] {
+                        if w::filter_chip(ui, th, &label, mode == m) {
+                            fail(&mut self.notice, s.startup.set_theme(m));
+                        }
+                    }
+                });
+                let hc = s.startup.high_contrast();
+                if w::switch_row(ui, th, &t("High contrast (black and white, thick lines)"), hc) {
+                    fail(&mut self.notice, s.startup.set_high_contrast(!hc));
+                }
+                ui.label(w::text(t("Interface size"), 15.0, th.muted, Weight::Medium));
+                let scale = s.startup.ui_scale();
+                ui.horizontal_wrapped(|ui| {
+                    if w::filter_chip(ui, th, &t("Automatic"), scale == 0) {
+                        fail(&mut self.notice, s.startup.set_ui_scale(0));
+                    }
+                    for p in crate::application::startup::UI_SCALES {
+                        if w::filter_chip(ui, th, &format!("{p}%"), scale == p) {
+                            fail(&mut self.notice, s.startup.set_ui_scale(p));
+                        }
+                    }
+                });
+                ui.add_space(6.0);
                 ui.label(w::text(t("Language"), 15.0, th.muted, Weight::Medium));
                 let chosen = s.startup.language();
                 ui.horizontal_wrapped(|ui| {
@@ -161,8 +187,9 @@ impl SettingsPage {
                     if w::filter_chip(ui, th, &t("Off"), r.minutes_before.is_none()) {
                         r.minutes_before = None;
                     }
-                    for m in [5, 10, 15, 30, 60] {
-                        if w::filter_chip(ui, th, &tf("{minutes} min before", &[("minutes", &m.to_string())]), r.minutes_before == Some(m)) {
+                    for m in [0, 5, 10, 15, 30, 60] {
+                        let label = if m == 0 { t("When it starts") } else { tf("{minutes} min before", &[("minutes", &m.to_string())]) };
+                        if w::filter_chip(ui, th, &label, r.minutes_before == Some(m)) {
                             r.minutes_before = Some(m);
                         }
                     }

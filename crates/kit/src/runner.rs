@@ -21,6 +21,10 @@ pub trait App {
     fn high_contrast(&self) -> bool {
         false
     }
+    /// user's interface size on top of the automatic density (`1.0` = automatic)
+    fn ui_scale(&self) -> f32 {
+        1.0
+    }
 }
 
 fn tokens_for(ctx: &egui::Context, app: &dyn App) -> Tokens {
@@ -201,7 +205,7 @@ impl<A: App> Runner<A> {
         // density <- physical size / native scale (not zoom) => no feedback loop
         let native = window.scale_factor() as f32;
         let logical = [gpu.config.width as f32 / native, gpu.config.height as f32 / native];
-        let zoom = density(logical);
+        let zoom = density(logical) * self.app.ui_scale();
         if (self.ctx.zoom_factor() - zoom).abs() > 0.001 {
             self.ctx.set_zoom_factor(zoom);
         }

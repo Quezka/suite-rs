@@ -6,6 +6,7 @@ use super::errors::{AppError, AppResult};
 use super::ports::{KeyValueStore, LoginItem};
 
 const BACKGROUND: &str = "startup.background";
+pub const UI_SCALES: [u32; 8] = [80, 90, 100, 115, 130, 150, 175, 200];
 
 pub struct StartupService {
     pub login_item: Rc<dyn LoginItem>,
@@ -41,6 +42,33 @@ impl StartupService {
 
     pub fn set_language(&self, code: &str) -> AppResult {
         self.settings.set("ui.language", if code.is_empty() { None } else { Some(code) })
+    }
+
+    /// "system" | "light" | "dark" (this device)
+    pub fn theme(&self) -> String {
+        self.settings.get("ui.theme").filter(|v| ["light", "dark"].contains(&v.as_str())).unwrap_or_else(|| "system".into())
+    }
+
+    pub fn set_theme(&self, mode: &str) -> AppResult {
+        self.settings.set("ui.theme", if mode == "system" { None } else { Some(mode) })
+    }
+
+    pub fn high_contrast(&self) -> bool {
+        self.settings.get("ui.contrast").as_deref() == Some("1")
+    }
+
+    pub fn set_high_contrast(&self, on: bool) -> AppResult {
+        self.settings.set("ui.contrast", if on { Some("1") } else { None })
+    }
+
+    /// percent on top of automatic; 0 = automatic (= python `uiscale` choices)
+    pub fn ui_scale(&self) -> u32 {
+        self.settings.get("ui.scale").and_then(|v| v.parse().ok()).filter(|p| UI_SCALES.contains(p)).unwrap_or(0)
+    }
+
+    pub fn set_ui_scale(&self, percent: u32) -> AppResult {
+        let v = percent.to_string();
+        self.settings.set("ui.scale", if UI_SCALES.contains(&percent) { Some(&v) } else { None })
     }
 
     /// rewrite entry if on -> follows quire if moved | updated; err ignored <- never block start
