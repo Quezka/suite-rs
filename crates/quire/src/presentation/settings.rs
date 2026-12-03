@@ -39,6 +39,8 @@ pub struct SettingsPage {
     replace: bool,
     /// "Check now" tapped: window runs the check (owns the update flow)
     pub check_now: bool,
+    /// phone setup dialog open; with the register login too
+    phone: Option<bool>,
 }
 
 const LANGS: [(&str, &str); 4] = [("", "System default"), ("en", "English"), ("it", "Italiano"), ("ru", "Русский")];
@@ -264,7 +266,32 @@ impl SettingsPage {
         });
     }
 
+    /// qr code the phone scans (= python `PhoneSetupDialog`)
+    fn phone_dialog(&mut self, ui: &mut Ui, th: &Tokens, s: &Services) {
+        let Some(mut school) = self.phone else { return };
+        let has_school = s.school_sync.login_for_phone().is_some();
+        let mut close = false;
+        let out = f::dialog(ui.ctx(), th, egui::Id::NULL.with("quire-phone"), &t("Set up your phone"), |ui| {
+            ui.label(w::text(t("Install Quire on your Android phone, open More → Settings → Sync and tap “Scan the code”. The phone signs in to the same sync account and takes a copy of your data."), 14.0, th.text, Weight::Regular));
+            if has_school {
+                ui.horizontal(|ui| {
+                    if f::checkbox(ui, th, school) { school = !school; }
+                    ui.label(w::text(t("Also set up Classeviva on the phone"), 14.0, th.text, Weight::Medium));
+                });
+            }
+            let register = if school { s.school_sync.login_for_phone() } else { None };
+            match s.sync.phone_link(register.as_ref()) {
+                Ok(link) => qr(ui, th, &link),
+                Err(e) => { ui.label(w::text(t(&e.to_string()), 14.0, th.danger, Weight::Medium)); }
+            }
+            ui.label(w::text(t("This code signs in to your account: don't share a photo of it."), 13.0, th.danger, Weight::Medium));
+            close = f::dialog_buttons(ui, th, &[(&t("Close"), Kind::Filled)]).is_some();
+        });
+        self.phone = if close || out.dismissed { None } else { Some(school) };
+    }
+
     fn sync_card(&mut self, ui: &mut Ui, th: &Tokens, s: &Services) {
+        self.phone_dialog(ui, th, s);
         let busy = self.job.is_some();
         w::settings_card(ui, th, Some(&t("Sync")), |ui| {
             let Ok(st) = s.sync.status() else { return };
@@ -284,6 +311,9 @@ impl SettingsPage {
                 ui.horizontal(|ui| {
                     if f::inline_button(ui, th, &if busy { t("Syncing…") } else { t("Sync now") }, Kind::Filled) && !busy {
                         self.start_sync(s);
+                    }
+                    if f::inline_button(ui, th, &t("Set up your phone…"), Kind::Tonal) {
+                        self.phone = Some(s.school_sync.login_for_phone().is_some());
                     }
                     if f::inline_button(ui, th, &t("Set up again…"), Kind::Text) {
                         self.setting_up = true;
@@ -338,5 +368,24 @@ impl SettingsPage {
                 }
             });
         });
+    }
+}
+
+/// black on white whatever the theme (phones read it better), quiet zone 4 modules
+fn qr(ui: &mut Ui, _th: &Tokens, text: &str) {
+    let Ok(code) = qrcode::QrCode::new(text.as_bytes()) else { return };
+    let n = code.width();
+    let side = (ui.available_width().min(320.0)).max(160.0);
+    let module = side / (n + 8) as f32;
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(side, side), egui::Sense::hover());
+    let p = ui.painter_at(rect);
+    p.rect_filled(rect, 8.0, egui::Color32::WHITE);
+    for y in 0..n {
+        for x in 0..n {
+            if code[(x, y)] == qrcode::Color::Dark {
+                let min = rect.min + egui::vec2((x + 4) as f32 * module, (y + 4) as f32 * module);
+                p.rect_filled(egui::Rect::from_min_size(min, egui::vec2(module + 0.5, module + 0.5)), 0.0, egui::Color32::BLACK);
+            }
+        }
     }
 }
