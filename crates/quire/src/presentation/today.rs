@@ -53,12 +53,15 @@ pub struct TodayPage {
     digest: Option<crate::application::digest::Digest>,
     /// class notes asked for: window shows it on Notes
     pub open_note: Option<i64>,
+    /// "N more in Ideas" tapped: window shows Ideas
+    pub open_ideas: bool,
+    inbox_undo: Option<i64>,
 }
 
 impl TodayPage {
     pub fn new(today: NaiveDate) -> Self {
         Self { day: today, loaded: None, quick: String::new(), journal: String::new(), journal_day: None, journal_edit: None,
-            picking: false, notice: Notice::default(), quick_log: QuickLog::default(), dialog: None, scrolled_for: None, digest: None, open_note: None }
+            picking: false, notice: Notice::default(), quick_log: QuickLog::default(), dialog: None, scrolled_for: None, digest: None, open_note: None, open_ideas: false, inbox_undo: None }
     }
 
     fn go(&mut self, s: &Services, day: NaiveDate) {
@@ -118,7 +121,7 @@ impl TodayPage {
                         self.quick_log.ui(&mut c[1], th, s);
                     }
                     self.due_card(&mut c[1], th, s, &loaded.agenda, today);
-                    self.notes_card(&mut c[1], th);
+                    self.inbox_card(&mut c[1], th, s);
                 });
             } else {
                 if self.day == today {
@@ -127,7 +130,7 @@ impl TodayPage {
                 }
                 self.agenda_card(ui, th, &loaded.agenda);
                 self.due_card(ui, th, s, &loaded.agenda, today);
-                self.notes_card(ui, th);
+                self.inbox_card(ui, th, s);
             }
         });
         if self.loaded.is_none() {
@@ -335,13 +338,54 @@ impl TodayPage {
         });
     }
 
-    fn notes_card(&mut self, ui: &mut Ui, th: &Tokens) {
+    /// ideas waiting for a decision, newest first: to a task for this day | done (undo) (= python `InboxCard`,
+    /// replaced Day notes)
+    fn inbox_card(&mut self, ui: &mut Ui, th: &Tokens, s: &Services) {
+        const SHOWN: usize = 4; // card stays short on 1366x768
+        let ideas = s.ideas.ideas(false, "").unwrap_or_default();
         w::card(ui, th, |ui| {
-            ui.label(w::text(t("Day notes"), 18.0, th.text, Weight::SemiBold));
+            ui.label(w::text(t("Inbox"), 18.0, th.text, Weight::SemiBold));
             ui.add_space(4.0);
-            if f::area(ui, th, "", &mut self.journal, &t("Anything to remember about this day…"), 4).changed() {
-                self.journal_edit = Some(ui.input(|i| i.time));
+            if ideas.is_empty() {
+                ui.label(w::text(t("Inbox empty. Ideas you catch (Ctrl+I) land here."), 14.0, th.muted, Weight::Regular));
             }
+            for idea in ideas.iter().take(SHOWN) {
+                let Some(id) = idea.id else { continue };
+                ui.horizontal(|ui| {
+                    ui.label(w::text(crate::domain::ideas::first_line(&idea.text, 60), 15.0, th.text, Weight::Medium));
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if w::icon_button(ui, th, "check", th.muted) {
+                            match s.ideas.set_done(id, true) {
+                                Ok(()) => {
+                                    self.inbox_undo = Some(id);
+                                    self.notice.say(t("Cleared."));
+                                }
+                                Err(e) => self.notice.fail(t(&e.to_string())),
+                            }
+                        }
+                        if w::icon_button(ui, th, "checklist", th.muted) {
+                            match s.ideas.to_task(id, Some(self.day)) {
+                                Ok(_) => {
+                                    self.inbox_undo = None;
+                                    self.notice.say(t("Now a task for today."));
+                                }
+                                Err(e) => self.notice.fail(t(&e.to_string())),
+                            }
+                        }
+                    });
+                });
+            }
+            ui.horizontal(|ui| {
+                if ideas.len() > SHOWN && f::inline_button(ui, th, &tf("{n} more in Ideas", &[("n", &(ideas.len() - SHOWN).to_string())]), Kind::Text) {
+                    self.open_ideas = true;
+                }
+                if let Some(id) = self.inbox_undo {
+                    if f::inline_button(ui, th, &t("Undo"), Kind::Text) {
+                        let _ = s.ideas.set_done(id, false);
+                        self.inbox_undo = None;
+                    }
+                }
+            });
         });
     }
 }

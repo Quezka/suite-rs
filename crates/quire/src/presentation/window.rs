@@ -159,6 +159,9 @@ impl QuireWindow {
             self.notes.open(&self.services, id);
             self.page = Page::Notes;
         }
+        if std::mem::take(&mut self.today.open_ideas) {
+            self.page = Page::Ideas;
+        }
         let count = self.changes.count();
         match self.page {
             Page::Today => self.today.ui(ui, th, &self.services, count, width),
