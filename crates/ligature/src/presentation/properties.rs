@@ -155,16 +155,16 @@ impl Panel {
         let focus_name = std::mem::take(&mut self.focus_name);
         let mut swap = false;
         let mut reverse = false;
-        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 8.0;
             match &mut form {
                 Form::Many(n) => {
                     ui.label(w::text(tf("{count} selected", &[("count", &n.to_string())]), 18.0, th.text, Weight::SemiBold));
                     ui.horizontal(|ui| {
-                        if w::button(ui, th, &t("Duplicate"), Some("copy"), Kind::Tonal, 40.0) {
+                        if quezka_kit::forms::inline_button(ui, th, &t("Duplicate"), Kind::Tonal) {
                             request = Some(Request::Duplicate);
                         }
-                        if w::button(ui, th, &t("Delete"), Some("delete"), Kind::Text, 40.0) {
+                        if quezka_kit::forms::inline_button(ui, th, &t("Delete"), Kind::Text) {
                             request = Some(Request::Delete);
                         }
                     });
@@ -267,13 +267,13 @@ impl Panel {
                         watch.act();
                     }
                     ui.horizontal(|ui| {
-                        if !d.entities.is_empty() && w::button(ui, th, &t("Add an entity"), Some("add"), Kind::Text, 36.0) {
+                        if !d.entities.is_empty() && quezka_kit::forms::inline_button(ui, th, &t("Add an entity"), Kind::Text) {
                             let first = d.entities[0].id.clone();
                             data.participants.push(ParticipantInput::new(&first, "(0,N)"));
                             typed.push("(0,N)".into());
                             watch.act();
                         }
-                        if data.participants.len() == 2 && w::button(ui, th, &t("Swap cardinalities"), Some("swap"), Kind::Text, 36.0) {
+                        if data.participants.len() == 2 && quezka_kit::forms::inline_button(ui, th, &t("Swap cardinalities"), Kind::Text) {
                             swap = true;
                         }
                     });
@@ -388,7 +388,7 @@ impl Panel {
                     caption(ui, th, &t("Label"));
                     let r = line(ui, &mut data.label, &t("e.g. contiene"), false);
                     watch.see(&r);
-                    if w::button(ui, th, &t("Reverse direction"), Some("swap"), Kind::Text, 36.0) {
+                    if quezka_kit::forms::inline_button(ui, th, &t("Reverse direction"), Kind::Text) {
                         reverse = true;
                     }
                 }
@@ -396,7 +396,7 @@ impl Panel {
             if !self.error.is_empty() {
                 ui.label(RichText::new(&self.error).color(th.danger));
             }
-        });
+        }));
         if watch.changed {
             let result: AppResult = match &form {
                 Form::Diagram { title, notes } => {
@@ -487,7 +487,7 @@ fn attributes(ui: &mut Ui, th: &Tokens, rows: &mut Vec<AttributeInput>, watch: &
         rows.remove(i);
         watch.act();
     }
-    if add_after || w::button(ui, th, &t("Add attribute"), Some("add"), Kind::Text, 36.0) {
+    if add_after || quezka_kit::forms::inline_button(ui, th, &t("Add attribute"), Kind::Text) {
         // empty name => not sent until typed
         rows.push(AttributeInput { r#type: DEFAULT_TYPE.into(), ..AttributeInput::new("") });
     }

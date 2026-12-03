@@ -421,7 +421,7 @@ impl LigatureWindow {
         page_title(ui, th, "Ligature", &t("ER and UML class diagrams for school, with the SQL they make."));
         ui.add_space(GAP);
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            w::card(ui, th, |ui| {
+            card(ui, th, |ui| {
                 ui.label(w::text(t("Start"), 18.0, th.text, Weight::SemiBold));
                 ui.add_space(6.0);
                 ui.horizontal_wrapped(|ui| {
@@ -440,14 +440,15 @@ impl LigatureWindow {
                 ui.horizontal_wrapped(|ui| {
                     for (name, text, glyph) in [("school", t("School register (ER)"), "database"), ("university", t("University, with a generalisation (ER)"), "inherit"),
                                                 ("shapes", t("Geometric shapes (UML)"), "class")] {
-                        if w::button(ui, th, &text, Some(glyph), Kind::Tonal, 40.0) {
+                        if f::inline_button(ui, th, &text, Kind::Tonal) {
+                            let _ = glyph;
                             self.ask(After::Sample(name));
                         }
                     }
                 });
             });
             ui.add_space(GAP);
-            w::card(ui, th, |ui| {
+            card(ui, th, |ui| {
                 ui.label(w::text(t("Recent"), 18.0, th.text, Weight::SemiBold));
                 let recent = self.recent();
                 if recent.is_empty() {
@@ -495,7 +496,7 @@ impl LigatureWindow {
         ui.horizontal(|ui| {
             ui.vertical(|ui| page_title(ui, th, &self.heading(), &self.subtitle()));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if w::button(ui, th, &t("Save"), Some("save"), Kind::Filled, 44.0) {
+                if f::inline_button(ui, th, &t("Save"), Kind::Filled) {
                     self.save(&ctx, th);
                 }
                 let export = icon_anchor(ui, th, "download", &t("Export"));
@@ -519,35 +520,25 @@ impl LigatureWindow {
             });
         });
         ui.add_space(GAP);
-        let avail = ui.available_size();
-        let narrow = avail.x < 860.0;
-        let panel_w = if self.panel_shown { PANEL_WIDTH.min(avail.x * 0.45) } else { 0.0 };
-        ui.horizontal_top(|ui| {
-            let canvas_w = if self.panel_shown && !narrow { avail.x - panel_w - GAP } else { avail.x };
-            ui.allocate_ui(Vec2::new(canvas_w, avail.y), |ui| {
-                egui::Frame::new().fill(th.surface).corner_radius(20).inner_margin(egui::Margin::same(0)).show(ui, |ui| {
-                    ui.set_width(canvas_w);
-                    ui.set_height(avail.y);
-                    self.toolbar(ui, th, canvas_w < 1040.0);
-                    ui.add(egui::Separator::default().spacing(0.0));
-                    let d = self.editor.diagram().clone();
-                    let events = egui::Frame::new().corner_radius(egui::CornerRadius { nw: 0, ne: 0, sw: 20, se: 20 }).show(ui, |ui| {
-                        self.canvas.ui(ui, th, &d, true)
-                    }).inner;
-                    self.handle(ui, th, events);
-                });
-            });
-            if self.panel_shown && !narrow {
-                ui.add_space(GAP);
-                ui.allocate_ui(Vec2::new(panel_w, avail.y), |ui| {
-                    ui.set_width(panel_w);
-                    w::card(ui, th, |ui| {
-                        ui.set_min_height(avail.y - 40.0);
-                        self.panel_ui(ui, th);
-                    });
-                });
-            }
-        });
+        let area = ui.available_rect_before_wrap();
+        ui.allocate_rect(area, Sense::hover());
+        let narrow = area.width() < 860.0;
+        let panel_w = if self.panel_shown { PANEL_WIDTH.min(area.width() * 0.45) } else { 0.0 };
+        let canvas_w = if self.panel_shown && !narrow { area.width() - panel_w - GAP } else { area.width() };
+        let card_rect = Rect::from_min_size(area.min, Vec2::new(canvas_w, area.height()));
+        ui.painter().rect_filled(card_rect, 20.0, th.surface);
+        let tool_rect = Rect::from_min_size(card_rect.min, Vec2::new(canvas_w, 52.0));
+        place(ui, tool_rect, |ui| self.toolbar(ui, th, canvas_w < 1040.0));
+        ui.painter().hline(card_rect.x_range(), tool_rect.bottom(), egui::Stroke::new(1.0, th.border));
+        let canvas_rect = Rect::from_min_max(egui::pos2(card_rect.left() + 1.0, tool_rect.bottom() + 1.0), card_rect.max - Vec2::new(1.0, 1.0));
+        let d = self.editor.diagram().clone();
+        let events = place(ui, canvas_rect, |ui| self.canvas.ui(ui, th, &d, true));
+        self.handle(ui, th, events);
+        if self.panel_shown && !narrow {
+            let panel_rect = Rect::from_min_size(egui::pos2(card_rect.right() + GAP, area.top()), Vec2::new(panel_w, area.height()));
+            ui.painter().rect_filled(panel_rect, 20.0, th.surface);
+            place(ui, panel_rect.shrink(16.0), |ui| self.panel_ui(ui, th));
+        }
         if self.panel_shown && narrow {
             // narrow window: panel floats over the canvas's right side
             let rect = Rect::from_min_size(egui::pos2(self.canvas.rect.right() - panel_w.max(300.0).min(self.canvas.rect.width()), self.canvas.rect.top()),
@@ -804,7 +795,8 @@ impl LigatureWindow {
         };
         ui.add_space(6.0);
         ui.horizontal(|ui| {
-            ui.allocate_ui(Vec2::new(460.0, 48.0), |ui| {
+            ui.allocate_ui(Vec2::new(440.0, 48.0), |ui| {
+                ui.set_width(440.0);
                 let names = [t("Standard"), "MySQL".into(), "PostgreSQL".into(), "SQLite".into()];
                 let refs: Vec<&str> = names.iter().map(String::as_str).collect();
                 let chosen = Dialect::ALL.iter().position(|d| *d == self.dialect).unwrap_or(0);
@@ -813,10 +805,10 @@ impl LigatureWindow {
                 }
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if w::button(ui, th, &t("Save as .sql…"), Some("save"), Kind::Tonal, 40.0) {
+                if f::inline_button(ui, th, &t("Save as .sql…"), Kind::Tonal) {
                     self.save_sql(&schema.sql);
                 }
-                if w::button(ui, th, &t("Copy"), Some("copy"), Kind::Tonal, 40.0) {
+                if f::inline_button(ui, th, &t("Copy"), Kind::Tonal) {
                     ui.ctx().copy_text(schema.sql.clone());
                 }
                 let more = icon_anchor(ui, th, "download", &t("Export the logical schema"));
@@ -833,31 +825,28 @@ impl LigatureWindow {
             });
         });
         ui.add_space(GAP);
-        let avail = ui.available_size();
-        let left = (avail.x - GAP) * 0.4;
-        ui.horizontal_top(|ui| {
-            ui.allocate_ui(Vec2::new(left, avail.y), |ui| {
-                w::card(ui, th, |ui| {
-                    ui.set_min_height(avail.y - 40.0);
-                    ui.label(w::text(t("Logical schema"), 18.0, th.text, Weight::SemiBold));
-                    egui::ScrollArea::vertical().id_salt("logical").max_height(avail.y - 160.0).show(ui, |ui| {
-                        logical_view(ui, th, &schema);
-                    });
-                    ui.label(w::text(t("Underlined: primary key. Italics with *: foreign key. ? may be empty."), 13.0, th.muted, Weight::Regular));
-                    for i in &schema.issues {
-                        ui.label(RichText::new(format!("• {}", tf(issue_text(i.kind), &[("subject", &i.subject)]))).color(th.danger));
-                    }
-                });
+        let area = ui.available_rect_before_wrap();
+        ui.allocate_rect(area, Sense::hover());
+        let left_w = (area.width() - GAP) * 0.4;
+        let left = Rect::from_min_size(area.min, Vec2::new(left_w, area.height()));
+        let right = Rect::from_min_max(egui::pos2(left.right() + GAP, area.top()), area.max);
+        for r in [left, right] {
+            ui.painter().rect_filled(r, 20.0, th.surface);
+        }
+        place(ui, left.shrink(16.0), |ui| {
+            ui.label(w::text(t("Logical schema"), 18.0, th.text, Weight::SemiBold));
+            egui::ScrollArea::vertical().id_salt("logical").auto_shrink([false, false]).max_height(left.height() - 150.0).show(ui, |ui| {
+                logical_view(ui, th, &schema);
             });
-            ui.add_space(GAP);
-            ui.allocate_ui(Vec2::new(avail.x - left - GAP, avail.y), |ui| {
-                w::card(ui, th, |ui| {
-                    ui.set_min_height(avail.y - 40.0);
-                    ui.label(w::text(t("CREATE TABLE statements"), 18.0, th.text, Weight::SemiBold));
-                    egui::ScrollArea::both().id_salt("sql").show(ui, |ui| {
-                        ui.label(highlight(&schema.sql, th));
-                    });
-                });
+            ui.label(w::text(t("Underlined: primary key. Italics with *: foreign key. ? may be empty."), 13.0, th.muted, Weight::Regular));
+            for i in &schema.issues {
+                ui.label(RichText::new(format!("• {}", tf(issue_text(i.kind), &[("subject", &i.subject)]))).color(th.danger));
+            }
+        });
+        place(ui, right.shrink(16.0), |ui| {
+            ui.label(w::text(t("CREATE TABLE statements"), 18.0, th.text, Weight::SemiBold));
+            egui::ScrollArea::both().id_salt("sql").auto_shrink([false, false]).show(ui, |ui| {
+                ui.label(highlight(&schema.sql, th));
             });
         });
     }
@@ -1155,6 +1144,17 @@ impl LigatureWindow {
 }
 
 // ---- small pieces ----
+
+/// card with its rows top-down (kit card keeps the parent's layout)
+fn card(ui: &mut Ui, th: &Tokens, add: impl FnOnce(&mut Ui)) {
+    w::card(ui, th, |ui| {
+        ui.vertical(add);
+    });
+}
+
+fn place<R>(ui: &mut Ui, rect: Rect, add: impl FnOnce(&mut Ui) -> R) -> R {
+    ui.scope_builder(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::top_down(egui::Align::Min)), add).inner
+}
 
 fn page_title(ui: &mut Ui, th: &Tokens, title: &str, subtitle: &str) {
     ui.label(w::text(title, 26.0, th.text, Weight::Bold));
