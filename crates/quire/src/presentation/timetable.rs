@@ -36,7 +36,7 @@ fn colour_row(ui: &mut Ui, th: &Tokens, colour: &mut String) {
     });
 }
 
-fn day_button(ui: &mut Ui, th: &Tokens, day: &mut NaiveDate, picking: &mut bool, today: NaiveDate, id: &str) {
+pub fn day_button(ui: &mut Ui, th: &Tokens, day: &mut NaiveDate, picking: &mut bool, today: NaiveDate, id: &str) {
     let label = format!("{} {} {}", super::i18n::weekday_short(*day), day.day(), super::i18n::month_short(*day));
     if f::inline_button(ui, th, &label, Kind::Tonal) {
         *picking = !*picking;

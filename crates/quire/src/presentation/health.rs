@@ -67,12 +67,15 @@ pub struct HealthPage {
     height: String,
     weight: String,
     profile_loaded: bool,
+    /// log a night by hand (= python sleep "Log a night"): woke-up day, loaded on change
+    night: Option<crate::domain::sleep::SleepLog>,
+    night_picking: bool,
 }
 
 impl Default for HealthPage {
     fn default() -> Self {
         Self { part: Part::Sleep, notice: Notice::default(), medicine_form: None, other_ml: String::new(), height: String::new(),
-            weight: String::new(), profile_loaded: false }
+            weight: String::new(), profile_loaded: false, night: None, night_picking: false }
     }
 }
 
@@ -189,7 +192,32 @@ impl HealthPage {
             if !regular.is_empty() {
                 ui.label(w::text(regular, 14.0, th.muted, Weight::Regular));
             }
+            let mut more = Vec::new();
+            if o.shortfall_minutes > 0 {
+                more.push(tf("{time} short in total", &[("time", &fmt_duration(o.shortfall_minutes))]));
+            }
+            if let Some(b) = o.average_bedtime {
+                more.push(tf("usually asleep around {time}", &[("time", &fmt_min(b))]));
+            }
+            if !more.is_empty() {
+                ui.label(w::text(more.join(" · "), 14.0, th.muted, Weight::Regular));
+            }
+            if o.streak >= 2 {
+                ui.label(w::text(tf("{n} nights in a row on goal.", &[("n", &o.streak.to_string())]), 14.0, th.text, Weight::Medium));
+            }
+            if let Some(prev) = o.last_week_average {
+                let change = o.average_minutes - prev;
+                if change.abs() >= 10 {
+                    ui.label(w::text(tf("{time} {more} a night than the week before.", &[("time", &fmt_duration(change.abs())),
+                        ("more", &if change > 0 { t("more") } else { t("less") })]), 14.0, th.muted, Weight::Regular));
+                }
+            }
+            if let (Some(a), Some(b)) = (o.focus_after_enough, o.focus_after_short) {
+                ui.label(w::text(tf("You focus {a} min on days after a full night, {b} min after a short one.", &[("a", &a.to_string()), ("b", &b.to_string())]),
+                    14.0, th.muted, Weight::Regular));
+            }
         });
+        self.log_night(ui, th, s);
         w::card(ui, th, |ui| {
             ui.label(w::text(t("Your goal"), 18.0, th.text, Weight::SemiBold));
             let (mut hours, mut wake) = s.sleep.goal();
@@ -212,6 +240,58 @@ impl HealthPage {
                 if let Err(e) = s.sleep.set_remind(!on) { self.fail(e) }
             }
         });
+    }
+
+    fn log_night(&mut self, ui: &mut Ui, th: &Tokens, s: &Services) {
+        use crate::domain::sleep::SleepLog;
+        let today = s.planner.today();
+        let mut n = self.night.take().unwrap_or_else(|| s.sleep.night(today).ok().flatten()
+            .unwrap_or(SleepLog { day: today, asleep: 23 * 60, woke: 7 * 60, quality: None, note: String::new() }));
+        let day_before = n.day;
+        let mut save = false;
+        let mut delete = false;
+        w::card(ui, th, |ui| {
+            ui.label(w::text(t("Log a night"), 18.0, th.text, Weight::SemiBold));
+            ui.horizontal(|ui| {
+                ui.label(w::text(t("Woke up on"), 15.0, th.muted, Weight::Medium));
+                super::timetable::day_button(ui, th, &mut n.day, &mut self.night_picking, today, "sleep-night-day");
+            });
+            ui.horizontal(|ui| {
+                ui.label(w::text(t("Fell asleep"), 15.0, th.muted, Weight::Medium));
+                f::time_picker(ui, th, &mut n.asleep, 5);
+                ui.label(w::text(t("Woke up"), 15.0, th.muted, Weight::Medium));
+                f::time_picker(ui, th, &mut n.woke, 5);
+            });
+            ui.horizontal(|ui| {
+                ui.label(w::text(t("Quality"), 15.0, th.muted, Weight::Medium));
+                for q in 1..=5u8 {
+                    if w::filter_chip(ui, th, &q.to_string(), n.quality == Some(q)) {
+                        n.quality = if n.quality == Some(q) { None } else { Some(q) };
+                    }
+                }
+            });
+            f::field(ui, th, &t("Note"), &mut n.note, &t("How was it? (optional)"));
+            ui.horizontal(|ui| {
+                if f::inline_button(ui, th, &t("Save night"), Kind::Filled) {
+                    save = true;
+                }
+                if s.sleep.night(n.day).ok().flatten().is_some() && f::inline_button(ui, th, &t("Delete"), Kind::Text) {
+                    delete = true;
+                }
+                ui.label(w::text(tf("Slept {time}", &[("time", &fmt_duration(n.minutes()))]), 14.0, th.muted, Weight::Regular));
+            });
+        });
+        if n.day != day_before {
+            // another day picked: show what's logged for it
+            n = s.sleep.night(n.day).ok().flatten().unwrap_or(SleepLog { day: n.day, ..n });
+        }
+        if save {
+            if let Err(e) = s.sleep.save(&n) { self.fail(e) }
+        }
+        if delete {
+            if let Err(e) = s.sleep.delete(n.day) { self.fail(e) }
+        }
+        self.night = Some(n);
     }
 
     // ---- water ----
