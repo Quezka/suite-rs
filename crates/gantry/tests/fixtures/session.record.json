@@ -1,0 +1,198 @@
+{
+ "tasks": [
+  {
+   "id": 0,
+   "name": "Design",
+   "parent": null,
+   "depth": 0,
+   "wbs": "1",
+   "start": "2026-10-05",
+   "end": "2026-10-08",
+   "duration": 4,
+   "complete": 100,
+   "milestone": false,
+   "summary": false,
+   "critical": true,
+   "late": false,
+   "cost": 250.0,
+   "successors": [
+    4
+   ],
+   "deps": [],
+   "assign": [
+    [
+     0,
+     60.0
+    ]
+   ]
+  },
+  {
+   "id": 1,
+   "name": "Build",
+   "parent": null,
+   "depth": 0,
+   "wbs": "2",
+   "start": "2026-10-09",
+   "end": "2026-10-20",
+   "duration": 7,
+   "complete": 70,
+   "milestone": false,
+   "summary": true,
+   "critical": true,
+   "late": false,
+   "cost": 720.0,
+   "successors": [
+    2
+   ],
+   "deps": [],
+   "assign": []
+  },
+  {
+   "id": 4,
+   "name": "Part one",
+   "parent": 1,
+   "depth": 1,
+   "wbs": "2.1",
+   "start": "2026-10-09",
+   "end": "2026-10-14",
+   "duration": 3,
+   "complete": 70,
+   "milestone": false,
+   "summary": false,
+   "critical": true,
+   "late": false,
+   "cost": 360.0,
+   "successors": [
+    5
+   ],
+   "deps": [
+    [
+     0,
+     2,
+     0,
+     true
+    ]
+   ],
+   "assign": [
+    [
+     0,
+     100.0
+    ]
+   ]
+  },
+  {
+   "id": 5,
+   "name": "Part two",
+   "parent": 1,
+   "depth": 1,
+   "wbs": "2.2",
+   "start": "2026-10-12",
+   "end": "2026-10-20",
+   "duration": 6,
+   "complete": 70,
+   "milestone": false,
+   "summary": false,
+   "critical": true,
+   "late": false,
+   "cost": 360.0,
+   "successors": [],
+   "deps": [
+    [
+     4,
+     1,
+     1,
+     true
+    ]
+   ],
+   "assign": [
+    [
+     0,
+     50.0
+    ]
+   ]
+  },
+  {
+   "id": 2,
+   "name": "Test",
+   "parent": null,
+   "depth": 0,
+   "wbs": "3",
+   "start": "2026-10-23",
+   "end": "2026-10-27",
+   "duration": 3,
+   "complete": 0,
+   "milestone": false,
+   "summary": false,
+   "critical": true,
+   "late": false,
+   "cost": 241.5,
+   "successors": [
+    3
+   ],
+   "deps": [
+    [
+     1,
+     2,
+     2,
+     true
+    ]
+   ],
+   "assign": [
+    [
+     1,
+     100.0
+    ]
+   ]
+  },
+  {
+   "id": 3,
+   "name": "Ship it",
+   "parent": null,
+   "depth": 0,
+   "wbs": "4",
+   "start": "2026-10-28",
+   "end": "2026-10-28",
+   "duration": 0,
+   "complete": 0,
+   "milestone": true,
+   "summary": false,
+   "critical": true,
+   "late": false,
+   "cost": 0.0,
+   "successors": [],
+   "deps": [
+    [
+     2,
+     3,
+     0,
+     true
+    ]
+   ],
+   "assign": []
+  }
+ ],
+ "resources": [
+  [
+   0,
+   "Alice",
+   "",
+   3,
+   150.0,
+   true
+  ],
+  [
+   1,
+   "Bob",
+   "Developer",
+   1,
+   100.0,
+   false
+  ]
+ ],
+ "start": "2026-10-05",
+ "finish": "2026-10-28",
+ "duration": 17,
+ "complete": 64,
+ "cost": 1211.5,
+ "late": 0
+}

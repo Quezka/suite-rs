@@ -1,0 +1,22 @@
+[package]
+name = "gantry"
+version = "0.17.0"
+description = "Gantry: Gantt charts that open and save GanttProject files. Rust rewrite of the Python app."
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+autobins = false
+
+[[bin]]
+name = "gantry"
+path = "src/main.rs"
+
+[dependencies]
+quezka-kit = { path = "../kit" }
+egui.workspace = true
+image = { version = "0.25", default-features = false, features = ["png"] }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+roxmltree = "0.21"
+rfd = "0.15"

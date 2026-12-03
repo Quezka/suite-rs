@@ -1,0 +1,155 @@
+{
+ "tasks": [
+  {
+   "id": 0,
+   "name": "Prepare",
+   "parent": null,
+   "depth": 0,
+   "wbs": "1",
+   "start": "2026-10-05",
+   "end": "2026-10-13",
+   "duration": 7,
+   "complete": 43,
+   "milestone": false,
+   "summary": true,
+   "critical": true,
+   "late": false,
+   "cost": 180.0,
+   "successors": [],
+   "deps": [],
+   "assign": []
+  },
+  {
+   "id": 1,
+   "name": "Empty the room",
+   "parent": 0,
+   "depth": 1,
+   "wbs": "1.1",
+   "start": "2026-10-05",
+   "end": "2026-10-06",
+   "duration": 2,
+   "complete": 100,
+   "milestone": false,
+   "summary": false,
+   "critical": true,
+   "late": false,
+   "cost": 80.0,
+   "successors": [
+    2
+   ],
+   "deps": [],
+   "assign": [
+    [
+     0,
+     100.0
+    ]
+   ]
+  },
+  {
+   "id": 2,
+   "name": "Remove old units",
+   "parent": 0,
+   "depth": 1,
+   "wbs": "1.2",
+   "start": "2026-10-07",
+   "end": "2026-10-13",
+   "duration": 5,
+   "complete": 20,
+   "milestone": false,
+   "summary": false,
+   "critical": true,
+   "late": false,
+   "cost": 100.0,
+   "successors": [
+    3
+   ],
+   "deps": [
+    [
+     1,
+     2,
+     0,
+     true
+    ]
+   ],
+   "assign": [
+    [
+     0,
+     50.0
+    ],
+    [
+     1,
+     100.0
+    ]
+   ]
+  },
+  {
+   "id": 3,
+   "name": "Fit new units",
+   "parent": null,
+   "depth": 0,
+   "wbs": "2",
+   "start": "2026-10-16",
+   "end": "2026-10-21",
+   "duration": 4,
+   "complete": 0,
+   "milestone": false,
+   "summary": false,
+   "critical": true,
+   "late": false,
+   "cost": 1500.0,
+   "successors": [],
+   "deps": [
+    [
+     2,
+     2,
+     1,
+     false
+    ]
+   ],
+   "assign": []
+  },
+  {
+   "id": 4,
+   "name": "Done",
+   "parent": null,
+   "depth": 0,
+   "wbs": "3",
+   "start": "2026-10-20",
+   "end": "2026-10-20",
+   "duration": 0,
+   "complete": 0,
+   "milestone": true,
+   "summary": false,
+   "critical": false,
+   "late": false,
+   "cost": 0.0,
+   "successors": [],
+   "deps": [],
+   "assign": []
+  }
+ ],
+ "resources": [
+  [
+   0,
+   "Dad",
+   "",
+   2,
+   100.0,
+   false
+  ],
+  [
+   1,
+   "Mum",
+   "Helper",
+   1,
+   100.0,
+   false
+  ]
+ ],
+ "start": "2026-10-05",
+ "finish": "2026-10-21",
+ "duration": 12,
+ "complete": 27,
+ "cost": 1680.0,
+ "late": 0
+}

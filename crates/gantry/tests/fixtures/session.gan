@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="Session" company="School" webLink="https://example.org" view-date="2026-10-01" view-index="0" gantt-divider-location="400" resource-divider-location="300" version="3.3.3309" locale="en">
+    <description>A test run</description>
+    <calendars>
+        <day-types>
+            <day-type id="0" />
+            <day-type id="1" />
+            <default-week id="1" name="default" mon="0" tue="0" wed="0" thu="0" fri="0" sat="1" sun="1" />
+            <only-show-weekends value="false" />
+            <overriden-day-types />
+            <days />
+        </day-types>
+        <date year="2026" month="10" date="12" type="HOLIDAY" />
+    </calendars>
+    <tasks empty-milestones="true">
+        <task id="0" uid="uid1" name="Design" color="#8cb6ce" meeting="false" start="2026-10-05" duration="4" complete="100" expand="true" cost-manual-value="250" cost-calculated="false">
+            <depend id="4" type="2" difference="0" hardness="Strong" />
+        </task>
+        <task id="1" uid="uid2" name="Build" color="#8cb6ce" meeting="false" start="2026-10-09" duration="7" complete="70" expand="true" cost-manual-value="0" cost-calculated="true">
+            <depend id="2" type="2" difference="2" hardness="Strong" />
+            <task id="4" uid="uid5" name="Part one" color="#8cb6ce" meeting="false" start="2026-10-09" duration="3" complete="70" expand="true" cost-manual-value="0" cost-calculated="true">
+                <depend id="5" type="1" difference="1" hardness="Strong" />
+            </task>
+            <task id="5" uid="uid6" name="Part two" color="#8cb6ce" meeting="false" start="2026-10-12" duration="6" complete="70" expand="true" cost-manual-value="0" cost-calculated="true" />
+        </task>
+        <task id="2" uid="uid3" name="Test" color="#8cb6ce" meeting="false" start="2026-10-23" duration="3" complete="0" expand="true" cost-manual-value="0" cost-calculated="true">
+            <depend id="3" type="3" difference="0" hardness="Strong" />
+        </task>
+        <task id="3" uid="uid4" name="Ship it" color="#8cb6ce" meeting="true" start="2026-10-28" duration="0" complete="0" expand="true" cost-manual-value="0" cost-calculated="true" />
+    </tasks>
+    <resources>
+        <resource id="0" name="Alice" function="" contacts="" phone="">
+            <rate name="standard" value="120" />
+        </resource>
+        <resource id="1" name="Bob" function="0" contacts="bob@example.org" phone="">
+            <rate name="standard" value="80.5" />
+        </resource>
+    </resources>
+    <allocations>
+        <allocation task-id="4" resource-id="0" function="" responsible="false" load="100" />
+        <allocation task-id="5" resource-id="0" function="" responsible="false" load="50" />
+        <allocation task-id="2" resource-id="1" function="0" responsible="false" load="100" />
+        <allocation task-id="0" resource-id="0" function="" responsible="false" load="60" />
+    </allocations>
+    <vacations>
+        <vacation start="2026-10-19" end="2026-10-20" resourceid="1" />
+    </vacations>
+    <previous />
+    <roles>
+        <role id="0" name="Developer" />
+    </roles>
+</project>
