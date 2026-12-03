@@ -10,7 +10,7 @@ use quezka_kit::Tokens;
 use super::common::{page_title, Notice};
 use super::event_dialog::Outcome;
 use super::format::relative_date;
-use super::i18n::t;
+use super::i18n::{t, tf};
 use super::task_dialog::{kind_label, TaskDialog};
 use crate::application::services::Services;
 use crate::application::tasks::TaskGroup;
@@ -111,6 +111,14 @@ impl TasksPage {
                                 }
                                 let ink = if item.overdue { th.danger } else { th.muted };
                                 ui.label(w::text(parts.join(" · "), 13.5, ink, Weight::Regular));
+                                // = python task_view: first line of details, where it came from
+                                if let Some(first) = item.task.details.trim().lines().next() {
+                                    ui.label(w::text(first, 13.0, th.muted, Weight::Regular));
+                                }
+                                if item.task.external_id.is_some() {
+                                    let register = s.school_sync.status().register;
+                                    ui.label(w::text(tf("From {register}", &[("register", &register)]), 12.0, th.faint, Weight::Medium));
+                                }
                             }).response;
                             let r = ui.interact(r.rect, ui.scope_id().with(("task-row", item.task.id)), egui::Sense::click());
                             if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {

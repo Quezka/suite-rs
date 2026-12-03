@@ -1,5 +1,6 @@
 //! notes editor shows markdown formatted while you type (= python `note_editor.py` look, phone `BlockEditor`):
-//! line by line, text kept as is (cursor positions stay exact); marks faded, headings big, done items muted
+//! line by line, text kept as is (cursor positions stay exact); headings big, done items muted
+//! marks: faded on the cursor's line, ~invisible elsewhere (tiny + transparent: still there => cursor mapping exact)
 
 use egui::text::{LayoutJob, TextFormat};
 use egui::{Color32, FontId, Stroke};
@@ -53,7 +54,7 @@ fn inline_spans(s: &str) -> Vec<(usize, usize, &'static str)> {
     out
 }
 
-pub fn layout(th: &Tokens, text: &str, wrap: f32) -> LayoutJob {
+pub fn layout(th: &Tokens, text: &str, wrap: f32, cursor_line: Option<usize>) -> LayoutJob {
     let mut job = LayoutJob { wrap: egui::text::TextWrapping { max_width: wrap, ..Default::default() }, ..Default::default() };
     let faint = th.muted.gamma_multiply(0.55);
     let fmt = |size: f32, weight: Weight, color: Color32| TextFormat { font_id: FontId::new(size, weight.family()), color, ..Default::default() };
@@ -66,8 +67,12 @@ pub fn layout(th: &Tokens, text: &str, wrap: f32) -> LayoutJob {
             continue;
         }
         let (mark, size, weight, done) = line_kind(line);
+        let here = cursor_line == Some(n);
+        // headings + inline marks hide away from the cursor; list/check/quote markers stay (they are the bullet)
+        let hide_head = !here && line.starts_with('#');
+        let hidden = |size: f32| TextFormat { font_id: FontId::new((size * 0.05).max(0.5), Weight::Regular.family()), color: Color32::TRANSPARENT, ..Default::default() };
         let ink = if done { th.muted } else if line.starts_with("> ") { th.muted } else { th.text };
-        job.append(&line[..mark], 0.0, fmt(size, Weight::Regular, faint));
+        job.append(&line[..mark], 0.0, if hide_head { hidden(size) } else { fmt(size, Weight::Regular, faint) });
         let rest = &line[mark..];
         let mut at = 0;
         for (a, b, kind) in inline_spans(rest) {
@@ -86,9 +91,10 @@ pub fn layout(th: &Tokens, text: &str, wrap: f32) -> LayoutJob {
                     inner.background = th.hover;
                 }
             }
-            job.append(&rest[a..a + m], 0.0, fmt(size, Weight::Regular, faint));
+            let mark_fmt = if here { fmt(size, Weight::Regular, faint) } else { hidden(size) };
+            job.append(&rest[a..a + m], 0.0, mark_fmt.clone());
             job.append(&rest[a + m..b - m], 0.0, inner);
-            job.append(&rest[b - m..b], 0.0, fmt(size, Weight::Regular, faint));
+            job.append(&rest[b - m..b], 0.0, mark_fmt);
             at = b;
         }
         let mut base = fmt(size, weight, ink);

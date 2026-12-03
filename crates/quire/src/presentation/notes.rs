@@ -473,8 +473,11 @@ impl NotesPage {
                 }
             } else {
                 let height = (ui.available_height() - 200.0).max(260.0);
+                // line the cursor is on: its marks show (as on the phone)
+                let cursor_line = egui::TextEdit::load_state(ui.ctx(), editor_id).filter(|_| ui.memory(|m| m.has_focus(editor_id)))
+                    .and_then(|st| st.cursor.char_range()).map(|r| d.body.chars().take(r.primary.index.0).filter(|c| *c == '\n').count());
                 let mut layouter = |ui: &Ui, buf: &dyn egui::TextBuffer, wrap: f32| {
-                    ui.ctx().fonts_mut(|f| f.layout_job(super::note_style::layout(th, buf.as_str(), wrap)))
+                    ui.ctx().fonts_mut(|f| f.layout_job(super::note_style::layout(th, buf.as_str(), wrap, cursor_line)))
                 };
                 egui::ScrollArea::vertical().id_salt("note-body").max_height(height).show(ui, |ui| {
                     ui.add(egui::TextEdit::multiline(&mut d.body).id(editor_id).desired_width(f32::INFINITY).layouter(&mut layouter)
