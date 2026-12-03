@@ -75,3 +75,28 @@ mod tests {
         assert_eq!(fmt_duration(120), "2 h");
     }
 }
+
+/// (code, name, symbol) = python `preferences.CURRENCIES`
+pub const CURRENCIES: [(&str, &str, &str); 5] = [("EUR", "Euro", "€"), ("GBP", "Pound sterling", "£"), ("USD", "US dollar", "$"),
+    ("CHF", "Swiss franc", "CHF"), ("RUB", "Russian ruble", "₽")];
+
+thread_local! {
+    static SYMBOL: std::cell::RefCell<String> = std::cell::RefCell::new("€".into());
+}
+
+/// chosen currency ("" = system: euro here, no locale lookup) -> set by the window each frame
+pub fn set_currency(code: &str) {
+    let symbol = CURRENCIES.iter().find(|c| c.0 == code).map_or("€", |c| c.2);
+    SYMBOL.with(|s| if *s.borrow() != symbol { *s.borrow_mut() = symbol.to_string() });
+}
+
+/// amount in the chosen currency: symbol after for euro/ruble in it/ru style, before otherwise
+pub fn money(v: f64) -> String {
+    SYMBOL.with(|s| {
+        let s = s.borrow();
+        match s.as_str() {
+            "€" | "₽" | "CHF" => format!("{v:.2} {s}"),
+            _ => format!("{s}{v:.2}"),
+        }
+    })
+}

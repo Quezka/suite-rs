@@ -159,6 +159,7 @@ impl QuireWindow {
             self.notes.open(&self.services, id);
             self.page = Page::Notes;
         }
+        super::format::set_currency(&self.services.startup.currency());
         if std::mem::take(&mut self.today.open_ideas) {
             self.page = Page::Ideas;
         }

@@ -168,6 +168,21 @@ impl SettingsPage {
                 });
             });
 
+            w::settings_card(ui, th, Some(&t("Currency")), |ui| {
+                let chosen = s.startup.currency();
+                ui.horizontal_wrapped(|ui| {
+                    if w::filter_chip(ui, th, &t("System default"), chosen.is_empty()) {
+                        fail(&mut self.notice, s.startup.set_currency(""));
+                    }
+                    for (code, name, symbol) in super::format::CURRENCIES {
+                        if w::filter_chip(ui, th, &format!("{} ({symbol})", t(name)), chosen == code) {
+                            fail(&mut self.notice, s.startup.set_currency(code));
+                        }
+                    }
+                });
+                ui.label(w::text(tf("Shows as {amount} per hour", &[("amount", &super::format::money(12.5))]), 13.0, th.muted, Weight::Regular));
+            });
+
             w::settings_card(ui, th, Some(&t("Startup")), |ui| {
                 if s.startup.can_start_on_login() {
                     let on = s.startup.start_on_login();

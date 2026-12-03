@@ -71,6 +71,15 @@ impl StartupService {
         self.settings.set("ui.scale", if UI_SCALES.contains(&percent) { Some(&v) } else { None })
     }
 
+    /// "" = system default | "EUR" | ... (python `preferences.currency`)
+    pub fn currency(&self) -> String {
+        self.settings.get("ui.currency").unwrap_or_default()
+    }
+
+    pub fn set_currency(&self, code: &str) -> AppResult {
+        self.settings.set("ui.currency", if code.is_empty() { None } else { Some(code) })
+    }
+
     /// rewrite entry if on -> follows quire if moved | updated; err ignored <- never block start
     pub fn refresh_login_item(&self) {
         if self.start_on_login() {

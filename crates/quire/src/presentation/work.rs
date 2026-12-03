@@ -18,7 +18,7 @@ use crate::application::work::{PatternInput, WorkSummary};
 use crate::domain::model::Job;
 
 fn money(v: Option<f64>) -> String {
-    v.map(|x| format!("€ {x:.2}")).unwrap_or_else(|| "—".into())
+    v.map(super::format::money).unwrap_or_else(|| "—".into())
 }
 
 fn weekday_name_short(i: u8) -> String {

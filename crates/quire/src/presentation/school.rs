@@ -395,7 +395,7 @@ impl SchoolPage {
             if !to_buy.is_empty() {
                 let cost: f64 = to_buy.iter().filter_map(|b| b.price).sum();
                 ui.label(w::text(tf("{books} to buy, {cost}", &[("books", &super::i18n::plural(to_buy.len() as i64, "book", None)),
-                    ("cost", &format!("€ {cost:.2}"))]), 14.0, th.danger, Weight::Medium));
+                    ("cost", &super::format::money(cost))]), 14.0, th.danger, Weight::Medium));
             }
             let mut subject = "";
             for b in &books {
@@ -409,7 +409,7 @@ impl SchoolPage {
                     status = format!("{status} · {}", t("new"));
                 }
                 let title = if b.volume.is_empty() { b.title.clone() } else { format!("{} ({})", b.title, b.volume) };
-                let price = b.price.map(|p| format!(" · € {p:.2}")).unwrap_or_default();
+                let price = b.price.map(|p| format!(" · {}", super::format::money(p))).unwrap_or_default();
                 if w::list_row(ui, th, "book", &title, &format!("{status} · {} · {}{price}", b.author, b.isbn), false) {
                     ui.ctx().copy_text(b.isbn.clone()); // tap = copy isbn (python: double-click)
                     self.notice.say(format!("{}: {}", t("ISBN"), b.isbn));
