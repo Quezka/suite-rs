@@ -55,7 +55,7 @@ fn mark(v: Option<f64>) -> String {
 }
 
 impl SchoolPage {
-    fn start_sync(&mut self, s: &Services) {
+    pub fn start_sync(&mut self, s: &Services) {
         if self.syncing.is_some() {
             return;
         }

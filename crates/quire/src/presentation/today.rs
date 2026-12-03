@@ -64,6 +64,11 @@ impl TodayPage {
             picking: false, notice: Notice::default(), quick_log: QuickLog::default(), dialog: None, scrolled_for: None, digest: None, open_note: None, open_ideas: false, inbox_undo: None }
     }
 
+    /// Ctrl+D
+    pub fn jump_today(&mut self, s: &Services) {
+        self.go(s, s.planner.today());
+    }
+
     fn go(&mut self, s: &Services, day: NaiveDate) {
         self.flush_journal(s);
         self.day = day;

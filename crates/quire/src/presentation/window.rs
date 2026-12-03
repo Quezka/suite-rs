@@ -76,6 +76,34 @@ impl QuireWindow {
 
     fn keys(&mut self, ctx: &egui::Context) {
         use egui::{Key, Modifiers};
+        // = python main_window shortcuts; shift ones first (plain consume_key would eat them)
+        let shift = Modifiers::COMMAND | Modifiers::SHIFT;
+        let pressed = |m: Modifiers, k: Key| ctx.input_mut(|i| i.consume_key(m, k));
+        for (key, which) in [(Key::W, "shift"), (Key::E, "event"), (Key::C, "courses")] {
+            if pressed(shift, key) {
+                self.page = Page::Week;
+                self.week.open_editor(&self.services, which);
+            }
+        }
+        if pressed(Modifiers::COMMAND, Key::Comma) {
+            self.page = Page::Settings;
+        }
+        if pressed(Modifiers::COMMAND, Key::D) {
+            self.page = Page::Today;
+            self.today.jump_today(&self.services);
+        }
+        if pressed(Modifiers::COMMAND, Key::R) {
+            self.page = Page::School;
+            self.school.start_sync(&self.services);
+        }
+        if pressed(Modifiers::COMMAND, Key::F) {
+            self.page = Page::Notes;
+            self.notes.focus_search = true;
+        }
+        if self.page != Page::Notes && pressed(Modifiers::COMMAND, Key::N) {
+            self.page = Page::Notes; // notes page itself makes the note on Ctrl+N
+            self.notes.new_note(&self.services);
+        }
         if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::I)) {
             self.page = Page::Ideas;
             self.ideas.focus_entry = true;

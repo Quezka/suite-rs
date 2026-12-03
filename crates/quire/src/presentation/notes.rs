@@ -50,6 +50,8 @@ pub struct NotesPage {
     new_notebook: Option<String>,
     started: bool,
     pictures: super::note_images::Pictures,
+    /// Ctrl+F from anywhere
+    pub focus_search: bool,
     /// (course, notebook, old topic, new name)
     renaming: Option<(Option<i64>, Option<i64>, String, String)>,
     /// diagrams open in ligature: (file, picture uid, last seen change)
@@ -124,7 +126,7 @@ impl NotesPage {
         }
     }
 
-    fn new_note(&mut self, s: &Services) {
+    pub fn new_note(&mut self, s: &Services) {
         self.flush(s);
         let (course_id, notebook_id) = match self.scope {
             Scope::Course(c) => (Some(c), None),
@@ -212,7 +214,10 @@ impl NotesPage {
     fn list(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, groups: &[crate::application::notes::NoteGroup]) {
         let found: usize = groups.iter().map(|g| g.notes.len()).sum();
         w::card(ui, th, |ui| {
-            ui.add(egui::TextEdit::singleline(&mut self.search).hint_text(t("Search notes")).desired_width(f32::INFINITY));
+            let r = ui.add(egui::TextEdit::singleline(&mut self.search).hint_text(t("Search notes")).desired_width(f32::INFINITY));
+            if std::mem::take(&mut self.focus_search) {
+                r.request_focus();
+            }
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
                 if w::filter_chip(ui, th, &t("All notes"), self.scope == Scope::All) {
