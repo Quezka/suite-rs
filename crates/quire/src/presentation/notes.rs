@@ -309,9 +309,8 @@ impl NotesPage {
                     }
                 });
                 for n in &g.notes {
-                    let title = if open == Some(n.id) { format!("› {}", n.title) } else { n.title.clone() };
                     let glyph = if n.pinned { "pin" } else { "notes" };
-                    if w::list_row(ui, th, glyph, &title, &n.snippet, false) && open != Some(n.id) {
+                    if w::list_row_marked(ui, th, glyph, &n.title, &n.snippet, false, open == Some(n.id)) && open != Some(n.id) {
                         self.flush(s);
                         self.load(s, n.id);
                         self.preview = false;

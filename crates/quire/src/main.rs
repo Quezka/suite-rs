@@ -1,8 +1,11 @@
-//! quire-rs [--background] [--demo] [--page today|week|tasks|notes|school|settings|work|focus|meals|passwords|sleep|water|medicine|ideas] [--editor courses|jobs|routine|event|shift] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
-//! beside python quire until parity; same db file
+#![cfg_attr(windows, windows_subsystem = "windows")]
+//! quire [--background] [--water] [--write-icon x.png|x.ico] [--demo] [--page today|week|tasks|notes|school|settings|work|focus|meals|passwords|sleep|water|medicine|ideas] [--editor courses|jobs|routine|event|shift] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
+//! = python quire's place: same db file, same `quire` command ; 2nd launch -> shows the 1st (`--water` -> logs a glass there)
 
 use quire::bootstrap::{build_services, Overrides};
+use quire::infrastructure::single_instance::{self, Request};
 use quire::presentation::window::{Page, QuireWindow};
+use std::sync::{mpsc::Receiver, Arc, Mutex};
 
 const ICON: &[u8] = include_bytes!("../../../icons/apps/quire.svg");
 
@@ -11,10 +14,47 @@ struct Shown {
     dark: Option<bool>,
     tray: Option<quezka_kit::tray::Tray>,
     intro: quezka_kit::intro::Intro,
+    /// later launches (`quire`, `quire --water`) ; ctx handed to the listener so it can wake a sleeping window
+    others: Option<(Receiver<Request>, Arc<Mutex<Option<egui::Context>>>)>,
+}
+
+fn write_icon(path: &str) -> Result<(), String> {
+    use image::ImageEncoder;
+    let img = quezka_kit::icons::render_svg(ICON, 256).ok_or("the icon doesn't render")?;
+    let rgba: Vec<u8> = img.pixels.iter().flat_map(|c| c.to_srgba_unmultiplied()).collect();
+    let mut png = Vec::new();
+    image::codecs::png::PngEncoder::new(&mut png).write_image(&rgba, 256, 256, image::ExtendedColorType::Rgba8)
+        .map_err(|e| e.to_string())?;
+    let bytes = if path.ends_with(".ico") {
+        // one 256 px png entry (vista+ ico)
+        let mut ico = vec![0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 32, 0];
+        ico.extend_from_slice(&(png.len() as u32).to_le_bytes());
+        ico.extend_from_slice(&22u32.to_le_bytes());
+        ico.extend_from_slice(&png);
+        ico
+    } else {
+        png
+    };
+    std::fs::write(path, bytes).map_err(|e| e.to_string())
 }
 
 impl quezka_kit::App for Shown {
     fn ui(&mut self, ui: &mut egui::Ui, th: &quezka_kit::Tokens) {
+        if let Some((rx, ctx)) = &self.others {
+            if let Ok(mut slot) = ctx.lock() {
+                if slot.is_none() {
+                    *slot = Some(ui.ctx().clone());
+                }
+            }
+            for r in rx.try_iter() {
+                if r == Request::Water {
+                    self.window.drink_glass();
+                } else {
+                    ui.ctx().send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                    ui.ctx().send_viewport_cmd(egui::ViewportCommand::Focus);
+                }
+            }
+        }
         if let Some(tray) = &self.tray {
             for e in tray.events() {
                 match e {
@@ -62,9 +102,26 @@ fn main() -> Result<(), String> {
     let flag = |name: &str| args.iter().position(|a| a == name);
     let value = |name: &str| flag(name).and_then(|i| args.get(i + 1)).cloned();
     if flag("--version").is_some() {
-        println!("quire-rs {}", quire::bootstrap::VERSION);
+        println!("quire {}", quire::bootstrap::VERSION);
         return Ok(());
     }
+    if let Some(path) = value("--write-icon") {
+        return write_icon(&path);
+    }
+    let shot = value("--screenshot").is_some();
+    let water = flag("--water").is_some();
+    // real runs only: demo + screenshots may sit beside a real quire
+    let others = if shot || flag("--demo").is_some() {
+        None
+    } else {
+        let ctx: Arc<Mutex<Option<egui::Context>>> = Arc::default();
+        let wake = ctx.clone();
+        let ask = if water { Request::Water } else { Request::Show };
+        match single_instance::claim(ask, move || if let Ok(c) = wake.lock() { if let Some(c) = c.as_ref() { c.request_repaint(); } }) {
+            Ok(rx) => Some((rx, ctx)),
+            Err(()) => return Ok(()), // the running quire took it
+        }
+    };
     let chosen = std::env::var("QUIRE_LANG").unwrap_or_default();
     quezka_kit::i18n::init("QUIRE_LANG", &chosen);
     // demo = copy of python demo db (tests/fixtures) in tmp: never touches real data
@@ -116,14 +173,16 @@ fn main() -> Result<(), String> {
         window.page = Page::Week;
         window.week.open_editor(&window.services, &which); // disjoint fields: fine
     }
-    let shot = value("--screenshot").is_some();
+    if water {
+        window.drink_glass(); // = python: not running -> log it, start in the tray
+    }
     window.alerts_on = !shot && flag("--demo").is_none(); // no real notifications from screenshots | demo
     // screenshots: light unless --dark (else they follow the build machine's theme)
-    let background = flag("--background").is_some();
+    let background = flag("--background").is_some() || water;
     let intro = quezka_kit::intro::Intro::new("Quire", quire::presentation::i18n::t("Notes, planner and timetable."),
         egui::Color32::from_rgb(0x4F, 0x46, 0xE5), Some(("quire-intro", ICON)), shot || background);
     let mut app = Shown { window, dark: if flag("--dark").is_some() { Some(true) } else if shot { Some(false) } else { None },
-                          tray: None, intro };
+                          tray: None, intro, others };
     match value("--screenshot") {
         Some(path) => {
             let size = [value("--width").and_then(|v| v.parse().ok()).unwrap_or(1366.0), value("--height").and_then(|v| v.parse().ok()).unwrap_or(720.0)];

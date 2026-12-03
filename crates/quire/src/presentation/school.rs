@@ -183,7 +183,7 @@ impl SchoolPage {
                 }
             }
             ui.add_space(8.0);
-            let tabs = [(Tab::Grades, t("Grade")), (Tab::Agenda, t("Homework & tests")), (Tab::Absences, t("Absences")),
+            let tabs = [(Tab::Grades, t("Grades")), (Tab::Agenda, t("Homework & tests")), (Tab::Absences, t("Absences")),
                         (Tab::Notices, t("Noticeboard")), (Tab::Lessons, t("Lesson topics")), (Tab::Books, t("Books & documents"))];
             ui.horizontal_wrapped(|ui| {
                 for (tab, name) in &tabs {

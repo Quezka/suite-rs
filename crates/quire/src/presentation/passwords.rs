@@ -142,8 +142,7 @@ impl PasswordsPage {
                 });
                 for l in &logins {
                     let chosen = this.current.as_deref() == Some(l.id.as_str());
-                    let title = if chosen { format!("› {}", l.title) } else { l.title.clone() };
-                    if w::list_row(ui, th, "key", &title, &l.username, false) {
+                    if w::list_row_marked(ui, th, "key", &l.title, &l.username, false, chosen) {
                         this.select(Some(l.clone()));
                     }
                 }
@@ -184,7 +183,9 @@ impl PasswordsPage {
             });
             if !self.form.password.is_empty() {
                 let level = s.vault.strength(&self.form.password) as usize;
+                ui.add_space(-4.0);
                 ui.label(w::text(t(STRENGTH[level.min(4)]), 13.0, th.muted, Weight::Medium));
+                ui.add_space(10.0); // gap before Website: the label belongs to Password
             }
             f::field(ui, th, &t("Website"), &mut self.form.url, "https://…");
             f::area(ui, th, &t("Notes"), &mut self.form.notes, "", 3);

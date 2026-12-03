@@ -15,6 +15,7 @@ pub mod paths;
 pub mod quiet;
 pub mod quire_server;
 pub mod repositories;
+pub mod single_instance;
 pub mod sqlite;
 pub mod system_calendar;
 pub mod updates;

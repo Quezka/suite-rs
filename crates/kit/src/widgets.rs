@@ -365,6 +365,12 @@ pub fn indeterminate(ui: &mut Ui, th: &Tokens) {
 
 /// A tappable list row with an icon in a tinted circle, and a chevron when it leads somewhere.
 pub fn list_row(ui: &mut Ui, th: &Tokens, glyph: &'static str, heading: &str, detail: &str, chevron: bool) -> bool {
+    list_row_marked(ui, th, glyph, heading, detail, chevron, false)
+}
+
+/// `list_row`, filled with the soft accent when it is the open one (master-detail lists).
+pub fn list_row_marked(ui: &mut Ui, th: &Tokens, glyph: &'static str, heading: &str, detail: &str, chevron: bool,
+                       selected: bool) -> bool {
     let width = ui.available_width();
     let wrap = width - 56.0 - if chevron { 28.0 } else { 0.0 };
     let title_font = FontId::new(15.5, Weight::SemiBold.family());
@@ -375,9 +381,12 @@ pub fn list_row(ui: &mut Ui, th: &Tokens, glyph: &'static str, heading: &str, de
     let height = (title_galley.size().y + detail_height + 20.0).max(60.0);
     let (rect, response) = ui.allocate_exact_size(Vec2::new(width, height), Sense::click());
     let painter = ui.painter_at(rect);
+    if selected {
+        painter.rect_filled(rect, CornerRadius::same(12), th.accent_soft);
+    }
     state_layer(ui, &response, rect, CornerRadius::same(12), th.text);
     let circle = Pos2::new(rect.left() + 20.0, rect.center().y);
-    painter.circle_filled(circle, 20.0, th.accent_soft);
+    painter.circle_filled(circle, 20.0, if selected { th.surface } else { th.accent_soft });
     icon(&painter, Rect::from_center_size(circle, Vec2::splat(22.0)), glyph, false, th.on_accent_soft);
     let x = rect.left() + 52.0;
     let top = rect.center().y - (title_galley.size().y + detail_height) / 2.0;

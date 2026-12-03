@@ -8,7 +8,7 @@ use quezka_kit::widgets as w;
 use quezka_kit::Tokens;
 
 use super::common::Changes;
-use super::i18n::t;
+use super::i18n::{t, tf};
 use super::ideas::IdeasPage;
 use super::today::TodayPage;
 use super::week::WeekPage;
@@ -77,6 +77,22 @@ impl QuireWindow {
         let today = TodayPage::new(services.planner.today());
         let week = WeekPage::new(services.planner.today());
         Self { services, changes, page: Page::Today, alerts: Default::default(), updates: Default::default(), alerts_on: true, today, week, tasks: TasksPage::default(), notes: NotesPage::default(), settings: SettingsPage::default(), school: SchoolPage::default(), work: WorkPage::default(), focus: FocusPage::default(), health: HealthPage::default(), meals: MealsPage::default(), passwords: PasswordsPage::default(), ideas: IdeasPage::default() }
+    }
+
+    /// desktop shortcut | `quire --water`: log a glass without opening the window (= python `drink_glass`)
+    pub fn drink_glass(&mut self) {
+        let s = &self.services;
+        if s.water.add(s.water.profile().glass_ml, None).is_err() {
+            return;
+        }
+        if let Ok(seen) = s.water.overview(None) {
+            let drunk = seen.drunk.to_string();
+            let body = match seen.goal {
+                Some(goal) => tf("{drunk} of {goal} ml today", &[("drunk", &drunk), ("goal", &goal.to_string())]),
+                None => tf("{drunk} ml today", &[("drunk", &drunk)]),
+            };
+            s.notifier.notify(&t("Glass of water logged"), &body);
+        }
     }
 
     /// tray "New idea…" | Ctrl+I
