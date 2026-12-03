@@ -336,6 +336,10 @@ impl NotesPage {
                 picture = Some(super::note_images::picture_from_file(&path));
             }
             ui.horizontal_wrapped(|ui| {
+                // first: never pushed under the wrapped buttons
+                if f::inline_button(ui, th, &if self.preview { t("Edit") } else { t("Preview") }, Kind::Tonal) {
+                    self.preview = !self.preview;
+                }
                 for (label, wrap, prefix) in [("Heading", None, Some("# ")), ("Subheading", None, Some("## ")), ("Bold", Some("**"), None),
                     ("Italic", Some("*"), None), ("Code", Some("`"), None), ("Bulleted list", None, Some("- ")),
                     ("Checklist", None, Some("- [ ] ")), ("Quote", None, Some("> "))] {
@@ -349,11 +353,7 @@ impl NotesPage {
                 if !self.preview && f::inline_button(ui, th, &t("Paste picture"), Kind::Text) {
                     picture = Some(super::note_images::picture_from_clipboard());
                 }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if f::inline_button(ui, th, &if self.preview { t("Edit") } else { t("Preview") }, Kind::Tonal) {
-                        self.preview = !self.preview;
-                    }
-                });
+
             });
             if let Some((wrap, prefix)) = action {
                 let mut state = egui::TextEdit::load_state(ui.ctx(), editor_id).unwrap_or_default();
