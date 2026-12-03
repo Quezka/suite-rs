@@ -76,4 +76,5 @@ done 2026-12-02 (4): note pictures (`note_images.rs`: file | clipboard (arboard)
 done (5): class menu (class notes -> Notes page via `open_note`, add homework, edit course), weekly shift menu (change this week = `ShiftDialog::replacing`, skip, edit schedule)
 done (6): notes pdf export (`note_pdf.rs`, genpdf + manrope, pictures as jpeg)
 done (7): time pickers fixed size (rows line up), notes shown -> one pdf
-next: block editor
+done (8): notes editor formatted as you type (`note_style.rs` layouter, marks faded not hidden)
+next: dialogs look capped ~400 px tall @ 720 screenshots (check `forms::dialog` max height), true hidden-marks block editor (python `note_editor.py`) if user wants
