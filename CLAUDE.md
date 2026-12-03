@@ -77,4 +77,5 @@ done (5): class menu (class notes -> Notes page via `open_note`, add homework, e
 done (6): notes pdf export (`note_pdf.rs`, genpdf + manrope, pictures as jpeg)
 done (7): time pickers fixed size (rows line up), notes shown -> one pdf
 done (8): notes editor formatted as you type (`note_style.rs` layouter, marks faded not hidden)
-next: dialogs look capped ~400 px tall @ 720 screenshots (check `forms::dialog` max height), true hidden-marks block editor (python `note_editor.py`) if user wants
+done 2026-12-03: dialog height (`min_scrolled_height`), settings = appearance/contrast/interface size (`App::ui_scale` in kit), currency (`format::money`), chime (`ui.chime`, `assets/chime.wav`), your data (`Storage` port: backup, open folder), phone QR (`qrcode`), shortcuts list + about; Today Inbox card (replaces Day notes = python); global shortcuts (Ctrl+, D R F N, Ctrl+Shift+W E C); sleep log-a-night + insights; ideas note/copy/bring back/export; notebooks edit/delete, + new note in group; school sync status + What's new, attachments/documents download (`FileOpener` port), unread only
+left: true hidden-marks block editor (python `note_editor.py`), task details view (python `task_view.py`), zoom keys on day grid, tray "New idea…" (kit `TrayEvent` change touches quay/tether)
