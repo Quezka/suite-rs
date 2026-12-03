@@ -43,6 +43,8 @@ MAP = {
     "pointer": "arrow_selector_tool", "entity": "table", "relationship": "diamond", "inherit": "account_tree",
     "class": "view_agenda", "arrow-up-right": "arrow_outward", "align": "align_horizontal_left", "side-panel": "dock_to_left",
     "database": "database",
+    # Gantry (2026-12-04)
+    "indent": "format_indent_increase", "outdent": "format_indent_decrease", "unlink": "link_off", "flag-fill": "flag",
 }
 
 

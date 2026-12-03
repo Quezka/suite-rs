@@ -301,8 +301,11 @@ pub fn header(tl: &Timeline, rect: R, scroll: f32, pal: &Palette, today: NaiveDa
             let x_end = tl.x(next) - scroll + rect.left();
             let text = if big { d.year().to_string() } else { format!("{} {}", i18n::month_name(d), d.year()) };
             let x0 = x.max(rect.left() - 6.0);
-            out.push(Shape::Text { rect: r(x0 + 6.0, rect.top(), (x_end - x0 - 6.0).max(0.0).max(m.width(top_font, &text)), half), text, font: top_font,
-                                   color: pal.text, align: Align::Left, underline: false });
+            let w = m.width(top_font, &text);
+            // a month cut off at the left edge: label only if it still fits
+            if x_end - x0 - 6.0 >= w + 4.0 {
+                out.push(Shape::Text { rect: r(x0 + 6.0, rect.top(), w + 4.0, half), text, font: top_font, color: pal.text, align: Align::Left, underline: false });
+            }
         }
         let off = off_weekdays.contains(&d.weekday().num_days_from_monday());
         if tl.ppd >= 28.0 {

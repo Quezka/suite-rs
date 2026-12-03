@@ -413,12 +413,12 @@ impl GantryWindow {
                     self.save();
                 }
                 ui.add_enabled_ui(self.editor.can_redo(), |ui| {
-                    if ui.button("↷").on_hover_text(t("Undo / redo")).clicked() {
+                    if icon_button(ui, th, "redo", &t("Undo / redo")).clicked() {
                         self.editor.redo();
                     }
                 });
                 ui.add_enabled_ui(self.editor.can_undo(), |ui| {
-                    if ui.button("↶").on_hover_text(t("Undo / redo")).clicked() {
+                    if icon_button(ui, th, "undo", &t("Undo / redo")).clicked() {
                         self.editor.undo();
                     }
                 });
@@ -444,10 +444,10 @@ impl GantryWindow {
                 quick.request_focus();
             }
             ui.separator();
-            for (label, act) in [("⇤", 0), ("⇥", 1), ("↑", 2), ("↓", 3), ("🔗", 4), ("✂", 5)] {
+            for (glyph, act) in [("outdent", 0), ("indent", 1), ("arrow-up", 2), ("arrow-down", 3), ("link", 4), ("trash", 5)] {
                 let tip = [t("Indent, outdent"), t("Indent, outdent"), t("Move the task up or down"), t("Move the task up or down"),
                            t("Make the lower selected task wait for the upper"), t("Delete the selection")][act].clone();
-                if ui.button(label).on_hover_text(tip).clicked() {
+                if icon_button(ui, th, glyph, &tip).clicked() {
                     self.tree_action(act);
                 }
             }
@@ -576,10 +576,10 @@ impl GantryWindow {
             painter.hline(line.x_range(), line.bottom() - 0.5, egui::Stroke::new(1.0, th.border));
             let indent = 12.0 + row.depth as f32 * 16.0;
             if row.summary {
-                let arrow = if row.expanded { "▾" } else { "▸" };
+                let arrow = if row.expanded { "chevron-down" } else { "chevron-right" };
                 let ar = Rect::from_min_size(egui::pos2(line.left() + indent - 4.0, y + 7.0), Vec2::splat(20.0));
                 let fold = ui.interact(ar.intersect(body), ui.scope_id().with(("fold", row.id)), Sense::click());
-                painter.text(ar.center(), egui::Align2::CENTER_CENTER, arrow, egui::FontId::new(14.0, Weight::Bold.family()), th.muted);
+                quezka_kit::icons::icon(&painter, ar, arrow, false, th.muted);
                 if fold.clicked() {
                     self.editor.set_expanded(row.id, !row.expanded);
                     continue;
@@ -594,7 +594,7 @@ impl GantryWindow {
             painter.text(egui::pos2(line.left() + 12.0 + cols[1].1, line.center().y), egui::Align2::LEFT_CENTER,
                          format!("{} {}", row.start.day(), super::i18n::month_short(row.start)), small.clone(), th.muted);
             painter.text(egui::pos2(line.left() + 12.0 + cols[2].1, line.center().y), egui::Align2::LEFT_CENTER,
-                         if row.milestone { "◆".into() } else { row.duration.to_string() }, small.clone(), th.muted);
+                         if row.milestone { "0".into() } else { row.duration.to_string() }, small.clone(), th.muted);
             painter.text(egui::pos2(line.left() + 12.0 + cols[3].1, line.center().y), egui::Align2::LEFT_CENTER, format!("{}%", row.complete), small, th.muted);
             if resp.double_clicked() {
                 self.open_form(Some(row.id));
@@ -1278,6 +1278,17 @@ impl GantryWindow {
         self.asking = Some(After::Quit);
         false
     }
+}
+
+/// round icon button with tooltip
+fn icon_button(ui: &mut Ui, th: &Tokens, glyph: &'static str, tip: &str) -> egui::Response {
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(38.0), Sense::click());
+    if response.hovered() && ui.is_enabled() {
+        ui.painter().circle_filled(rect.center(), 18.0, th.hover);
+    }
+    let ink = if ui.is_enabled() { th.muted } else { th.muted.gamma_multiply(0.4) };
+    quezka_kit::icons::icon(&ui.painter_at(rect), Rect::from_center_size(rect.center(), Vec2::splat(22.0)), glyph, false, ink);
+    response.on_hover_text(tip)
 }
 
 fn pick_date(ui: &mut Ui, th: &Tokens, id: egui::Id, value: &mut NaiveDate, today: NaiveDate) -> bool {
