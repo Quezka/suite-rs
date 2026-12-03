@@ -80,3 +80,8 @@ done (8): notes editor formatted as you type (`note_style.rs` layouter, marks fa
 done 2026-12-03: dialog height (`min_scrolled_height`), settings = appearance/contrast/interface size (`App::ui_scale` in kit), currency (`format::money`), chime (`ui.chime`, `assets/chime.wav`), your data (`Storage` port: backup, open folder), phone QR (`qrcode`), shortcuts list + about; Today Inbox card (replaces Day notes = python); global shortcuts (Ctrl+, D R F N, Ctrl+Shift+W E C); sleep log-a-night + insights; ideas note/copy/bring back/export; notebooks edit/delete, + new note in group; school sync status + What's new, attachments/documents download (`FileOpener` port), unread only
 done 2026-12-03 (2): tray New idea (kit `spawn_with_actions`, `TrayEvent::Action`), day grid zoom (`time_grid::zoom`), notes marks hidden off the cursor line (tiny transparent glyphs), task rows details + source
 left: small python-only bits (water "Between" hours, focus "Restart the block", week empty hint); not run by hand on a real desktop yet
+## quire rust = main desktop app (2026-12-03, user)
+merged `quire-rust-port` -> main ; ver `0.57.0` @ `crates/quire/Cargo.toml`
+release @ Quezka/quire repo: ci builds `quire-rs` @ `suite-rs.ref` -> `quire_<ver>_amd64.deb` (`/opt/quire/Quire` + `/usr/bin/quire` = python layout) + `Quire-<ver>-windows-x64-setup.exe` (same AppId) => quay + in-app updater see it
+new release: bump ver here -> push main -> quire repo: `suite-rs.ref` + CHANGELOG + `quire/__init__.py` ver (android versionName) -> tag `v<ver>`
+single instance `infrastructure/single_instance.rs` (`quire.sock` | port `47613`) ; `--water` ; `--write-icon`
