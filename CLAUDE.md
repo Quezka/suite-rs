@@ -85,3 +85,10 @@ merged `quire-rust-port` -> main ; ver `0.57.0` @ `crates/quire/Cargo.toml`
 release @ Quezka/quire repo: ci builds `quire-rs` @ `suite-rs.ref` -> `quire_<ver>_amd64.deb` (`/opt/quire/Quire` + `/usr/bin/quire` = python layout) + `Quire-<ver>-windows-x64-setup.exe` (same AppId) => quay + in-app updater see it
 new release: bump ver here -> push main -> quire repo: `suite-rs.ref` + CHANGELOG + `quire/__init__.py` ver (android versionName) -> tag `v<ver>`
 single instance `infrastructure/single_instance.rs` (`quire.sock` | port `47613`) ; `--water` ; `--write-icon`
+## ligature rust (2026-12-04)
+`crates/ligature` = python ligature 0.22 port ; parity `tools/ligature_fixtures.py` (run w/ `../ligature/.venv/bin/python`) -> json/sql/tables fixtures ; same sql 4 dialects
+scene.rs = shapes for screen (painter.rs) + export (export.rs svg -> resvg png -> genpdf a4)
+messages: `python3 tools/app_messages.py <app>` (generic, any python app w/ locales it/ru)
+release @ Quezka/ligature (`suite-rs.ref`, `scripts/build_deb.sh` = python layout `/opt/ligature/Ligature`)
+`cargo check -j 2 -p <crate>` @ laptop ok (no link) ; build/test/run = ci only
+kit: `App::close_requested` (false = ask first), icons redo/zoom/fit/swap/pointer/entity/relationship/inherit/class/align/side-panel/database
