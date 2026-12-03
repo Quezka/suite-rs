@@ -30,6 +30,9 @@ pub struct ModelService {
     welded: Welded,
 }
 
+/// a model read from disk, for the ui to hand back to `adopt`
+pub type Loaded = Mesh;
+
 /// read on a worker: (path, mesh | error)
 pub type OpenJob = Box<dyn FnOnce() -> (String, AppResult<Mesh>) + Send>;
 

@@ -15,7 +15,7 @@ use super::viewer::Viewer;
 use crate::application::errors::AppResult;
 use crate::application::models::ModelService;
 use crate::application::records::{AnalysisRecord, ShadingRecord};
-use crate::domain::mesh::Mesh;
+use crate::application::models::Loaded as Mesh;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const HOMEPAGE: &str = "https://github.com/Quezka/facet";
