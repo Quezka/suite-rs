@@ -42,6 +42,7 @@ pub struct Services {
     pub notifier: Rc<dyn super::ports::Notifier>,
     pub diagrams: Rc<dyn super::ports::DiagramEditor>,
     pub storage: Rc<dyn super::ports::Storage>,
+    pub opener: Rc<dyn super::ports::FileOpener>,
     /// saved passwords, this device only
     pub vault: VaultService,
     pub ideas: Rc<IdeaService>,

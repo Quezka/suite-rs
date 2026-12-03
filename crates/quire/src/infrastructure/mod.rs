@@ -10,6 +10,7 @@ pub mod http;
 pub mod login_item;
 pub mod ligature;
 pub mod notify;
+pub mod opener;
 pub mod paths;
 pub mod quiet;
 pub mod quire_server;

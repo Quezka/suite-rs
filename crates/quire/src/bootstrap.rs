@@ -110,6 +110,7 @@ pub fn wire(db: Rc<Database>, o: Overrides) -> Services {
         water: WaterService { logs: Rc::new(SqliteWater(db.clone())), settings: settings.clone(), clock: clock.clone(), bus: bus.clone(), last_reminder: Cell::new(None) },
         medicine: MedicineService { repo: Rc::new(SqliteMedicines(db.clone())), clock: clock.clone(), bus: bus.clone(), reminded: RefCell::default() },
         storage: db.clone(),
+        opener: Rc::new(crate::infrastructure::opener::SystemOpener),
         diagrams: Rc::new(crate::infrastructure::ligature::LigatureApp { folder: crate::infrastructure::paths::data_dir().join("diagrams") }),
         notifier: o.notifier.unwrap_or_else(|| Rc::new(crate::infrastructure::notify::SystemNotifier { settings: settings.clone() })),
         vault: crate::application::vault::VaultService::new(

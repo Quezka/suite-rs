@@ -312,6 +312,20 @@ impl SchoolSyncService {
         register.open_notice(notice).map_err(register_error)
     }
 
+    /// a notice's attachment (network, any thread)
+    pub fn notice_attachment(register: &dyn SchoolRegister, credentials: Option<Credentials>, notice: &Notice, number: i32) -> AppResult<Vec<u8>> {
+        let c = credentials.ok_or_else(|| AppError::Register(format!("Connect your {} account first.", register.name())))?;
+        register.login(&c).map_err(register_error)?;
+        register.notice_attachment(notice, number).map_err(register_error)
+    }
+
+    /// a school document's file (network, any thread)
+    pub fn document_file(register: &dyn SchoolRegister, credentials: Option<Credentials>, d: &crate::domain::register::SchoolDocument) -> AppResult<Vec<u8>> {
+        let c = credentials.ok_or_else(|| AppError::Register(format!("Connect your {} account first.", register.name())))?;
+        register.login(&c).map_err(register_error)?;
+        register.document_file(d).map_err(register_error)
+    }
+
     pub fn mark_notice_read(&self, id: &str) -> AppResult {
         self.records.set_notice_read(id)?;
         self.bus.publish(Topic::School);

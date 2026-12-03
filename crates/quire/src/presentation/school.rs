@@ -44,12 +44,17 @@ pub struct SchoolPage {
     /// last sync's news + problems (= python "What's new" card)
     news: Vec<String>,
     failed_parts: bool,
+    unread_only: bool,
+    /// notice open in the dialog (its attachments)
+    reading_notice: Option<crate::domain::register::Notice>,
+    /// download running: (file name, bytes)
+    download: Option<Receiver<(String, AppResult<Vec<u8>>)>>,
 }
 
 impl Default for SchoolPage {
     fn default() -> Self {
         Self { tab: Tab::Grades, username: String::new(), password: String::new(), notice: Notice::default(), syncing: None,
-            open_subject: None, target: crate::domain::model::PASS_MARK, tests: 1, reading: None, reading_rx: None, news: Vec::new(), failed_parts: false }
+            open_subject: None, target: crate::domain::model::PASS_MARK, tests: 1, reading: None, reading_rx: None, news: Vec::new(), failed_parts: false, unread_only: false, reading_notice: None, download: None }
     }
 }
 
@@ -194,7 +199,7 @@ impl SchoolPage {
                 Tab::Absences => self.absences(ui, th, s),
                 Tab::Notices => { self.notices(ui, th, s); self.reading(ui, th, s); }
                 Tab::Lessons => self.lessons(ui, th, s),
-                Tab::Books => self.books(ui, th, s),
+                Tab::Books => { self.poll_download(ui, s); self.books(ui, th, s); }
             }
         });
     }
@@ -313,13 +318,19 @@ impl SchoolPage {
     }
 
     fn notices(&mut self, ui: &mut Ui, th: &Tokens, s: &Services) {
-        let notices = s.school.notices().unwrap_or_default();
+        let notices: Vec<_> = s.school.notices().unwrap_or_default().into_iter().filter(|n| !self.unread_only || !n.read).collect();
         w::card(ui, th, |ui| {
+            if w::filter_chip(ui, th, &t("Unread only"), self.unread_only) {
+                self.unread_only = !self.unread_only;
+            }
             if notices.is_empty() {
                 ui.label(w::text(t("Nothing on the noticeboard."), 15.0, th.muted, Weight::Regular));
             }
             for n in notices.iter().take(40) {
-                let detail = format!("{} · {}{}", n.published.format("%d/%m/%Y"), n.category, if n.read { String::new() } else { format!(" · {}", t("new")) });
+                let mut detail = format!("{} · {}{}", n.published.format("%d/%m/%Y"), n.category, if n.read { String::new() } else { format!(" · {}", t("new")) });
+                if !n.attachments.is_empty() {
+                    detail = format!("{detail} · {}", super::i18n::plural(n.attachments.len() as i64, "attachment", None));
+                }
                 if w::list_row(ui, th, "bell", &n.title, &detail, true) {
                     // text from the register on a thread; read mark once it came
                     let (tx, rx) = channel();
@@ -330,13 +341,26 @@ impl SchoolPage {
                         let _ = tx.send(SchoolSyncService::notice_text(&*register, credentials, &notice));
                     });
                     self.reading = Some((n.external_id.clone(), n.title.clone(), None));
+                    self.reading_notice = Some(n.clone());
                     self.reading_rx = Some(rx);
                 }
             }
         });
     }
 
+    fn poll_download(&mut self, ui: &Ui, s: &Services) {
+        let Some(rx) = &self.download else { return };
+        ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
+        if let Ok((name, r)) = rx.try_recv() {
+            self.download = None;
+            if let Err(e) = r.and_then(|data| s.opener.open_bytes(&data, &name)) {
+                self.notice.fail(t(&e.to_string()));
+            }
+        }
+    }
+
     fn reading(&mut self, ui: &mut Ui, th: &Tokens, s: &Services) {
+        self.poll_download(ui, s);
         if let Some(rx) = &self.reading_rx {
             ui.ctx().request_repaint_after(std::time::Duration::from_millis(250));
             if let Ok(r) = rx.try_recv() {
@@ -358,9 +382,36 @@ impl SchoolPage {
         let Some((_, title, body)) = &self.reading else { return };
         let mut close = false;
         let out = f::dialog(ui.ctx(), th, egui::Id::NULL.with("quire-notice"), title, |ui| {
+            let attachments = self.reading_notice.as_ref().map(|n| n.attachments.clone()).unwrap_or_default();
             match body {
+                Some(text) if text.trim().is_empty() => {
+                    let empty = if attachments.is_empty() { t("This notice has no text.") } else { t("The notice is in the attachments.") };
+                    ui.label(w::text(empty, 15.0, th.muted, Weight::Regular));
+                }
                 Some(text) => { ui.label(w::text(text.trim(), 15.0, th.text, Weight::Regular)); }
                 None => { ui.label(w::text(t("Loading…"), 15.0, th.muted, Weight::Regular)); }
+            }
+            if !attachments.is_empty() {
+                ui.add_space(6.0);
+                ui.label(w::text(t("Attachments"), 14.0, th.muted, Weight::Medium));
+                for a in &attachments {
+                    let name = if a.file_name.is_empty() { tf("Attachment {number}", &[("number", &a.number.to_string())]) } else { a.file_name.clone() };
+                    if w::list_row(ui, th, "file-text", &name, "", true) && self.download.is_none() {
+                        if let Some(notice) = self.reading_notice.clone() {
+                            let (tx, rx) = channel();
+                            let register = s.school_sync.register.clone();
+                            let credentials = s.school_sync.login_for_phone();
+                            let (number, file) = (a.number, if a.file_name.is_empty() { format!("notice-{}.pdf", a.number) } else { a.file_name.clone() });
+                            std::thread::spawn(move || {
+                                let _ = tx.send((file, SchoolSyncService::notice_attachment(&*register, credentials, &notice, number)));
+                            });
+                            self.download = Some(rx);
+                        }
+                    }
+                }
+                if self.download.is_some() {
+                    ui.label(w::text(t("Downloading…"), 13.0, th.muted, Weight::Regular));
+                }
             }
             close = f::dialog_buttons(ui, th, &[(&t("Close"), Kind::Filled)]).is_some();
         });
@@ -464,8 +515,20 @@ impl SchoolPage {
             for d in &documents {
                 let kind = if d.kind == DocumentKind::Report { t("Report card") } else { super::i18n::c("school", "Document") };
                 let title = if d.title.is_empty() { t("Document") } else { d.title.clone() };
-                if w::list_row(ui, th, "file-text", &title, &kind, !d.link.is_empty()) && !d.link.is_empty() {
-                    ui.ctx().open_url(egui::OpenUrl::new_tab(&d.link));
+                if w::list_row(ui, th, "file-text", &title, &kind, true) {
+                    if !d.link.is_empty() {
+                        ui.ctx().open_url(egui::OpenUrl::new_tab(&d.link)); // report cards: a web page
+                    } else if self.download.is_none() {
+                        let (tx, rx) = channel();
+                        let register = s.school_sync.register.clone();
+                        let credentials = s.school_sync.login_for_phone();
+                        let (doc, file) = (d.clone(), format!("{}.pdf", title));
+                        std::thread::spawn(move || {
+                            let _ = tx.send((file, SchoolSyncService::document_file(&*register, credentials, &doc)));
+                        });
+                        self.download = Some(rx);
+                        self.notice.say(t("Downloading…"));
+                    }
                 }
             }
         });

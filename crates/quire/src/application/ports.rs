@@ -462,3 +462,8 @@ pub trait Storage {
     /// show its folder in the file manager
     fn open_folder(&self);
 }
+
+/// a downloaded file shown in the system's viewer (= python `school_panels.open_file`)
+pub trait FileOpener {
+    fn open_bytes(&self, data: &[u8], file_name: &str) -> AppResult;
+}
