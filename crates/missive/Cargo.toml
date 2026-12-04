@@ -1,0 +1,32 @@
+[package]
+name = "missive"
+version = "0.17.0"
+description = "Missive: a calm mail client (IMAP reading, SMTP sending, Google/Microsoft sign-in). Rust rewrite of the Python app."
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+autobins = false
+
+[[bin]]
+name = "missive"
+path = "src/main.rs"
+
+[dependencies]
+quezka-kit = { path = "../kit" }
+egui.workspace = true
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+regex = "1"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+webpki-roots = "0.26"
+mail-parser = "0.11"
+ureq = "2.12"
+base64 = "0.22"
+sha2 = "0.10"
+getrandom = "0.2"
+keyring = { version = "3.6", features = ["async-secret-service", "async-io", "crypto-rust", "windows-native"] }
+open = "5"
+rfd = "0.15"
