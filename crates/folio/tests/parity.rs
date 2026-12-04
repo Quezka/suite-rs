@@ -129,7 +129,7 @@ fn python_database_reads_the_same() {
     let path = tmp_copy("read");
     let ws = workspace(&path);
     let tables: Vec<Value> = ws.tables().unwrap().iter().map(|t| json!([t.name, t.row_count, t.locked, t.fields.iter().map(|f| json!([f.name, f.ftype.key(), f.primary_key,
-        f.autonumber, f.required, f.unique, if f.default.is_empty() { Value::Null } else { json!(f.default) }, f.ref_table, f.ref_field, f.on_delete, f.currency])).collect::<Vec<_>>()])).collect();
+        f.autonumber, f.required, f.unique, f.default, f.ref_table, f.ref_field, f.on_delete, f.currency])).collect::<Vec<_>>()])).collect();
     assert_eq!(Value::Array(tables), f["store"]["tables"]);
     let rels: Vec<Value> = ws.relationships().unwrap().iter().map(|r| json!([r.child, r.child_field, r.parent, r.parent_field, r.on_delete])).collect();
     assert_eq!(Value::Array(rels), f["store"]["relationships"]);
