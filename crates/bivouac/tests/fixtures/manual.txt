@@ -1,0 +1,60 @@
+                                 Indice
+                                 PARTE 0: FONDAMENTA ........................................ 3
+                                 Capitolo 0.1: Primo capitolo di prova ........................ 4
+                                 Capitolo R1: Recon di prova .................................. 6
+                                 Appendice A: Cheatsheet consolidato .......................... 8
+                                 PARTE 0: FONDAMENTA
+                                 Capitolo 0.1: Primo capitolo di prova
+                                 Capitolo di prova. Leggibile in 5 minuti.
+
+                                 0.1.1: La prima sezione
+                                 Testo della sezione.
+CYBEARLY|1111-2222-3333|Scuola di Prova
+onavlisetnoM|3333-2222-1111|YLRAEBYC   Altro testo.
+                                                                    S.r.l.
+                                 Partita IVA 00000000000                                  www.bearit.com
+                                 Recap del Capitolo 0.1
+                                 Cosa hai imparato
+                                 •                            Il primo punto, che va a
+                                                              capo su due righe.
+                                 •                            Il secondo punto.
+                                 Concetti chiave in tabella
+
+                                            Termine                     Significato
+
+                                            CIA triad                   Riservatezza, integrità,
+                                                                        disponibilità
+
+                                            SOC                        Centro operativo
+                                 Risorse per approfondire
+                                 •                            esempio.org
+                                 Mini-quiz di autovalutazione
+                                 1. Una domanda
+                                 su due righe?
+                                 Risposta. La risposta.
+                                 Capitolo completato. Prossimo: Cap R1.
+                                 PARTE 4: RED TRACK
+                                 Capitolo R1: Recon di prova
+                                 Capitolo Red Track.
+
+                                 R1.1: Nmap
+                                 Testo.
+                                 Recap del Capitolo R1
+                                 Cosa è stato imparato
+                                 •                            Recon prima di tutto.
+                                 Mini-quiz di autovalutazione
+                                 1. Cosa fa -sV?
+                                 Risposta. Rileva le versioni.
+                                 Capitolo completato.
+                                 PARTE 5: APPENDICI
+                                 Appendice A: Cheatsheet consolidato
+                                 A.1: Recon (Cap R1)
+                                 Port scanning
+
+                                                     nmap -sV target
+                                                     nmap -p- target
+                                 Appendice B: Glossario
+                                 A
+                                 •                            AD (Active Directory). Gestione identità. Molto usato.
+                                 •                            ATT&CK. Vedi MITRE ATT&CK.
+                                 Appendice C: Bibliografia

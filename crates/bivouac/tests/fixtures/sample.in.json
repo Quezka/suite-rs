@@ -1,0 +1,82 @@
+{
+ "format": 1,
+ "id": "demo-ctf",
+ "title": "Demo CTF",
+ "event": "Demo CTF finals",
+ "chapters": [
+  {
+   "id": "1",
+   "title": "Crypto",
+   "part": "Warm-up",
+   "page": 2,
+   "summary": [
+    "XOR is its own inverse."
+   ],
+   "concept_headers": [
+    "Term",
+    "Meaning"
+   ],
+   "concepts": [
+    {
+     "term": "XOR",
+     "meaning": "Bitwise exclusive or"
+    },
+    {
+     "term": "Base64",
+     "meaning": "Binary-to-text encoding",
+     "example": "aGk="
+    },
+    {
+     "term": "ROT13",
+     "meaning": "Caesar shift by 13"
+    }
+   ],
+   "quiz": [
+    {
+     "question": "Is Base64 encryption?",
+     "answer": "No, it's an encoding."
+    }
+   ],
+   "sections": [
+    {
+     "title": "1.1 Encodings",
+     "page": 3
+    }
+   ]
+  },
+  {
+   "id": "2",
+   "title": "Web",
+   "part": "Red",
+   "concepts": [
+    {
+     "term": "XSS",
+     "meaning": "Script injected into a page"
+    },
+    {
+     "term": "SQLi",
+     "meaning": "Query injection"
+    }
+   ]
+  }
+ ],
+ "glossary": [
+  {
+   "term": "CTF",
+   "definition": "Capture the flag"
+  },
+  {
+   "term": "Flag",
+   "definition": "The secret string you submit"
+  }
+ ],
+ "cheatsheet": [
+  {
+   "section": "Recon",
+   "title": "Nmap",
+   "lines": [
+    "nmap -sV target"
+   ]
+  }
+ ]
+}

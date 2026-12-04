@@ -1,0 +1,99 @@
+{
+ "overview": [
+  1,
+  5,
+  0,
+  3,
+  8,
+  3,
+  1,
+  1,
+  [
+   [
+    "1",
+    0,
+    2,
+    4,
+    true
+   ],
+   [
+    "2",
+    0,
+    0,
+    2,
+    false
+   ]
+  ]
+ ],
+ "queue": [
+  [
+   "k:1:base64",
+   false,
+   0
+  ],
+  [
+   "k:1:rot13",
+   true,
+   0
+  ],
+  [
+   "q:1:0",
+   true,
+   0
+  ],
+  [
+   "k:2:xss",
+   true,
+   0
+  ],
+  [
+   "k:2:sqli",
+   true,
+   0
+  ],
+  [
+   "g:flag",
+   true,
+   0
+  ]
+ ],
+ "scopes": [
+  [
+   "all",
+   "Everything",
+   8,
+   1
+  ],
+  [
+   "glossary",
+   "Glossary",
+   2,
+   0
+  ],
+  [
+   "ch:1",
+   "1 \u00b7 Crypto",
+   4,
+   1
+  ],
+  [
+   "ch:2",
+   "2 \u00b7 Web",
+   2,
+   0
+  ]
+ ],
+ "digest": [
+  [
+   "1",
+   [],
+   [
+    "Base64"
+   ]
+  ]
+ ],
+ "glossary": [
+  "CTF",
+  "Flag"
+ ]
+}

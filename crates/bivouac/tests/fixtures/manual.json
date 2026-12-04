@@ -1,0 +1,104 @@
+{
+ "format": 1,
+ "id": "cybearly-2099",
+ "title": "Cybearly 2027 — Campo base",
+ "subtitle": "Manuale operativo Mirror Match",
+ "event": "Cybearly 2027",
+ "language": "it",
+ "chapters": [
+  {
+   "id": "0.1",
+   "part": "Fondamenta",
+   "title": "Primo capitolo di prova",
+   "blurb": "Capitolo di prova. Leggibile in 5 minuti.",
+   "summary": [
+    "Il primo punto, che va a capo su due righe.",
+    "Il secondo punto."
+   ],
+   "concept_headers": [
+    "Termine",
+    "Significato"
+   ],
+   "concepts": [
+    {
+     "term": "CIA triad",
+     "meaning": "Riservatezza, integrità, disponibilità"
+    },
+    {
+     "term": "SOC",
+     "meaning": "Centro operativo"
+    }
+   ],
+   "resources": [
+    "esempio.org"
+   ],
+   "quiz": [
+    {
+     "question": "Una domanda su due righe?",
+     "answer": "La risposta."
+    }
+   ],
+   "page": 1,
+   "sections": [
+    {
+     "title": "0.1.1 La prima sezione",
+     "page": 1
+    },
+    {
+     "title": "Recap",
+     "page": 2
+    }
+   ]
+  },
+  {
+   "id": "R1",
+   "part": "Red Track",
+   "title": "Recon di prova",
+   "blurb": "Capitolo Red Track.",
+   "summary": [
+    "Recon prima di tutto."
+   ],
+   "concept_headers": [],
+   "concepts": [],
+   "resources": [],
+   "quiz": [
+    {
+     "question": "Cosa fa -sV?",
+     "answer": "Rileva le versioni."
+    }
+   ],
+   "page": 3,
+   "sections": [
+    {
+     "title": "R1.1 Nmap",
+     "page": 3
+    },
+    {
+     "title": "Recap",
+     "page": 3
+    }
+   ]
+  }
+ ],
+ "glossary": [
+  {
+   "term": "AD (Active Directory)",
+   "definition": "Gestione identità. Molto usato."
+  },
+  {
+   "term": "ATT&CK",
+   "definition": "Vedi MITRE ATT&CK."
+  }
+ ],
+ "cheatsheet": [
+  {
+   "section": "Recon (Cap R1)",
+   "title": "Port scanning",
+   "lines": [
+    "nmap -sV target",
+    "nmap -p- target"
+   ]
+  }
+ ],
+ "cards": []
+}
