@@ -51,13 +51,19 @@ fn raw_header(raw: &[u8], name: &str) -> String {
 }
 
 fn decoded_addresses(msg: &mail_parser::Message, raw: &[u8], name: &str) -> Vec<Address> {
+    let name_key = name;
     let parsed = match name {
         "From" => msg.from(),
         "To" => msg.to(),
         _ => msg.cc(),
     };
     match parsed {
-        Some(list) => list.iter().filter_map(|a| a.address.as_ref().map(|e| Address { email: e.to_string(), name: a.name.as_deref().unwrap_or("").trim().to_string() }))
+        Some(list) => list.iter().filter_map(|a| a.address.as_ref().map(|e| {
+                // python header policy drops comments: "a@b (Anna)" has no name
+                let name = a.name.as_deref().unwrap_or("").trim().to_string();
+                let comment = !name.is_empty() && raw_header(raw, name_key).contains(&format!("({name})"));
+                Address { email: e.to_string(), name: if comment { String::new() } else { name } }
+            }))
             .filter(|a| !a.email.is_empty()).collect(),
         None => addresses(&raw_header(raw, name)),
     }

@@ -3,7 +3,7 @@
 use super::model::Address;
 
 /// split on commas outside quotes, <> and ()
-fn parts(text: &str) -> Vec<String> {
+pub fn parts(text: &str) -> Vec<String> {
     let (mut out, mut cur, mut quote, mut angle, mut paren, mut esc) = (Vec::new(), String::new(), false, false, 0, false);
     for c in text.chars() {
         if esc {
