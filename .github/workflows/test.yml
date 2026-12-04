@@ -64,6 +64,15 @@ jobs:
             done
           done
           cargo run -q -p gantry -- crates/gantry/tests/fixtures/sample.gan --page plan --screenshot shots/gantry-sample.png --width 1240 --height 800 || true
+      - name: Screenshots of Bivouac
+        run: |
+          mkdir -p shots
+          cargo run -q -p bivouac -- --screenshot shots/bivouac-empty.png --width 1240 --height 800 || true
+          for page in overview chapters digest practice glossary cheatsheet; do
+            for theme in "" "--dark"; do
+              cargo run -q -p bivouac -- --pack crates/bivouac/tests/fixtures/sample.in.json --page $page --screenshot "shots/bivouac-$page${theme:+-dark}.png" $theme --width 1240 --height 800 || true
+            done
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: quire-screens
