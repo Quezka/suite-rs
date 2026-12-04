@@ -321,8 +321,10 @@ impl BivouacWindow {
                 ui.label(w::text(tf("{read} of {total} chapters read", &[("read", &o.chapters_read.to_string()), ("total", &o.chapters.len().to_string())]),
                                  14.0, th.muted, Weight::Regular));
                 for c in &o.chapters {
-                    let detail = format!("{} · {}", tf("{known}/{cards} cards known", &[("known", &c.known.to_string()), ("cards", &c.cards.to_string())]),
-                                         if c.read { t("read") } else { String::new() });
+                    let mut detail = tf("{known}/{cards} cards known", &[("known", &c.known.to_string()), ("cards", &c.cards.to_string())]);
+                    if c.read {
+                        detail = format!("{detail} · {}", t("read"));
+                    }
                     if w::list_row(ui, th, if c.read { "check" } else { "book-open" }, &format!("{} · {}", c.id, c.title), &detail, true) {
                         self.chapter = Some(c.id.clone());
                         self.page = Page::Chapters;
