@@ -1,4 +1,4 @@
-//! mail as rest of app sees it (= python `domain/model.py`) ; no imap, sqlite, egui
+//! mail as rest of app sees it (= python `domain/model.py`) ; pure: no network, files, screen
 
 use chrono::NaiveDateTime;
 

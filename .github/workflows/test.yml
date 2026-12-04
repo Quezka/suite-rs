@@ -73,6 +73,14 @@ jobs:
               cargo run -q -p bivouac -- --pack crates/bivouac/tests/fixtures/sample.in.json --page $page --screenshot "shots/bivouac-$page${theme:+-dark}.png" $theme --width 1240 --height 800 || true
             done
           done
+      - name: Screenshots of Missive
+        run: |
+          mkdir -p shots
+          for page in list reader compose account settings; do
+            for theme in "" "--dark"; do
+              cargo run -q -p missive -- --demo --page $page --screenshot "shots/missive-$page${theme:+-dark}.png" $theme --width 1240 --height 800 || true
+            done
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: quire-screens
