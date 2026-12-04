@@ -92,3 +92,8 @@ messages: `python3 tools/app_messages.py <app>` (generic, any python app w/ loca
 release @ Quezka/ligature (`suite-rs.ref`, `scripts/build_deb.sh` = python layout `/opt/ligature/Ligature`)
 `cargo check -j 2 -p <crate>` @ laptop ok (no link) ; build/test/run = ci only
 kit: `App::close_requested` (false = ask first), icons redo/zoom/fit/swap/pointer/entity/relationship/inherit/class/align/side-panel/database
+## facet / gantry / bivouac rust (2026-12-04)
+released: facet `0.11.0`, gantry `0.17.0`, bivouac `0.17.0` ; each repo `suite-rs.ref` + `rust_release.py <app> <App>`
+bivouac: fixtures = `tests/fakes.py` made-up manual only (! never real cybearly text) ; poppler: deb dep `poppler-utils`, windows bundle `app/poppler`
+next: missive -> folio -> stagno -> natter ; phone apps = ask user first
+git.lan unreachable away from home => push `lan` later
