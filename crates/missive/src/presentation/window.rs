@@ -1122,7 +1122,7 @@ impl MissiveWindow {
             f::field(ui, th, &t("Email address"), &mut a.draft.address, "name@example.org");
             ui.label(w::text(t("Sign in with"), 13.0, th.muted, Weight::Medium));
             let methods = ["password", "google", "microsoft"];
-            let names = [t("Password"), t("Google"), t("Microsoft (Outlook, Hotmail, Microsoft 365)")];
+            let names = [t("Password"), t("Google"), "Microsoft".to_string()];
             let refs: Vec<&str> = names.iter().map(String::as_str).collect();
             if let Some(i) = w::segmented(ui, th, &refs, methods.iter().position(|m| *m == a.draft.auth).unwrap_or(0)) {
                 a.draft.auth = methods[i].into();
@@ -1322,7 +1322,11 @@ impl MissiveWindow {
     pub fn open_first(&mut self) {
         self.reload_list();
         if let Some(t) = self.list.first().cloned() {
-            self.open_thread(&t);
+            self.current = Some(t.id.clone());
+            if let Some(k) = t.keys.last() {
+                let r = self.svc.open(k, false, true);
+                self.opened(r);
+            }
         }
     }
 }
