@@ -1,0 +1,2975 @@
+{
+ "coerce": [
+  [
+   "",
+   "text",
+   null
+  ],
+  [
+   "",
+   "longtext",
+   null
+  ],
+  [
+   "",
+   "integer",
+   null
+  ],
+  [
+   "",
+   "number",
+   null
+  ],
+  [
+   "",
+   "currency",
+   null
+  ],
+  [
+   "",
+   "yesno",
+   null
+  ],
+  [
+   "",
+   "date",
+   null
+  ],
+  [
+   "",
+   "datetime",
+   null
+  ],
+  [
+   " ",
+   "text",
+   " "
+  ],
+  [
+   " ",
+   "longtext",
+   " "
+  ],
+  [
+   " ",
+   "integer",
+   null
+  ],
+  [
+   " ",
+   "number",
+   null
+  ],
+  [
+   " ",
+   "currency",
+   null
+  ],
+  [
+   " ",
+   "yesno",
+   null
+  ],
+  [
+   " ",
+   "date",
+   null
+  ],
+  [
+   " ",
+   "datetime",
+   null
+  ],
+  [
+   "12",
+   "text",
+   "12"
+  ],
+  [
+   "12",
+   "longtext",
+   "12"
+  ],
+  [
+   "12",
+   "integer",
+   12
+  ],
+  [
+   "12",
+   "number",
+   {
+    "r": 12.0
+   }
+  ],
+  [
+   "12",
+   "currency",
+   {
+    "r": 12.0
+   }
+  ],
+  [
+   "12",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "12",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "12",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "+7",
+   "text",
+   "+7"
+  ],
+  [
+   "+7",
+   "longtext",
+   "+7"
+  ],
+  [
+   "+7",
+   "integer",
+   7
+  ],
+  [
+   "+7",
+   "number",
+   {
+    "r": 7.0
+   }
+  ],
+  [
+   "+7",
+   "currency",
+   {
+    "r": 7.0
+   }
+  ],
+  [
+   "+7",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "+7",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "+7",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "1_000",
+   "text",
+   "1_000"
+  ],
+  [
+   "1_000",
+   "longtext",
+   "1_000"
+  ],
+  [
+   "1_000",
+   "integer",
+   1000
+  ],
+  [
+   "1_000",
+   "number",
+   {
+    "r": 1000.0
+   }
+  ],
+  [
+   "1_000",
+   "currency",
+   {
+    "r": 1000.0
+   }
+  ],
+  [
+   "1_000",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "1_000",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "1_000",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "3.0",
+   "text",
+   "3.0"
+  ],
+  [
+   "3.0",
+   "longtext",
+   "3.0"
+  ],
+  [
+   "3.0",
+   "integer",
+   3
+  ],
+  [
+   "3.0",
+   "number",
+   {
+    "r": 3.0
+   }
+  ],
+  [
+   "3.0",
+   "currency",
+   {
+    "r": 3.0
+   }
+  ],
+  [
+   "3.0",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "3.0",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "3.0",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "3,5",
+   "text",
+   "3,5"
+  ],
+  [
+   "3,5",
+   "longtext",
+   "3,5"
+  ],
+  [
+   "3,5",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "3,5",
+   "number",
+   {
+    "r": 3.5
+   }
+  ],
+  [
+   "3,5",
+   "currency",
+   {
+    "r": 3.5
+   }
+  ],
+  [
+   "3,5",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "3,5",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "3,5",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "1.234,50",
+   "text",
+   "1.234,50"
+  ],
+  [
+   "1.234,50",
+   "longtext",
+   "1.234,50"
+  ],
+  [
+   "1.234,50",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "1.234,50",
+   "number",
+   {
+    "r": 1234.5
+   }
+  ],
+  [
+   "1.234,50",
+   "currency",
+   {
+    "r": 1234.5
+   }
+  ],
+  [
+   "1.234,50",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "1.234,50",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "1.234,50",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "1,234.50",
+   "text",
+   "1,234.50"
+  ],
+  [
+   "1,234.50",
+   "longtext",
+   "1,234.50"
+  ],
+  [
+   "1,234.50",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "1,234.50",
+   "number",
+   {
+    "r": 1234.5
+   }
+  ],
+  [
+   "1,234.50",
+   "currency",
+   {
+    "r": 1234.5
+   }
+  ],
+  [
+   "1,234.50",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "1,234.50",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "1,234.50",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "€ 12,50",
+   "text",
+   "€ 12,50"
+  ],
+  [
+   "€ 12,50",
+   "longtext",
+   "€ 12,50"
+  ],
+  [
+   "€ 12,50",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "€ 12,50",
+   "number",
+   {
+    "r": 12.5
+   }
+  ],
+  [
+   "€ 12,50",
+   "currency",
+   {
+    "r": 12.5
+   }
+  ],
+  [
+   "€ 12,50",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "€ 12,50",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "€ 12,50",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "12.50 EUR",
+   "text",
+   "12.50 EUR"
+  ],
+  [
+   "12.50 EUR",
+   "longtext",
+   "12.50 EUR"
+  ],
+  [
+   "12.50 EUR",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "12.50 EUR",
+   "number",
+   {
+    "r": 12.5
+   }
+  ],
+  [
+   "12.50 EUR",
+   "currency",
+   {
+    "r": 12.5
+   }
+  ],
+  [
+   "12.50 EUR",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "12.50 EUR",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "12.50 EUR",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "$3",
+   "text",
+   "$3"
+  ],
+  [
+   "$3",
+   "longtext",
+   "$3"
+  ],
+  [
+   "$3",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "$3",
+   "number",
+   {
+    "r": 3.0
+   }
+  ],
+  [
+   "$3",
+   "currency",
+   {
+    "r": 3.0
+   }
+  ],
+  [
+   "$3",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "$3",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "$3",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "abc",
+   "text",
+   "abc"
+  ],
+  [
+   "abc",
+   "longtext",
+   "abc"
+  ],
+  [
+   "abc",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "abc",
+   "number",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "abc",
+   "currency",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "abc",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "abc",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "abc",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "yes",
+   "text",
+   "yes"
+  ],
+  [
+   "yes",
+   "longtext",
+   "yes"
+  ],
+  [
+   "yes",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "yes",
+   "number",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "yes",
+   "currency",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "yes",
+   "yesno",
+   1
+  ],
+  [
+   "yes",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "yes",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "No",
+   "text",
+   "No"
+  ],
+  [
+   "No",
+   "longtext",
+   "No"
+  ],
+  [
+   "No",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "No",
+   "number",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "No",
+   "currency",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "No",
+   "yesno",
+   0
+  ],
+  [
+   "No",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "No",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "sì",
+   "text",
+   "sì"
+  ],
+  [
+   "sì",
+   "longtext",
+   "sì"
+  ],
+  [
+   "sì",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "sì",
+   "number",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "sì",
+   "currency",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "sì",
+   "yesno",
+   1
+  ],
+  [
+   "sì",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "sì",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "✓",
+   "text",
+   "✓"
+  ],
+  [
+   "✓",
+   "longtext",
+   "✓"
+  ],
+  [
+   "✓",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "✓",
+   "number",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "✓",
+   "currency",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "✓",
+   "yesno",
+   1
+  ],
+  [
+   "✓",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "✓",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "2026-10-20",
+   "text",
+   "2026-10-20"
+  ],
+  [
+   "2026-10-20",
+   "longtext",
+   "2026-10-20"
+  ],
+  [
+   "2026-10-20",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "2026-10-20",
+   "number",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "2026-10-20",
+   "currency",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "2026-10-20",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "2026-10-20",
+   "date",
+   "2026-10-20"
+  ],
+  [
+   "2026-10-20",
+   "datetime",
+   "2026-10-20 00:00:00"
+  ],
+  [
+   "20/10/2026",
+   "text",
+   "20/10/2026"
+  ],
+  [
+   "20/10/2026",
+   "longtext",
+   "20/10/2026"
+  ],
+  [
+   "20/10/2026",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "20/10/2026",
+   "number",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "20/10/2026",
+   "currency",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "20/10/2026",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "20/10/2026",
+   "date",
+   "2026-10-20"
+  ],
+  [
+   "20/10/2026",
+   "datetime",
+   "2026-10-20 00:00:00"
+  ],
+  [
+   "5.3.2026",
+   "text",
+   "5.3.2026"
+  ],
+  [
+   "5.3.2026",
+   "longtext",
+   "5.3.2026"
+  ],
+  [
+   "5.3.2026",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "5.3.2026",
+   "number",
+   {
+    "r": 532026.0
+   }
+  ],
+  [
+   "5.3.2026",
+   "currency",
+   {
+    "r": 532026.0
+   }
+  ],
+  [
+   "5.3.2026",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "5.3.2026",
+   "date",
+   "2026-03-05"
+  ],
+  [
+   "5.3.2026",
+   "datetime",
+   "2026-03-05 00:00:00"
+  ],
+  [
+   "2026-1-5",
+   "text",
+   "2026-1-5"
+  ],
+  [
+   "2026-1-5",
+   "longtext",
+   "2026-1-5"
+  ],
+  [
+   "2026-1-5",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "2026-1-5",
+   "number",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "2026-1-5",
+   "currency",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "2026-1-5",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "2026-1-5",
+   "date",
+   "2026-01-05"
+  ],
+  [
+   "2026-1-5",
+   "datetime",
+   "2026-01-05 00:00:00"
+  ],
+  [
+   "2026-02-30",
+   "text",
+   "2026-02-30"
+  ],
+  [
+   "2026-02-30",
+   "longtext",
+   "2026-02-30"
+  ],
+  [
+   "2026-02-30",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "2026-02-30",
+   "number",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "2026-02-30",
+   "currency",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "2026-02-30",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "2026-02-30",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "2026-02-30",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "2026-10-20 14:30",
+   "text",
+   "2026-10-20 14:30"
+  ],
+  [
+   "2026-10-20 14:30",
+   "longtext",
+   "2026-10-20 14:30"
+  ],
+  [
+   "2026-10-20 14:30",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "2026-10-20 14:30",
+   "number",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "2026-10-20 14:30",
+   "currency",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "2026-10-20 14:30",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "2026-10-20 14:30",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "2026-10-20 14:30",
+   "datetime",
+   "2026-10-20 14:30:00"
+  ],
+  [
+   "2026-10-20T08:05:09",
+   "text",
+   "2026-10-20T08:05:09"
+  ],
+  [
+   "2026-10-20T08:05:09",
+   "longtext",
+   "2026-10-20T08:05:09"
+  ],
+  [
+   "2026-10-20T08:05:09",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "2026-10-20T08:05:09",
+   "number",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "2026-10-20T08:05:09",
+   "currency",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "2026-10-20T08:05:09",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "2026-10-20T08:05:09",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "2026-10-20T08:05:09",
+   "datetime",
+   "2026-10-20 08:05:09"
+  ],
+  [
+   "20.10.2026 7:5",
+   "text",
+   "20.10.2026 7:5"
+  ],
+  [
+   "20.10.2026 7:5",
+   "longtext",
+   "20.10.2026 7:5"
+  ],
+  [
+   "20.10.2026 7:5",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "20.10.2026 7:5",
+   "number",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "20.10.2026 7:5",
+   "currency",
+   {
+    "err": "That isn't a number."
+   }
+  ],
+  [
+   "20.10.2026 7:5",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "20.10.2026 7:5",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "20.10.2026 7:5",
+   "datetime",
+   "2026-10-20 07:05:00"
+  ],
+  [
+   "1e3",
+   "text",
+   "1e3"
+  ],
+  [
+   "1e3",
+   "longtext",
+   "1e3"
+  ],
+  [
+   "1e3",
+   "integer",
+   1000
+  ],
+  [
+   "1e3",
+   "number",
+   {
+    "r": 1000.0
+   }
+  ],
+  [
+   "1e3",
+   "currency",
+   {
+    "r": 1000.0
+   }
+  ],
+  [
+   "1e3",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "1e3",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "1e3",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "0.12345",
+   "text",
+   "0.12345"
+  ],
+  [
+   "0.12345",
+   "longtext",
+   "0.12345"
+  ],
+  [
+   "0.12345",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "0.12345",
+   "number",
+   {
+    "r": 0.12345
+   }
+  ],
+  [
+   "0.12345",
+   "currency",
+   {
+    "r": 0.1235
+   }
+  ],
+  [
+   "0.12345",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "0.12345",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "0.12345",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "-0",
+   "text",
+   "-0"
+  ],
+  [
+   "-0",
+   "longtext",
+   "-0"
+  ],
+  [
+   "-0",
+   "integer",
+   0
+  ],
+  [
+   "-0",
+   "number",
+   {
+    "r": -0.0
+   }
+  ],
+  [
+   "-0",
+   "currency",
+   {
+    "r": -0.0
+   }
+  ],
+  [
+   "-0",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "-0",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "-0",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "1.2.3",
+   "text",
+   "1.2.3"
+  ],
+  [
+   "1.2.3",
+   "longtext",
+   "1.2.3"
+  ],
+  [
+   "1.2.3",
+   "integer",
+   {
+    "err": "That isn't a whole number."
+   }
+  ],
+  [
+   "1.2.3",
+   "number",
+   {
+    "r": 123.0
+   }
+  ],
+  [
+   "1.2.3",
+   "currency",
+   {
+    "r": 123.0
+   }
+  ],
+  [
+   "1.2.3",
+   "yesno",
+   {
+    "err": "Write yes or no."
+   }
+  ],
+  [
+   "1.2.3",
+   "date",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ],
+  [
+   "1.2.3",
+   "datetime",
+   {
+    "err": "That isn't a date. Write it like 2026-10-20."
+   }
+  ]
+ ],
+ "numbers": [
+  [
+   "",
+   null
+  ],
+  [
+   " ",
+   null
+  ],
+  [
+   "12",
+   12.0
+  ],
+  [
+   "+7",
+   7.0
+  ],
+  [
+   "1_000",
+   1000.0
+  ],
+  [
+   "3.0",
+   3.0
+  ],
+  [
+   "3,5",
+   3.5
+  ],
+  [
+   "1.234,50",
+   1234.5
+  ],
+  [
+   "1,234.50",
+   1234.5
+  ],
+  [
+   "€ 12,50",
+   12.5
+  ],
+  [
+   "12.50 EUR",
+   12.5
+  ],
+  [
+   "$3",
+   3.0
+  ],
+  [
+   "abc",
+   null
+  ],
+  [
+   "yes",
+   null
+  ],
+  [
+   "No",
+   null
+  ],
+  [
+   "sì",
+   null
+  ],
+  [
+   "✓",
+   null
+  ],
+  [
+   "2026-10-20",
+   null
+  ],
+  [
+   "20/10/2026",
+   null
+  ],
+  [
+   "5.3.2026",
+   532026.0
+  ],
+  [
+   "2026-1-5",
+   null
+  ],
+  [
+   "2026-02-30",
+   null
+  ],
+  [
+   "2026-10-20 14:30",
+   null
+  ],
+  [
+   "2026-10-20T08:05:09",
+   null
+  ],
+  [
+   "20.10.2026 7:5",
+   null
+  ],
+  [
+   "1e3",
+   1000.0
+  ],
+  [
+   "0.12345",
+   0.12345
+  ],
+  [
+   "-0",
+   -0.0
+  ],
+  [
+   "1.2.3",
+   123.0
+  ]
+ ],
+ "guess": [
+  [
+   [
+    "1",
+    "2",
+    "30"
+   ],
+   "integer",
+   ""
+  ],
+  [
+   [
+    "1",
+    "2.5"
+   ],
+   "number",
+   ""
+  ],
+  [
+   [
+    "007",
+    "8"
+   ],
+   "text",
+   ""
+  ],
+  [
+   [
+    "yes",
+    "no"
+   ],
+   "yesno",
+   ""
+  ],
+  [
+   [
+    "2026-01-01",
+    "01/02/2026"
+   ],
+   "date",
+   ""
+  ],
+  [
+   [
+    "2026-01-01 10:00"
+   ],
+   "datetime",
+   ""
+  ],
+  [
+   [
+    "€ 5",
+    "€ 7,50"
+   ],
+   "currency",
+   "EUR"
+  ],
+  [
+   [
+    "5 €",
+    "$7"
+   ],
+   "text",
+   ""
+  ],
+  [
+   [
+    "12 EUR",
+    "3,5 EUR"
+   ],
+   "currency",
+   "EUR"
+  ],
+  [
+   [
+    "a",
+    "b"
+   ],
+   "text",
+   ""
+  ],
+  [
+   [
+    "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   ],
+   "longtext",
+   ""
+  ],
+  [
+   [
+    "",
+    " "
+   ],
+   "text",
+   ""
+  ],
+  [
+   [
+    "1",
+    "a"
+   ],
+   "text",
+   ""
+  ],
+  [
+   [
+    "1,5",
+    "2,25"
+   ],
+   "number",
+   ""
+  ],
+  [
+   [
+    "£1,234.50"
+   ],
+   "currency",
+   "GBP"
+  ]
+ ],
+ "criteria": [
+  [
+   ">= 5 and < 10",
+   "integer",
+   "(\"T\".\"f\" >= 5 AND \"T\".\"f\" < 10)"
+  ],
+  [
+   "like \"A*\"",
+   "text",
+   "\"T\".\"f\" LIKE 'A%' ESCAPE '\\'"
+  ],
+  [
+   "\"Rome\" or \"Milan\"",
+   "text",
+   "(\"T\".\"f\" = 'Rome' COLLATE NOCASE OR \"T\".\"f\" = 'Milan' COLLATE NOCASE)"
+  ],
+  [
+   "between 1 and 5",
+   "integer",
+   "\"T\".\"f\" BETWEEN 1 AND 5"
+  ],
+  [
+   "between 2026-01-01 and 2026-02-01 or null",
+   "date",
+   "(\"T\".\"f\" BETWEEN '2026-01-01' AND '2026-02-01' OR \"T\".\"f\" IS NULL)"
+  ],
+  [
+   "in (1, 2, 3)",
+   "integer",
+   "\"T\".\"f\" IN (1, 2, 3)"
+  ],
+  [
+   "not null",
+   "text",
+   "NOT (\"T\".\"f\" IS NULL)"
+  ],
+  [
+   "not 5",
+   "integer",
+   "NOT (\"T\".\"f\" = 5)"
+  ],
+  [
+   "Ro*",
+   "text",
+   "\"T\".\"f\" LIKE 'Ro%' ESCAPE '\\'"
+  ],
+  [
+   "<> 'x'",
+   "text",
+   "\"T\".\"f\" <> 'x' COLLATE NOCASE"
+  ],
+  [
+   "!= 3",
+   "number",
+   "\"T\".\"f\" <> 3.0"
+  ],
+  [
+   "today",
+   "date",
+   "\"T\".\"f\" = date('now','localtime')"
+  ],
+  [
+   "> today",
+   "date",
+   "\"T\".\"f\" > date('now','localtime')"
+  ],
+  [
+   "abc",
+   "integer",
+   {
+    "err": "A criterion has a value that doesn't fit the field's type."
+   }
+  ],
+  [
+   "in ()",
+   "integer",
+   {
+    "err": "A criterion isn't written correctly."
+   }
+  ],
+  [
+   "= O'Brien",
+   "text",
+   "\"T\".\"f\" = 'O''Brien' COLLATE NOCASE"
+  ],
+  [
+   "12,5",
+   "currency",
+   "\"T\".\"f\" = 12.5"
+  ],
+  [
+   "yes",
+   "yesno",
+   "\"T\".\"f\" = 1"
+  ],
+  [
+   "#2026-01-02#",
+   "date",
+   "\"T\".\"f\" = '2026-01-02'"
+  ],
+  [
+   "a or b and c",
+   "text",
+   "(\"T\".\"f\" = 'a' COLLATE NOCASE OR (\"T\".\"f\" = 'b' COLLATE NOCASE AND \"T\".\"f\" = 'c' COLLATE NOCASE))"
+  ],
+  [
+   "(1) or 2",
+   "integer",
+   {
+    "err": "A criterion has a value that doesn't fit the field's type."
+   }
+  ]
+ ],
+ "create": [
+  "CREATE TABLE \"People\" (\n  \"id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n  \"name\" TEXT NOT NULL UNIQUE,\n  \"born\" DATE DEFAULT (date('now','localtime')),\n  \"pay\" CURRENCY_USD DEFAULT 1234.5,\n  \"ok\" BOOLEAN DEFAULT 1,\n  \"note\" LONGTEXT DEFAULT 'it''s'\n)",
+  "CREATE TABLE \"Pairs\" (\n  \"a\" INTEGER,\n  \"b\" TEXT,\n  \"when\" DATETIME DEFAULT (datetime('now','localtime')),\n  \"x\" REAL DEFAULT 2.5,\n  PRIMARY KEY (\"a\", \"b\"),\n  FOREIGN KEY (\"a\") REFERENCES \"People\" (\"id\") ON DELETE CASCADE,\n  FOREIGN KEY (\"b\") REFERENCES \"People\" (\"name\") ON DELETE NO ACTION\n)",
+  {
+   "err": "A table needs a name."
+  },
+  {
+   "err": "Table names can't start with sqlite_ or _folio."
+  },
+  {
+   "err": "A table needs at least one field."
+  },
+  {
+   "err": "Two fields have the same name."
+  },
+  {
+   "err": "Only a whole-number field can count up by itself."
+  },
+  {
+   "err": "A field that counts up by itself must be the only key."
+  },
+  {
+   "err": "A default value doesn't fit its field's type."
+  }
+ ],
+ "store": {
+  "tables": [
+   [
+    "Authors",
+    5,
+    false,
+    [
+     [
+      "id",
+      "integer",
+      true,
+      true,
+      false,
+      false,
+      "",
+      "",
+      "",
+      "NO ACTION",
+      ""
+     ],
+     [
+      "name",
+      "text",
+      false,
+      false,
+      true,
+      false,
+      "",
+      "",
+      "",
+      "NO ACTION",
+      ""
+     ],
+     [
+      "country",
+      "text",
+      false,
+      false,
+      false,
+      false,
+      "",
+      "",
+      "",
+      "NO ACTION",
+      ""
+     ]
+    ]
+   ],
+   [
+    "Books",
+    7,
+    false,
+    [
+     [
+      "id",
+      "integer",
+      true,
+      true,
+      false,
+      false,
+      "",
+      "",
+      "",
+      "NO ACTION",
+      ""
+     ],
+     [
+      "title",
+      "text",
+      false,
+      false,
+      true,
+      false,
+      "",
+      "",
+      "",
+      "NO ACTION",
+      ""
+     ],
+     [
+      "author",
+      "integer",
+      false,
+      false,
+      false,
+      false,
+      "",
+      "Authors",
+      "id",
+      "NO ACTION",
+      ""
+     ],
+     [
+      "year",
+      "integer",
+      false,
+      false,
+      false,
+      false,
+      "",
+      "",
+      "",
+      "NO ACTION",
+      ""
+     ],
+     [
+      "pages",
+      "integer",
+      false,
+      false,
+      false,
+      false,
+      "",
+      "",
+      "",
+      "NO ACTION",
+      ""
+     ],
+     [
+      "price",
+      "currency",
+      false,
+      false,
+      false,
+      false,
+      "",
+      "",
+      "",
+      "NO ACTION",
+      "EUR"
+     ],
+     [
+      "available",
+      "yesno",
+      false,
+      false,
+      false,
+      false,
+      "1",
+      "",
+      "",
+      "NO ACTION",
+      ""
+     ]
+    ]
+   ],
+   [
+    "Loans",
+    4,
+    false,
+    [
+     [
+      "id",
+      "integer",
+      true,
+      true,
+      false,
+      false,
+      "",
+      "",
+      "",
+      "NO ACTION",
+      ""
+     ],
+     [
+      "book",
+      "integer",
+      false,
+      false,
+      true,
+      false,
+      "",
+      "Books",
+      "id",
+      "NO ACTION",
+      ""
+     ],
+     [
+      "member",
+      "integer",
+      false,
+      false,
+      true,
+      false,
+      "",
+      "Members",
+      "id",
+      "NO ACTION",
+      ""
+     ],
+     [
+      "lent",
+      "date",
+      false,
+      false,
+      false,
+      false,
+      "today",
+      "",
+      "",
+      "NO ACTION",
+      ""
+     ],
+     [
+      "returned",
+      "date",
+      false,
+      false,
+      false,
+      false,
+      "",
+      "",
+      "",
+      "NO ACTION",
+      ""
+     ]
+    ]
+   ],
+   [
+    "Members",
+    3,
+    false,
+    [
+     [
+      "id",
+      "integer",
+      true,
+      true,
+      false,
+      false,
+      "",
+      "",
+      "",
+      "NO ACTION",
+      ""
+     ],
+     [
+      "name",
+      "text",
+      false,
+      false,
+      true,
+      false,
+      "",
+      "",
+      "",
+      "NO ACTION",
+      ""
+     ],
+     [
+      "joined",
+      "date",
+      false,
+      false,
+      false,
+      false,
+      "today",
+      "",
+      "",
+      "NO ACTION",
+      ""
+     ]
+    ]
+   ]
+  ],
+  "relationships": [
+   [
+    "Books",
+    "author",
+    "Authors",
+    "id",
+    "NO ACTION"
+   ],
+   [
+    "Loans",
+    "member",
+    "Members",
+    "id",
+    "NO ACTION"
+   ],
+   [
+    "Loans",
+    "book",
+    "Books",
+    "id",
+    "NO ACTION"
+   ]
+  ],
+  "queries": {
+   "Books since 1970": "SELECT \"Authors\".\"name\", \"Books\".\"title\", \"Books\".\"year\"\nFROM \"Authors\"\nINNER JOIN \"Books\" ON \"Books\".\"author\" = \"Authors\".\"id\"\nWHERE \"Books\".\"year\" >= 1970\nORDER BY \"Authors\".\"name\" ASC",
+   "Pages per author": "SELECT \"Authors\".\"name\", SUM(\"Books\".\"pages\") AS \"Sum of pages\"\nFROM \"Authors\"\nINNER JOIN \"Books\" ON \"Books\".\"author\" = \"Authors\".\"id\"\nGROUP BY \"Authors\".\"name\"\nORDER BY SUM(\"Books\".\"pages\") DESC"
+  },
+  "forms": [
+   "Book",
+   "Member"
+  ],
+  "reports": [
+   "Books by author",
+   "Loans"
+  ]
+ },
+ "pages": {
+  "table:Books": {
+   "columns": [
+    [
+     "id",
+     "integer",
+     "",
+     false,
+     false,
+     ""
+    ],
+    [
+     "title",
+     "text",
+     "",
+     true,
+     true,
+     ""
+    ],
+    [
+     "author",
+     "integer",
+     "Authors",
+     true,
+     false,
+     ""
+    ],
+    [
+     "year",
+     "integer",
+     "",
+     true,
+     false,
+     ""
+    ],
+    [
+     "pages",
+     "integer",
+     "",
+     true,
+     false,
+     ""
+    ],
+    [
+     "price",
+     "currency",
+     "",
+     true,
+     false,
+     "EUR"
+    ],
+    [
+     "available",
+     "yesno",
+     "",
+     true,
+     false,
+     ""
+    ]
+   ],
+   "rows": [
+    [
+     1,
+     [
+      1,
+      "Invisible Cities",
+      1,
+      1972,
+      165,
+      {
+       "r": 12.5
+      },
+      1
+     ]
+    ],
+    [
+     2,
+     [
+      2,
+      "If on a winter's night a traveller",
+      1,
+      1979,
+      260,
+      14,
+      1
+     ]
+    ],
+    [
+     3,
+     [
+      3,
+      "My Brilliant Friend",
+      2,
+      2011,
+      331,
+      {
+       "r": 16.9
+      },
+      1
+     ]
+    ],
+    [
+     4,
+     [
+      4,
+      "The Dispossessed",
+      3,
+      1974,
+      387,
+      18,
+      1
+     ]
+    ],
+    [
+     5,
+     [
+      5,
+      "A Wizard of Earthsea",
+      3,
+      1968,
+      183,
+      {
+       "r": 11.9
+      },
+      1
+     ]
+    ],
+    [
+     6,
+     [
+      6,
+      "Solaris",
+      4,
+      1961,
+      204,
+      {
+       "r": 13.5
+      },
+      1
+     ]
+    ],
+    [
+     7,
+     [
+      7,
+      "The Name of the Rose",
+      5,
+      1980,
+      502,
+      22,
+      1
+     ]
+    ]
+   ],
+   "total": 7
+  },
+  "query:Books since 1970": {
+   "columns": [
+    [
+     "name",
+     "text",
+     "",
+     false,
+     false,
+     ""
+    ],
+    [
+     "title",
+     "text",
+     "",
+     false,
+     false,
+     ""
+    ],
+    [
+     "year",
+     "integer",
+     "",
+     false,
+     false,
+     ""
+    ]
+   ],
+   "rows": [
+    [
+     null,
+     [
+      "Elena Ferrante",
+      "My Brilliant Friend",
+      2011
+     ]
+    ],
+    [
+     null,
+     [
+      "Italo Calvino",
+      "Invisible Cities",
+      1972
+     ]
+    ],
+    [
+     null,
+     [
+      "Italo Calvino",
+      "If on a winter's night a traveller",
+      1979
+     ]
+    ],
+    [
+     null,
+     [
+      "Umberto Eco",
+      "The Name of the Rose",
+      1980
+     ]
+    ],
+    [
+     null,
+     [
+      "Ursula K. Le Guin",
+      "The Dispossessed",
+      1974
+     ]
+    ]
+   ],
+   "total": 5
+  },
+  "query:Pages per author": {
+   "columns": [
+    [
+     "name",
+     "text",
+     "",
+     false,
+     false,
+     ""
+    ],
+    [
+     "Sum of pages",
+     "integer",
+     "",
+     false,
+     false,
+     ""
+    ]
+   ],
+   "rows": [
+    [
+     null,
+     [
+      "Ursula K. Le Guin",
+      570
+     ]
+    ],
+    [
+     null,
+     [
+      "Umberto Eco",
+      502
+     ]
+    ],
+    [
+     null,
+     [
+      "Italo Calvino",
+      425
+     ]
+    ],
+    [
+     null,
+     [
+      "Elena Ferrante",
+      331
+     ]
+    ],
+    [
+     null,
+     [
+      "Stanisław Lem",
+      204
+     ]
+    ]
+   ],
+   "total": 5
+  },
+  "table:Loans": {
+   "columns": [
+    [
+     "id",
+     "integer",
+     "",
+     false,
+     false,
+     ""
+    ],
+    [
+     "book",
+     "integer",
+     "Books",
+     true,
+     true,
+     ""
+    ],
+    [
+     "member",
+     "integer",
+     "Members",
+     true,
+     true,
+     ""
+    ],
+    [
+     "lent",
+     "date",
+     "",
+     true,
+     false,
+     ""
+    ],
+    [
+     "returned",
+     "date",
+     "",
+     true,
+     false,
+     ""
+    ]
+   ],
+   "rows": [
+    [
+     1,
+     [
+      1,
+      6,
+      1,
+      "2026-09-01",
+      "2026-09-15"
+     ]
+    ],
+    [
+     2,
+     [
+      2,
+      1,
+      2,
+      "2026-09-10",
+      null
+     ]
+    ],
+    [
+     3,
+     [
+      3,
+      4,
+      1,
+      "2026-10-02",
+      null
+     ]
+    ],
+    [
+     4,
+     [
+      4,
+      3,
+      3,
+      "2026-10-05",
+      "2026-10-12"
+     ]
+    ]
+   ],
+   "total": 4
+  },
+  "search": {
+   "rows": [
+    [
+     7,
+     [
+      7,
+      "The Name of the Rose",
+      5,
+      1980,
+      502,
+      22,
+      1
+     ]
+    ],
+    [
+     4,
+     [
+      4,
+      "The Dispossessed",
+      3,
+      1974,
+      387,
+      18,
+      1
+     ]
+    ]
+   ],
+   "total": 2
+  }
+ },
+ "reports": {
+  "Books by author": {
+   "columns": [
+    "title",
+    "year",
+    "pages"
+   ],
+   "group_by": "author",
+   "groups": [
+    [
+     "Elena Ferrante",
+     [
+      [
+       "My Brilliant Friend",
+       2011,
+       331
+      ]
+     ],
+     [
+      null,
+      null,
+      331
+     ]
+    ],
+    [
+     "Italo Calvino",
+     [
+      [
+       "Invisible Cities",
+       1972,
+       165
+      ],
+      [
+       "If on a winter's night a traveller",
+       1979,
+       260
+      ]
+     ],
+     [
+      null,
+      null,
+      425
+     ]
+    ],
+    [
+     "Stanisław Lem",
+     [
+      [
+       "Solaris",
+       1961,
+       204
+      ]
+     ],
+     [
+      null,
+      null,
+      204
+     ]
+    ],
+    [
+     "Umberto Eco",
+     [
+      [
+       "The Name of the Rose",
+       1980,
+       502
+      ]
+     ],
+     [
+      null,
+      null,
+      502
+     ]
+    ],
+    [
+     "Ursula K. Le Guin",
+     [
+      [
+       "A Wizard of Earthsea",
+       1968,
+       183
+      ],
+      [
+       "The Dispossessed",
+       1974,
+       387
+      ]
+     ],
+     [
+      null,
+      null,
+      570
+     ]
+    ]
+   ],
+   "totals": [
+    null,
+    null,
+    2032
+   ],
+   "row_count": 7
+  },
+  "Loans": {
+   "columns": [
+    "book",
+    "member",
+    "lent",
+    "returned"
+   ],
+   "group_by": "",
+   "groups": [
+    [
+     null,
+     [
+      [
+       "My Brilliant Friend",
+       "Anna Verdi",
+       "2026-10-05",
+       "2026-10-12"
+      ],
+      [
+       "The Dispossessed",
+       "Giulia Rossi",
+       "2026-10-02",
+       null
+      ],
+      [
+       "Invisible Cities",
+       "Marco Bianchi",
+       "2026-09-10",
+       null
+      ],
+      [
+       "Solaris",
+       "Giulia Rossi",
+       "2026-09-01",
+       "2026-09-15"
+      ]
+     ],
+     [
+      null,
+      null,
+      null,
+      null
+     ]
+    ]
+   ],
+   "totals": [
+    null,
+    null,
+    null,
+    null
+   ],
+   "row_count": 4
+  }
+ },
+ "sql": {
+  "multi": "SELECT DISTINCT \"Books\".\"title\" AS \"Title\", \"Authors\".\"country\", AVG(\"Books\".\"price\") AS \"Average of price\"\nFROM \"Books\"\nINNER JOIN \"Authors\" ON \"Books\".\"author\" = \"Authors\".\"id\"\nINNER JOIN \"Loans\" ON \"Loans\".\"book\" = \"Books\".\"id\"\nWHERE (\"Authors\".\"country\" = 'Italy' COLLATE NOCASE) OR (\"Authors\".\"country\" = 'Poland' COLLATE NOCASE)\nGROUP BY \"Books\".\"title\", \"Authors\".\"country\"\nHAVING COUNT(\"Loans\".\"lent\") > 0\nORDER BY AVG(\"Books\".\"price\") DESC",
+  "objects": {
+   "query": {
+    "sql": "SELECT \"Authors\".\"name\", SUM(\"Books\".\"pages\") AS \"Sum of pages\"\nFROM \"Authors\"\nINNER JOIN \"Books\" ON \"Books\".\"author\" = \"Authors\".\"id\"\nGROUP BY \"Authors\".\"name\"\nORDER BY SUM(\"Books\".\"pages\") DESC",
+    "design": {
+     "tables": [
+      "Authors",
+      "Books"
+     ],
+     "distinct": false,
+     "joins": [
+      {
+       "left_table": "Books",
+       "left_field": "author",
+       "right_table": "Authors",
+       "right_field": "id",
+       "kind": "inner"
+      }
+     ],
+     "columns": [
+      {
+       "table": "Authors",
+       "field": "name",
+       "show": true,
+       "sort": "",
+       "total": "",
+       "criteria": "",
+       "or_criteria": "",
+       "alias": ""
+      },
+      {
+       "table": "Books",
+       "field": "pages",
+       "show": true,
+       "sort": "desc",
+       "total": "sum",
+       "criteria": "",
+       "or_criteria": "",
+       "alias": ""
+      }
+     ]
+    }
+   },
+   "form": {
+    "source": "Books",
+    "source_kind": "table",
+    "title": "Books",
+    "columns": 2,
+    "fields": [
+     {
+      "name": "id",
+      "label": "id",
+      "read_only": true
+     },
+     {
+      "name": "title",
+      "label": "title",
+      "read_only": false
+     },
+     {
+      "name": "author",
+      "label": "author",
+      "read_only": false
+     },
+     {
+      "name": "year",
+      "label": "year",
+      "read_only": false
+     },
+     {
+      "name": "pages",
+      "label": "pages",
+      "read_only": false
+     },
+     {
+      "name": "price",
+      "label": "price",
+      "read_only": false
+     },
+     {
+      "name": "available",
+      "label": "available",
+      "read_only": false
+     }
+    ]
+   },
+   "report": {
+    "source": "Loans",
+    "source_kind": "table",
+    "title": "Loans",
+    "columns": [
+     "book",
+     "member",
+     "lent",
+     "returned"
+    ],
+    "group_by": "",
+    "sort_by": "lent",
+    "descending": true,
+    "sum_columns": [],
+    "landscape": true
+   }
+  }
+ },
+ "master": {
+  "_folio_objects": "CREATE TABLE _folio_objects (kind TEXT NOT NULL, name TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (kind, name))",
+  "Authors": "CREATE TABLE \"Authors\" (\n  \"id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n  \"name\" TEXT NOT NULL,\n  \"country\" TEXT\n)",
+  "sqlite_sequence": "CREATE TABLE sqlite_sequence(name,seq)",
+  "Books": "CREATE TABLE \"Books\" (\n  \"id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n  \"title\" TEXT NOT NULL,\n  \"author\" INTEGER,\n  \"year\" INTEGER,\n  \"pages\" INTEGER,\n  \"price\" CURRENCY_EUR,\n  \"available\" BOOLEAN DEFAULT 1,\n  FOREIGN KEY (\"author\") REFERENCES \"Authors\" (\"id\") ON DELETE NO ACTION\n)",
+  "Members": "CREATE TABLE \"Members\" (\n  \"id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n  \"name\" TEXT NOT NULL,\n  \"joined\" DATE DEFAULT (date('now','localtime'))\n)",
+  "Loans": "CREATE TABLE \"Loans\" (\n  \"id\" INTEGER PRIMARY KEY AUTOINCREMENT,\n  \"book\" INTEGER NOT NULL,\n  \"member\" INTEGER NOT NULL,\n  \"lent\" DATE DEFAULT (date('now','localtime')),\n  \"returned\" DATE,\n  FOREIGN KEY (\"book\") REFERENCES \"Books\" (\"id\") ON DELETE NO ACTION,\n  FOREIGN KEY (\"member\") REFERENCES \"Members\" (\"id\") ON DELETE NO ACTION\n)"
+ },
+ "objects": [
+  [
+   "form",
+   "Book",
+   "{\"source\": \"Books\", \"source_kind\": \"table\", \"title\": \"Books\", \"columns\": 2, \"fields\": [{\"name\": \"id\", \"label\": \"id\", \"read_only\": true}, {\"name\": \"title\", \"label\": \"title\", \"read_only\": false}, {\"name\": \"author\", \"label\": \"author\", \"read_only\": false}, {\"name\": \"year\", \"label\": \"year\", \"read_only\": false}, {\"name\": \"pages\", \"label\": \"pages\", \"read_only\": false}, {\"name\": \"price\", \"label\": \"price\", \"read_only\": false}, {\"name\": \"available\", \"label\": \"available\", \"read_only\": false}]}"
+  ],
+  [
+   "form",
+   "Member",
+   "{\"source\": \"Members\", \"source_kind\": \"table\", \"title\": \"Members\", \"columns\": 1, \"fields\": [{\"name\": \"id\", \"label\": \"id\", \"read_only\": true}, {\"name\": \"name\", \"label\": \"name\", \"read_only\": false}, {\"name\": \"joined\", \"label\": \"joined\", \"read_only\": false}]}"
+  ],
+  [
+   "query",
+   "Books since 1970",
+   "{\"sql\": \"SELECT \\\"Authors\\\".\\\"name\\\", \\\"Books\\\".\\\"title\\\", \\\"Books\\\".\\\"year\\\"\\nFROM \\\"Authors\\\"\\nINNER JOIN \\\"Books\\\" ON \\\"Books\\\".\\\"author\\\" = \\\"Authors\\\".\\\"id\\\"\\nWHERE \\\"Books\\\".\\\"year\\\" >= 1970\\nORDER BY \\\"Authors\\\".\\\"name\\\" ASC\", \"design\": {\"tables\": [\"Authors\", \"Books\"], \"distinct\": false, \"joins\": [{\"left_table\": \"Books\", \"left_field\": \"author\", \"right_table\": \"Authors\", \"right_field\": \"id\", \"kind\": \"inner\"}], \"columns\": [{\"table\": \"Authors\", \"field\": \"name\", \"show\": true, \"sort\": \"asc\", \"total\": \"\", \"criteria\": \"\", \"or_criteria\": \"\", \"alias\": \"\"}, {\"table\": \"Books\", \"field\": \"title\", \"show\": true, \"sort\": \"\", \"total\": \"\", \"criteria\": \"\", \"or_criteria\": \"\", \"alias\": \"\"}, {\"table\": \"Books\", \"field\": \"year\", \"show\": true, \"sort\": \"\", \"total\": \"\", \"criteria\": \">= 1970\", \"or_criteria\": \"\", \"alias\": \"\"}]}}"
+  ],
+  [
+   "query",
+   "Pages per author",
+   "{\"sql\": \"SELECT \\\"Authors\\\".\\\"name\\\", SUM(\\\"Books\\\".\\\"pages\\\") AS \\\"Sum of pages\\\"\\nFROM \\\"Authors\\\"\\nINNER JOIN \\\"Books\\\" ON \\\"Books\\\".\\\"author\\\" = \\\"Authors\\\".\\\"id\\\"\\nGROUP BY \\\"Authors\\\".\\\"name\\\"\\nORDER BY SUM(\\\"Books\\\".\\\"pages\\\") DESC\", \"design\": {\"tables\": [\"Authors\", \"Books\"], \"distinct\": false, \"joins\": [{\"left_table\": \"Books\", \"left_field\": \"author\", \"right_table\": \"Authors\", \"right_field\": \"id\", \"kind\": \"inner\"}], \"columns\": [{\"table\": \"Authors\", \"field\": \"name\", \"show\": true, \"sort\": \"\", \"total\": \"\", \"criteria\": \"\", \"or_criteria\": \"\", \"alias\": \"\"}, {\"table\": \"Books\", \"field\": \"pages\", \"show\": true, \"sort\": \"desc\", \"total\": \"sum\", \"criteria\": \"\", \"or_criteria\": \"\", \"alias\": \"\"}]}}"
+  ],
+  [
+   "report",
+   "Books by author",
+   "{\"source\": \"Books\", \"source_kind\": \"table\", \"title\": \"Books by author\", \"columns\": [\"title\", \"year\", \"pages\"], \"group_by\": \"author\", \"sort_by\": \"year\", \"descending\": false, \"sum_columns\": [\"pages\"], \"landscape\": false}"
+  ],
+  [
+   "report",
+   "Loans",
+   "{\"source\": \"Loans\", \"source_kind\": \"table\", \"title\": \"Loans\", \"columns\": [\"book\", \"member\", \"lent\", \"returned\"], \"group_by\": \"\", \"sort_by\": \"lent\", \"descending\": true, \"sum_columns\": [], \"landscape\": true}"
+  ]
+ ],
+ "data": {
+  "Authors": [
+   [
+    1,
+    "Italo Calvino",
+    "Italy"
+   ],
+   [
+    2,
+    "Elena Ferrante",
+    "Italy"
+   ],
+   [
+    3,
+    "Ursula K. Le Guin",
+    "USA"
+   ],
+   [
+    4,
+    "Stanisław Lem",
+    "Poland"
+   ],
+   [
+    5,
+    "Umberto Eco",
+    "Italy"
+   ]
+  ],
+  "Books": [
+   [
+    1,
+    "Invisible Cities",
+    1,
+    1972,
+    165,
+    {
+     "r": 12.5
+    },
+    1
+   ],
+   [
+    2,
+    "If on a winter's night a traveller",
+    1,
+    1979,
+    260,
+    14,
+    1
+   ],
+   [
+    3,
+    "My Brilliant Friend",
+    2,
+    2011,
+    331,
+    {
+     "r": 16.9
+    },
+    1
+   ],
+   [
+    4,
+    "The Dispossessed",
+    3,
+    1974,
+    387,
+    18,
+    1
+   ],
+   [
+    5,
+    "A Wizard of Earthsea",
+    3,
+    1968,
+    183,
+    {
+     "r": 11.9
+    },
+    1
+   ],
+   [
+    6,
+    "Solaris",
+    4,
+    1961,
+    204,
+    {
+     "r": 13.5
+    },
+    1
+   ],
+   [
+    7,
+    "The Name of the Rose",
+    5,
+    1980,
+    502,
+    22,
+    1
+   ]
+  ],
+  "Members": [
+   [
+    1,
+    "Giulia Rossi",
+    "2026-01-12"
+   ],
+   [
+    2,
+    "Marco Bianchi",
+    "2026-03-02"
+   ],
+   [
+    3,
+    "Anna Verdi",
+    "2026-05-20"
+   ]
+  ],
+  "Loans": [
+   [
+    1,
+    6,
+    1,
+    "2026-09-01",
+    "2026-09-15"
+   ],
+   [
+    2,
+    1,
+    2,
+    "2026-09-10",
+    null
+   ],
+   [
+    3,
+    4,
+    1,
+    "2026-10-02",
+    null
+   ],
+   [
+    4,
+    3,
+    3,
+    "2026-10-05",
+    "2026-10-12"
+   ]
+  ]
+ }
+}

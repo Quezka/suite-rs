@@ -1,0 +1,24 @@
+[package]
+name = "folio"
+version = "0.13.0"
+description = "Folio: a friendlier Microsoft Access over plain SQLite (tables, queries, forms, reports). Rust rewrite of the Python app."
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+autobins = false
+
+[[bin]]
+name = "folio"
+path = "src/main.rs"
+
+[dependencies]
+quezka-kit = { path = "../kit" }
+egui.workspace = true
+image = { version = "0.25", default-features = false, features = ["png"] }
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+serde = "1"
+serde_json = { version = "1", features = ["preserve_order"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+regex = "1"
+rfd = "0.15"
+open = "5"
