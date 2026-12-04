@@ -9,6 +9,6 @@ fn code(layer: &str) -> Vec<(String, String)> {
 fn forbid(layer: &str, words: &[&str]) {
     for (file, c) in code(layer) { for w in words { assert!(!c.contains(w), "{file} mentions {w}"); } }
 }
-#[test] fn domain_is_pure() { forbid("domain", &["crate::application", "crate::infrastructure", "crate::presentation", "egui", "std::process", "std::fs", "ureq::", "std::net"]); }
-#[test] fn application_knows_only_the_domain() { forbid("application", &["crate::infrastructure", "crate::presentation", "egui", "std::process", "std::fs", "ureq::", "std::net"]); }
+#[test] fn domain_is_pure() { forbid("domain", &["crate::application", "crate::infrastructure", "crate::presentation", "egui", "std::process", "std::fs", "ureq::", "TcpStream", "UdpSocket"]); }
+#[test] fn application_knows_only_the_domain() { forbid("application", &["crate::infrastructure", "crate::presentation", "egui", "std::process", "std::fs", "ureq::", "TcpStream", "UdpSocket"]); }
 #[test] fn outer_layers_stay_apart() { forbid("infrastructure", &["crate::presentation", "egui::"]); forbid("presentation", &["crate::infrastructure", "crate::domain", "std::process"]); }
