@@ -3,7 +3,7 @@
 pub use crate::domain::objects::{FormDef, FormField, ReportDef};
 pub use crate::domain::query::{Join, QueryColumn, QueryDesign, SORTS, TOTALS};
 pub use crate::domain::schema::{currency_symbol, FieldType, CURRENCIES, DEFAULT_CURRENCY, FIELD_TYPES, ON_DELETE};
-pub use crate::domain::value::Val;
+pub use crate::domain::value::{py_float, Val};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct FieldRecord {
