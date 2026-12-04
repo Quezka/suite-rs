@@ -424,7 +424,7 @@ mod tests {
 
     #[test]
     fn runs_and_title() {
-        assert_eq!(run_starts("Termine   Significato breve    Esempio"), vec![0, 10, 29]);
+        assert_eq!(run_starts("Termine   Significato breve    Esempio"), vec![0, 10, 31]);
         assert_eq!(title_case("FONDAMENTA DI RETE"), "Fondamenta Di Rete");
     }
 }
