@@ -1484,6 +1484,7 @@ version = "0.13.0"
 dependencies = [
  "chrono",
  "egui",
+ "genpdf",
  "image 0.25.10",
  "open",
  "quezka-kit",
