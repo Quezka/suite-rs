@@ -1077,7 +1077,7 @@ impl MissiveWindow {
                 c.show_cc = true;
             }
             f::field(ui, th, &t("Subject"), &mut c.draft.subject, "");
-            ui.add(egui::TextEdit::multiline(&mut c.draft.text).desired_rows(14).desired_width(f32::INFINITY).id_salt("compose-text"));
+            ui.add(egui::TextEdit::multiline(&mut c.draft.text).desired_rows(9).desired_width(f32::INFINITY).id_salt("compose-text"));
             ui.label(w::text(t("Ctrl+Enter sends"), 12.0, th.muted, Weight::Regular));
             if let Some(q) = c.ask {
                 ui.label(w::text(t(q), 15.0, th.danger, Weight::SemiBold));

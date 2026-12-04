@@ -97,3 +97,8 @@ released: facet `0.11.0`, gantry `0.17.0`, bivouac `0.17.0` ; each repo `suite-r
 bivouac: fixtures = `tests/fakes.py` made-up manual only (! never real cybearly text) ; poppler: deb dep `poppler-utils`, windows bundle `app/poppler`
 next: missive -> folio -> stagno -> natter ; phone apps = ask user first
 git.lan unreachable away from home => push `lan` later
+## missive rust (2026-12-04)
+`crates/missive` = python missive 0.16 port ; own imap client (`infrastructure/imap.rs`) + smtp (`smtp.rs`) over rustls (`tls.rs`) ; mime = `mail-parser`
+keyring: linux `SsCredential::new_with_no_target` (python entries: service `Missive`, user `account-<id>`)
+reader = cleaned html -> `domain/rich.rs` blocks (no web engine) ; remote pictures only after user asks (`pictures.rs`, no redirects)
+parity: `tools/missive_fixtures.py` (python.json + python.db) ; ! demo/fake mail only, never a real mailbox
