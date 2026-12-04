@@ -55,6 +55,11 @@ pub fn get_addresses(text: &str) -> Vec<(String, String)> {
                 continue;
             }
         }
+        // bare words w/o <> = one address each (python "Anna Rossi" -> "Anna", "Rossi")
+        if !p.starts_with('"') && p.split_whitespace().count() > 1 {
+            out.extend(p.split_whitespace().map(|w| (String::new(), w.to_string())));
+            continue;
+        }
         out.push((String::new(), unquote(p)));
     }
     out

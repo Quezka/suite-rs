@@ -46,9 +46,9 @@ pub fn parse_recipients(text: &str) -> Result<Vec<Address>, ValidationError> {
             continue;
         }
         let mut got = get_addresses(part);
-        // python strict getaddresses: commas != addresses -> one empty address
-        if got.len() != super::addresses::parts(part).len() {
-            got.clear();
+        // python keeps a trailing comma on the last address => refused
+        if part.trim().ends_with(',') {
+            return Err(bad(part.trim()));
         }
         if got.is_empty() {
             got.push((String::new(), String::new()));
