@@ -1,0 +1,28 @@
+[package]
+name = "stagno"
+version = "0.10.0"
+description = "Stagno: the DuckNet browser (DUCK/1, not HTTP). Rust rewrite of the Python app."
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+autobins = false
+
+[[bin]]
+name = "stagno"
+path = "src/main.rs"
+required-features = ["ui"]
+
+[features]
+default = ["ui"]
+ui = ["dep:wry", "dep:tao", "dep:resvg", "dep:gtk"]
+
+[dependencies]
+regex = "1"
+serde_json = "1"
+ureq = "2.12"
+wry = { version = "0.53", optional = true }
+tao = { version = "0.34", optional = true }
+resvg = { version = "0.45", optional = true }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = { version = "0.18", optional = true }
