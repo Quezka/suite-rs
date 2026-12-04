@@ -31,7 +31,9 @@ fn pages_like_python() {
         pages::set_scheme(scheme);
         assert_eq!(pages::not_found("x.duck"), want["not_found"].as_str().unwrap(), "{key}");
         assert_eq!(pages::unreachable("timed out"), want["unreachable"].as_str().unwrap());
-        assert_eq!(pages::status_error(503, "PAPERA-ASSENTE"), want["status"].as_str().unwrap().replace('\u{2014}', "—"));
+        // status page shows a random meme: compare up to it
+        let cut = |s: &str| s.split("<div class=meme>").next().unwrap().to_string();
+        assert_eq!(cut(&pages::status_error(503, "PAPERA-ASSENTE")), cut(want["status"].as_str().unwrap()));
         assert_eq!(pages::internal("/blocked?url=https%3A%2F%2Fa.b%2F%3Fq%3D1"), want["blocked"].as_str().unwrap());
         assert!(pages::internal("/nope").starts_with(&want["missing"].as_str().unwrap()[..200]));
     }

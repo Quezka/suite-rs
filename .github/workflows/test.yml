@@ -89,6 +89,12 @@ jobs:
               cargo run -q -p folio -- --page $page --screenshot "shots/folio-$page${theme:+-dark}.png" $theme --width 1240 --height 800 || true
             done
           done
+      - name: Screenshot of Stagno (real web view under Xvfb)
+        run: |
+          sudo apt-get install -y xvfb imagemagick >/dev/null
+          cargo build -q -p stagno
+          export WEBKIT_DISABLE_COMPOSITING_MODE=1
+          xvfb-run -s "-screen 0 1240x800x24" bash -c 'target/debug/stagno & sleep 12; import -window root shots/stagno.png; target/debug/stagno duck://stagno/menu & sleep 10; import -window root shots/stagno-menu.png; kill %1 %2' || true
       - uses: actions/upload-artifact@v4
         with:
           name: quire-screens
