@@ -102,3 +102,7 @@ git.lan unreachable away from home => push `lan` later
 keyring: linux `SsCredential::new_with_no_target` (python entries: service `Missive`, user `account-<id>`)
 reader = cleaned html -> `domain/rich.rs` blocks (no web engine) ; remote pictures only after user asks (`pictures.rs`, no redirects)
 parity: `tools/missive_fixtures.py` (python.json + python.db) ; ! demo/fake mail only, never a real mailbox
+## folio rust (2026-12-04)
+`crates/folio` = python folio 0.12 port ; parity `tools/folio_fixtures.py` (python.db demo + values/criteria/sql/reports)
+access: same `FolioAccess.jar` (java helper) ; found @ `<exe dir>/java/` ; windows bundles `jre/` (jlink) ; deb depends `default-jre-headless`
+undo = data (`Undo` enum) not closures ; ui reloads when `Workspace.version` moves

@@ -1085,8 +1085,8 @@ impl FolioWindow {
             for (i, fl) in t_.fields.iter().enumerate() {
                 let y = r.top() + 36.0 + i as f32 * 24.0 + 12.0;
                 let ink = if fl.primary_key { th.accent } else { th.text };
-                painter.text(Pos2::new(r.left() + 12.0, y), egui::Align2::LEFT_CENTER, format!("{}{}", if fl.primary_key { "🔑 " } else { "" }, fl.name),
-                             Weight::Regular.font(13.0), ink);
+                painter.text(Pos2::new(r.left() + 12.0, y), egui::Align2::LEFT_CENTER, fl.name.clone(),
+                             if fl.primary_key { Weight::Bold.font(13.0) } else { Weight::Regular.font(13.0) }, ink);
             }
         }
     }
@@ -1208,7 +1208,7 @@ impl FolioWindow {
                     ui.end_row();
                     let n = d.design.fields.len();
                     for (i, fd) in d.design.fields.iter_mut().enumerate() {
-                        ui.add(egui::TextEdit::singleline(&mut fd.name).desired_width(140.0));
+                        ui.add_sized([150.0, 30.0], egui::TextEdit::singleline(&mut fd.name));
                         egui::ComboBox::from_id_salt(("ft", i)).selected_text(type_name(fd.ftype)).width(130.0).show_ui(ui, |ui| {
                             for ft in FIELD_TYPES {
                                 ui.selectable_value(&mut fd.ftype, ft, type_name(ft));
