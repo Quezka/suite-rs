@@ -159,7 +159,7 @@ impl TodayPage {
                 if w::icon_button(ui, th, "chevron-left", th.text) {
                     self.go(s, self.day - Duration::days(1));
                 }
-                if f::inline_button(ui, th, &t("Digest"), Kind::Text) {
+                if f::inline_button(ui, th, &t("Digest"), Kind::Tonal) {
                     match s.digest.current() {
                         Ok(d) => self.digest = Some(d),
                         Err(e) => self.notice.fail(t(&e.to_string())),
@@ -223,7 +223,7 @@ impl TodayPage {
                             s.focus.toggle();
                         }
                     }
-                    if f::inline_button(ui, th, &t("Done, what's next?"), Kind::Text) {
+                    if f::inline_button(ui, th, &t("Done, what's next?"), Kind::Tonal) {
                         if let Some(id) = step.id {
                             if let Err(e) = s.tasks.set_done(id, true) {
                                 self.notice.fail(t(&e.to_string()));
@@ -312,21 +312,21 @@ impl TodayPage {
                         }
                     }
                     ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing.y = 2.0;
                         let ink = if item.task.done { th.faint } else { th.text };
                         ui.label(w::text(&item.task.title, 16.0, ink, Weight::Medium));
-                        let mut parts = vec![];
-                        if let Some(c) = &item.course {
-                            parts.push(c.name.clone());
-                        }
-                        if item.overdue {
-                            if let Some(d) = item.task.due {
-                                parts.push(was_due(d, today));
+                        // course muted, only the late date red (whole line red = noise)
+                        ui.horizontal(|ui| {
+                            ui.spacing_mut().item_spacing.x = 0.0;
+                            let course = item.course.as_ref().map(|c| c.name.clone()).unwrap_or_default();
+                            ui.label(w::text(&course, 14.0, th.muted, Weight::Regular));
+                            if item.overdue {
+                                if let Some(d) = item.task.due {
+                                    let sep = if course.is_empty() { "" } else { " · " };
+                                    ui.label(w::text(format!("{sep}{}", was_due(d, today)), 14.0, th.danger, Weight::SemiBold));
+                                }
                             }
-                        }
-                        if !parts.is_empty() {
-                            let ink = if item.overdue { th.danger } else { th.muted };
-                            ui.label(w::text(parts.join(" · "), 13.5, ink, Weight::Regular));
-                        }
+                        });
                     });
                 });
             }

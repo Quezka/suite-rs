@@ -10,7 +10,7 @@ use quezka_kit::Tokens;
 use super::common::{page_title, Notice};
 use super::event_dialog::Outcome;
 use super::format::relative_date;
-use super::i18n::{t, tf};
+use super::i18n::t;
 use super::task_dialog::{kind_label, TaskDialog};
 use crate::application::services::Services;
 use crate::application::tasks::TaskGroup;
@@ -68,7 +68,7 @@ impl TasksPage {
         });
         let courses = s.timetable.courses().unwrap_or_default();
         if !courses.is_empty() {
-            ui.horizontal_wrapped(|ui| {
+            w::chip_row(ui, "course-chips", |ui| {
                 if w::filter_chip(ui, th, &t("All courses"), self.course.is_none()) {
                     self.course = None;
                 }
@@ -88,8 +88,8 @@ impl TasksPage {
             for group in groups.iter().filter(|g| !g.items.is_empty()) {
                 w::card(ui, th, |ui| {
                     let ink = if group.bucket == DueBucket::Overdue { th.danger } else { th.text };
-                    ui.label(w::text(format!("{} · {}", bucket_label(group.bucket), group.items.len()), 17.0, ink, Weight::SemiBold));
-                    ui.add_space(4.0);
+                    ui.label(w::text(format!("{} · {}", bucket_label(group.bucket), group.items.len()), 18.0, ink, Weight::Bold));
+                    ui.add_space(6.0);
                     for item in &group.items {
                         ui.horizontal(|ui| {
                             if f::checkbox(ui, th, item.task.done) {
@@ -100,24 +100,28 @@ impl TasksPage {
                                 }
                             }
                             let r = ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 2.0;
                                 let ink = if item.task.done { th.faint } else { th.text };
                                 ui.label(w::text(&item.task.title, 16.0, ink, Weight::Medium));
+                                // one meta line: kind · course · source, date apart (only it red when late)
                                 let mut parts = vec![kind_label(item.task.kind)];
                                 if let Some(c) = &item.course {
                                     parts.push(c.name.clone());
                                 }
-                                if let Some(d) = item.task.due {
-                                    parts.push(relative_date(d, today));
-                                }
-                                let ink = if item.overdue { th.danger } else { th.muted };
-                                ui.label(w::text(parts.join(" · "), 13.5, ink, Weight::Regular));
-                                // = python task_view: first line of details, where it came from
-                                if let Some(first) = item.task.details.trim().lines().next() {
-                                    ui.label(w::text(first, 13.0, th.muted, Weight::Regular));
-                                }
                                 if item.task.external_id.is_some() {
-                                    let register = s.school_sync.status().register;
-                                    ui.label(w::text(tf("From {register}", &[("register", &register)]), 12.0, th.faint, Weight::Medium));
+                                    parts.push(s.school_sync.status().register);
+                                }
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing.x = 0.0;
+                                    ui.label(w::text(parts.join(" · "), 14.0, th.muted, Weight::Regular));
+                                    if let Some(d) = item.task.due {
+                                        let ink = if item.overdue { th.danger } else { th.muted };
+                                        ui.label(w::text(format!(" · {}", relative_date(d, today)), 14.0, ink, Weight::SemiBold));
+                                    }
+                                });
+                                // first line of details, unless it only repeats the title (classeviva copies it)
+                                if let Some(first) = item.task.details.trim().lines().next().filter(|l| l.trim() != item.task.title.trim()) {
+                                    ui.label(w::text(first, 14.0, th.muted, Weight::Regular));
                                 }
                             }).response;
                             let r = ui.interact(r.rect, ui.scope_id().with(("task-row", item.task.id)), egui::Sense::click());
@@ -127,7 +131,7 @@ impl TasksPage {
                                 }
                             }
                         });
-                        ui.add_space(2.0);
+                        ui.add_space(8.0);
                     }
                 });
                 ui.add_space(8.0);

@@ -102,10 +102,11 @@ pub fn label(ui: &mut Ui, th: &Tokens, value: &str) {
 }
 
 fn card_frame(th: &Tokens, fill: Color32) -> Frame {
+    // hairline outline: card edge visible on light bg (white on near-white was ~invisible)
     let stroke = if th.high_contrast {
         Stroke::new(1.5, th.border)
     } else {
-        Stroke::NONE
+        Stroke::new(1.0, th.border.gamma_multiply(if th.dark { 0.55 } else { 0.4 }))
     };
     Frame::new()
         .fill(fill)
@@ -328,6 +329,29 @@ pub fn tile(ui: &mut Ui, th: &Tokens, glyph: &'static str, value: &str, caption:
         });
 }
 
+/// A tile you click (quick actions): icon + caption on top, value big under; tonal fill, state layer.
+pub fn action_tile(ui: &mut Ui, th: &Tokens, glyph: &'static str, caption: &str, value: &str, enabled: bool) -> bool {
+    let width = ui.available_width();
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 78.0), if enabled { Sense::click() } else { Sense::hover() });
+    let painter = ui.painter_at(rect);
+    let round = CornerRadius::same(16);
+    let (fill, ink) = if enabled { (th.accent_soft, th.on_accent_soft) } else { (th.raised, th.faint) };
+    painter.rect_filled(rect, round, fill);
+    if th.high_contrast {
+        painter.rect_stroke(rect, round, Stroke::new(1.5, th.border), StrokeKind::Inside);
+    }
+    if enabled {
+        state_layer(ui, &response, rect, round, ink);
+    }
+    let left = rect.left() + 14.0;
+    icon(&painter, Rect::from_min_size(Pos2::new(left, rect.top() + 12.0), Vec2::splat(20.0)), glyph, enabled, ink);
+    let cap = fit(ui, caption, 14.0, 11.0, Weight::SemiBold, ink, width - 48.0);
+    painter.galley(Pos2::new(left + 26.0, rect.top() + 22.0 - cap.size().y / 2.0), cap, ink);
+    let val = fit(ui, value, 18.0, 12.0, Weight::Bold, if enabled { th.text } else { th.faint }, width - 28.0);
+    painter.galley(Pos2::new(left, rect.bottom() - 14.0 - val.size().y), val, th.text);
+    enabled && tap(&response)
+}
+
 /// Equal tiles in a row.
 pub fn tile_row(ui: &mut Ui, th: &Tokens, tiles: &[(&'static str, String, &str)]) {
     ui.columns(tiles.len(), |columns| {
@@ -504,7 +528,7 @@ pub fn snackbar(ui: &Ui, th: &Tokens, area: Rect, message: &str, opacity: f32) {
 /// One section in the settings sidebar: icon and name, tinted when chosen. Returns whether it was clicked.
 pub fn sidebar_item(ui: &mut Ui, th: &Tokens, glyph: &'static str, name: &str, selected: bool) -> bool {
     let width = ui.available_width();
-    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 44.0), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 42.0), Sense::click());
     let round = CornerRadius::same(crate::theme::nested(crate::theme::OUTER_RADIUS, 10.0) as u8);
     let painter = ui.painter_at(rect);
     if selected {
@@ -517,6 +541,22 @@ pub fn sidebar_item(ui: &mut Ui, th: &Tokens, glyph: &'static str, name: &str, s
     let words = fit(ui, name, 16.0, 12.5, weight, if selected { th.text } else { th.muted }, width - 52.0);
     painter.galley(Pos2::new(rect.left() + 44.0, rect.center().y - words.size().y / 2.0), words, th.text);
     tap(&response)
+}
+
+/// Small label over a group of sidebar items.
+pub fn sidebar_group(ui: &mut Ui, th: &Tokens, label: &str) {
+    ui.add_space(4.0);
+    let galley = fit(ui, &label.to_uppercase(), 12.0, 10.0, Weight::Bold, th.faint, ui.available_width() - 16.0);
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 20.0), Sense::hover());
+    ui.painter().galley(Pos2::new(rect.left() + 14.0, rect.center().y - galley.size().y / 2.0), galley, th.faint);
+}
+
+/// One line of chips that scrolls sideways instead of wrapping into rows.
+pub fn chip_row(ui: &mut Ui, id_salt: impl std::hash::Hash + std::fmt::Debug, add: impl FnOnce(&mut Ui)) {
+    egui::ScrollArea::horizontal()
+        .id_salt(id_salt)
+        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded)
+        .show(ui, |ui| ui.horizontal(|ui| add(ui)));
 }
 
 /// A card of settings rows, with an optional heading in the accent colour.

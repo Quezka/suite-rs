@@ -144,12 +144,14 @@ impl SettingsPage {
                 }
                 ui.label(w::text(t("Interface size"), 15.0, th.muted, Weight::Medium));
                 let scale = s.startup.ui_scale();
-                ui.horizontal_wrapped(|ui| {
-                    if w::filter_chip(ui, th, &t("Automatic"), scale == 0) {
+                // 9 sizes = dropdown (was a row of chips)
+                let shown = if scale == 0 { t("Automatic") } else { format!("{scale}%") };
+                f::select(ui, th, "ui-scale", &shown, 220.0, |ui| {
+                    if f::select_item(ui, th, &t("Automatic"), scale == 0) {
                         fail(&mut self.notice, s.startup.set_ui_scale(0));
                     }
                     for p in crate::application::startup::UI_SCALES {
-                        if w::filter_chip(ui, th, &format!("{p}%"), scale == p) {
+                        if f::select_item(ui, th, &format!("{p}%"), scale == p) {
                             fail(&mut self.notice, s.startup.set_ui_scale(p));
                         }
                     }

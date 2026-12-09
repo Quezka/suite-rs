@@ -40,9 +40,20 @@ pub enum Page {
 }
 
 const PAGES: [(Page, &str, &str); 12] = [(Page::Today, "today", "Today"), (Page::Week, "week", "Week"),
-    (Page::Tasks, "coursework", "Coursework"), (Page::Notes, "notes", "Notes"), (Page::School, "school", "School"), (Page::Work, "briefcase", "Work"), (Page::Focus, "timer", "Focus"), (Page::Health, "pill", "Health"), (Page::Meals, "meal", "Meals"),
-    (Page::Ideas, "idea", "Ideas"), (Page::Passwords, "key", "Passwords"),
-    (Page::Settings, "settings", "Settings")];
+    (Page::Tasks, "coursework", "Coursework"), (Page::Notes, "notes", "Notes"), (Page::Ideas, "idea", "Ideas"),
+    (Page::School, "school", "School"), (Page::Work, "briefcase", "Work"), (Page::Focus, "timer", "Focus"), (Page::Health, "pill", "Health"), (Page::Meals, "meal", "Meals"),
+    (Page::Passwords, "key", "Passwords"), (Page::Settings, "settings", "Settings")];
+
+/// sidebar group label shown before page (expanded sidebar only)
+fn group_before(page: Page) -> Option<&'static str> {
+    match page {
+        Page::Today => Some("Plan"),
+        Page::Notes => Some("Write"),
+        Page::School => Some("School and work"),
+        Page::Focus => Some("Wellbeing"),
+        _ => None,
+    }
+}
 
 pub struct QuireWindow {
     pub services: Services,
@@ -192,10 +203,21 @@ impl QuireWindow {
 
     fn sidebar(&mut self, ui: &mut Ui, th: &Tokens, labels: bool) {
         if labels {
-            ui.label(w::text("Quire", 26.0, th.text, Weight::Bold));
-            ui.add_space(GAP);
+            ui.horizontal(|ui| {
+                ui.add_space(10.0);
+                let (r, _) = ui.allocate_exact_size(egui::Vec2::splat(30.0), egui::Sense::hover());
+                ui.painter().rect_filled(r, 9.0, th.accent);
+                quezka_kit::icons::icon(ui.painter(), r.shrink(5.0), "notes", true, th.on_accent);
+                ui.label(w::text("Quire", 24.0, th.text, Weight::Bold));
+            });
         }
+        egui::ScrollArea::vertical().id_salt("sidebar").auto_shrink([false, false]).show(ui, |ui| {
         for (page, glyph, name) in PAGES {
+            if labels {
+                if let Some(group) = group_before(page) {
+                    w::sidebar_group(ui, th, &t(group));
+                }
+            }
             let chosen = self.page == page;
             let tapped = if labels {
                 w::sidebar_item(ui, th, glyph, &t(name), chosen)
@@ -212,6 +234,7 @@ impl QuireWindow {
                 self.page = page;
             }
         }
+        });
     }
 
     fn page_ui(&mut self, ui: &mut Ui, th: &Tokens, width: WidthClass) {
