@@ -310,7 +310,16 @@ impl<'a> SyncStore<'a> {
             "dose" => json!({"medicine": self.uid("medicines", fk("medicine_id")), "day": c("day"), "planned": c("planned"),
                 "taken": flag(r, "taken"), "at": c("at_min")}),
             "idea" => json!({"text": c("text"), "created": c("created"), "done": flag(r, "done")}),
-            "meal" => json!({"day": c("day"), "slot": c("slot"), "title": c("title"), "ingredients": c("ingredients"), "prep": c("prep_day")}),
+            "meal" => {
+                let mut v = json!({"day": c("day"), "slot": c("slot"), "title": c("title"), "ingredients": c("ingredients"), "prep": c("prep_day")});
+                // nutrition keys only when counted => same records as python for plain meals ; kotlin `merged` keeps them
+                if !c("kcal").is_null() {
+                    for k in ["kcal", "protein", "carbs", "fat"] {
+                        v[k] = c(k);
+                    }
+                }
+                v
+            }
             "sleep_state" => json!({"since": c("since")}),
             "sleep" => json!({"day": c("day"), "asleep": c("asleep"), "woke": c("woke"), "quality": c("quality"), "note": c("note")}),
             "shift" => json!({"job": self.uid("jobs", fk("job_id")), "day": c("day"), "start": c("start_min"), "duration": c("duration_min"),
@@ -437,7 +446,8 @@ impl<'a> SyncStore<'a> {
             }
             "idea" => vec![("text", get("text")), ("created", get("created")), ("done", json!(i64::from(truthy(d.get("done")))))],
             "meal" => vec![("day", get("day")), ("slot", or("slot", json!("dinner"))), ("title", get("title")),
-                ("ingredients", or("ingredients", json!(""))), ("prep_day", get("prep"))],
+                ("ingredients", or("ingredients", json!(""))), ("prep_day", get("prep")),
+                ("kcal", get("kcal")), ("protein", get("protein")), ("carbs", get("carbs")), ("fat", get("fat"))],
             "sleep_state" => vec![("id", json!(1)), ("since", get("since"))],
             "sleep" => vec![("day", get("day")), ("asleep", get("asleep")), ("woke", get("woke")), ("quality", get("quality")),
                 ("note", or("note", json!("")))],

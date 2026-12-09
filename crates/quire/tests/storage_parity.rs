@@ -37,11 +37,18 @@ fn python_db_copy() -> std::path::PathBuf {
     path
 }
 
+/// schema minus rust-only bits (meal nutrition columns, foods table) => python's layout
+fn python_view(schema: Vec<String>) -> Vec<String> {
+    schema.into_iter().filter(|sql| !sql.contains(" foods")).map(|sql| {
+        ["kcal", "protein", "carbs", "fat"].iter().fold(sql, |s, c| s.replace(&format!(", {c} REAL"), ""))
+    }).collect()
+}
+
 #[test]
 fn opens_a_python_database_without_changing_its_layout() {
     let db = Database::open(python_db_copy()).unwrap();
     let mut stmt = db.conn.prepare("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL").unwrap();
-    let mut schema: Vec<String> = stmt.query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+    let mut schema: Vec<String> = python_view(stmt.query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect());
     schema.sort();
     let want: Vec<String> = fixtures()["schema"].as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_string()).collect();
     assert_eq!(schema, want);
@@ -53,7 +60,7 @@ fn opens_a_python_database_without_changing_its_layout() {
 fn a_fresh_database_has_the_python_layout() {
     let db = Database::in_memory().unwrap();
     let mut stmt = db.conn.prepare("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL").unwrap();
-    let mut schema: Vec<String> = stmt.query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+    let mut schema: Vec<String> = python_view(stmt.query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect());
     schema.sort();
     let want: Vec<String> = fixtures()["schema"].as_array().unwrap().iter().map(|s| s.as_str().unwrap().to_string()).collect();
     assert_eq!(schema, want);
@@ -101,7 +108,9 @@ fn applying_the_phones_records_gives_the_same_tables() {
     SyncStore::new(&db.conn).apply(&records).unwrap();
     let want = &all["applied"];
     for s in SYNCED {
-        let ours = table(&db, &format!("SELECT * FROM {} ORDER BY rowid", s.table));
+        // meals: python columns only (rust adds nutrition, null here)
+        let columns = if s.table == "meals" { "id, day, slot, title, ingredients, prep_day" } else { "*" };
+        let ours = table(&db, &format!("SELECT {columns} FROM {} ORDER BY rowid", s.table));
         assert_eq!(Value::Array(ours), want[s.table], "table {}", s.table);
     }
     for child in ["class_slots", "shift_patterns", "shift_skips"] {

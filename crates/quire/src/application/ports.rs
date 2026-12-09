@@ -431,7 +431,7 @@ pub trait LoginItem {
     fn set_enabled(&self, on: bool) -> Result<(), String>;
 }
 
-use crate::domain::meals::Meal;
+use crate::domain::meals::{Food, Meal};
 
 pub trait MealRepository {
     fn between(&self, first: chrono::NaiveDate, last: chrono::NaiveDate) -> AppResult<Vec<Meal>>;
@@ -466,4 +466,20 @@ pub trait Storage {
 /// a downloaded file shown in the system's viewer (= python `school_panels.open_file`)
 pub trait FileOpener {
     fn open_bytes(&self, data: &[u8], file_name: &str) -> AppResult;
+}
+
+/// this device's foods (rust only, not synced) ; `used` = timestamp text, newest first
+pub trait FoodRepository {
+    fn search(&self, text: &str, limit: usize) -> AppResult<Vec<Food>>;
+    fn recent(&self, limit: usize) -> AppResult<Vec<Food>>;
+    fn by_barcode(&self, code: &str) -> AppResult<Option<Food>>;
+    /// add | update ; `used` non-empty -> marks it recently used
+    fn save(&self, food: &Food, used: &str) -> AppResult<i64>;
+    fn delete(&self, id: i64) -> AppResult;
+}
+
+/// online food catalogue (open food facts) ; blocking -> call off the ui thread
+pub trait FoodCatalog: Send + Sync {
+    fn search(&self, text: &str) -> Result<Vec<Food>, String>;
+    fn barcode(&self, code: &str) -> Result<Option<Food>, String>;
 }

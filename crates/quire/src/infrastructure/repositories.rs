@@ -942,7 +942,7 @@ impl SchoolLinks for SqliteSchool {
 // ---- meals (= python SqliteMealRepository) --------------------------------------------------------------------------
 
 use crate::application::ports::MealRepository;
-use crate::domain::meals::Meal;
+use crate::domain::meals::{Food, Macros, Meal};
 
 pub struct SqliteMeals(pub Rc<Database>);
 
@@ -955,6 +955,15 @@ fn meal(r: &Row) -> rusqlite::Result<Meal> {
         title: r.get("title")?,
         ingredients: r.get("ingredients")?,
         prep_day: prep.and_then(|p| NaiveDate::parse_from_str(&p, "%Y-%m-%d").ok()),
+        nutrition: match r.get::<_, Option<f64>>("kcal")? {
+            None => None,
+            Some(kcal) => Some(Macros {
+                kcal,
+                protein: r.get::<_, Option<f64>>("protein")?.unwrap_or(0.0),
+                carbs: r.get::<_, Option<f64>>("carbs")?.unwrap_or(0.0),
+                fat: r.get::<_, Option<f64>>("fat")?.unwrap_or(0.0),
+            }),
+        },
         id: Some(r.get("id")?),
     })
 }
@@ -977,17 +986,87 @@ impl MealRepository for SqliteMeals {
     }
 
     fn add(&self, m: &Meal) -> AppResult<i64> {
-        self.0.conn.execute("INSERT INTO meals (day, slot, title, ingredients, prep_day) VALUES (?, ?, ?, ?, ?)",
-            params![m.day.to_string(), m.slot, m.title, m.ingredients, m.prep_day.map(|d| d.to_string())]).map_err(store)?;
+        let n = m.nutrition;
+        self.0.conn.execute("INSERT INTO meals (day, slot, title, ingredients, prep_day, kcal, protein, carbs, fat) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            params![m.day.to_string(), m.slot, m.title, m.ingredients, m.prep_day.map(|d| d.to_string()),
+                n.map(|n| n.kcal), n.map(|n| n.protein), n.map(|n| n.carbs), n.map(|n| n.fat)]).map_err(store)?;
         Ok(self.0.conn.last_insert_rowid())
     }
 
     fn update(&self, m: &Meal) -> AppResult {
-        self.0.conn.execute("UPDATE meals SET day = ?, slot = ?, title = ?, ingredients = ?, prep_day = ? WHERE id = ?",
-            params![m.day.to_string(), m.slot, m.title, m.ingredients, m.prep_day.map(|d| d.to_string()), m.id]).map(|_| ()).map_err(store)
+        let n = m.nutrition;
+        self.0.conn.execute("UPDATE meals SET day = ?, slot = ?, title = ?, ingredients = ?, prep_day = ?, kcal = ?, protein = ?, carbs = ?, fat = ? WHERE id = ?",
+            params![m.day.to_string(), m.slot, m.title, m.ingredients, m.prep_day.map(|d| d.to_string()),
+                n.map(|n| n.kcal), n.map(|n| n.protein), n.map(|n| n.carbs), n.map(|n| n.fat), m.id]).map(|_| ()).map_err(store)
     }
 
     fn delete(&self, id: i64) -> AppResult {
         self.0.conn.execute("DELETE FROM meals WHERE id = ?", [id]).map(|_| ()).map_err(store)
+    }
+}
+
+// ---- foods (rust only: this device's catalogue) ---------------------------------------------------------------------
+
+use crate::application::ports::FoodRepository;
+
+pub struct SqliteFoods(pub Rc<Database>);
+
+fn food(r: &Row) -> rusqlite::Result<Food> {
+    Ok(Food {
+        id: Some(r.get("id")?),
+        name: r.get("name")?,
+        brand: r.get("brand")?,
+        barcode: r.get("barcode")?,
+        per_100g: Macros { kcal: r.get("kcal")?, protein: r.get("protein")?, carbs: r.get("carbs")?, fat: r.get("fat")? },
+        serving_g: r.get("serving_g")?,
+        favourite: r.get::<_, i64>("favourite")? != 0,
+    })
+}
+
+impl FoodRepository for SqliteFoods {
+    fn search(&self, text: &str, limit: usize) -> AppResult<Vec<Food>> {
+        let like = format!("%{}%", text.trim().replace('%', "").replace('_', ""));
+        let mut stmt = self.0.conn.prepare("SELECT * FROM foods WHERE name LIKE ?1 OR brand LIKE ?1 OR barcode = ?2 \
+            ORDER BY favourite DESC, used DESC, name LIMIT ?3").map_err(store)?;
+        let rows = stmt.query_map(params![like, text.trim(), limit as i64], food).map_err(store)?;
+        rows.collect::<Result<_, _>>().map_err(store)
+    }
+
+    fn recent(&self, limit: usize) -> AppResult<Vec<Food>> {
+        let mut stmt = self.0.conn.prepare("SELECT * FROM foods WHERE used != '' OR favourite = 1 ORDER BY favourite DESC, used DESC LIMIT ?")
+            .map_err(store)?;
+        let rows = stmt.query_map([limit as i64], food).map_err(store)?;
+        rows.collect::<Result<_, _>>().map_err(store)
+    }
+
+    fn by_barcode(&self, code: &str) -> AppResult<Option<Food>> {
+        if code.trim().is_empty() {
+            return Ok(None);
+        }
+        self.0.conn.query_row("SELECT * FROM foods WHERE barcode = ? LIMIT 1", [code.trim()], food).optional().map_err(store)
+    }
+
+    fn save(&self, f: &Food, used: &str) -> AppResult<i64> {
+        let p = f.per_100g;
+        match f.id {
+            Some(id) => {
+                self.0.conn.execute("UPDATE foods SET name = ?, brand = ?, barcode = ?, kcal = ?, protein = ?, carbs = ?, fat = ?, \
+                    serving_g = ?, favourite = ?, used = CASE WHEN ? = '' THEN used ELSE ? END WHERE id = ?",
+                    params![f.name, f.brand, f.barcode, p.kcal, p.protein, p.carbs, p.fat, f.serving_g, i64::from(f.favourite), used, used, id])
+                    .map_err(store)?;
+                Ok(id)
+            }
+            None => {
+                self.0.conn.execute("INSERT INTO foods (name, brand, barcode, kcal, protein, carbs, fat, serving_g, favourite, used) \
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    params![f.name, f.brand, f.barcode, p.kcal, p.protein, p.carbs, p.fat, f.serving_g, i64::from(f.favourite), used])
+                    .map_err(store)?;
+                Ok(self.0.conn.last_insert_rowid())
+            }
+        }
+    }
+
+    fn delete(&self, id: i64) -> AppResult {
+        self.0.conn.execute("DELETE FROM foods WHERE id = ?", [id]).map(|_| ()).map_err(store)
     }
 }
