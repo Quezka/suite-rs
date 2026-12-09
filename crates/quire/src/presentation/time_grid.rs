@@ -105,18 +105,20 @@ pub fn time_grid(ui: &mut Ui, th: &Tokens, cols: usize, items: &[&AgendaItem], c
             p.rect_filled(block, round, if hovered { color.gamma_multiply(0.85) } else { color });
             let inner = block.shrink2(Vec2::new(7.0, 3.0));
             let short = block.height() < 40.0;
+            // gcal: title (… when cut), then time + room
             let when = format!("{}–{}", fmt_min(item.time.start), fmt_min(item.time.end));
-            let title = if item.room.is_empty() { item.title.clone() } else { format!("{}, {}", item.title, item.room) };
+            let detail = if item.room.is_empty() { when } else { format!("{when} · {}", item.room) };
+            let width = inner.width().max(10.0);
             if short {
-                // one line: "Title, 09:00" (= gcal short events)
-                let g = ui.painter().layout_no_wrap(format!("{title}, {}", fmt_min(item.time.start)), Weight::SemiBold.font(13.5), ink);
+                let g = elide(ui, &format!("{}, {}", item.title, fmt_min(item.time.start)), Weight::SemiBold.font(13.5), ink, width, 1);
                 p.with_clip_rect(inner).galley(Pos2::new(inner.left(), inner.center().y - g.size().y / 2.0), g, ink);
             } else {
-                let g = ui.painter().layout(title, Weight::SemiBold.font(14.5), ink, inner.width().max(10.0));
-                let title_h = g.size().y.min(inner.height() - 17.0).max(17.0);
-                p.with_clip_rect(Rect::from_min_size(inner.min, Vec2::new(inner.width(), title_h))).galley(inner.min, g, ink);
-                p.with_clip_rect(inner).text(Pos2::new(inner.left(), inner.top() + title_h + 1.0), Align2::LEFT_TOP, when,
-                    Weight::Medium.font(13.0), ink.gamma_multiply(0.9));
+                let rows = (((inner.height() - 17.0) / 18.0).floor() as usize).clamp(1, 3);
+                let g = elide(ui, &item.title, Weight::SemiBold.font(14.5), ink, width, rows);
+                let title_h = g.size().y;
+                p.with_clip_rect(inner).galley(inner.min, g, ink);
+                let d = elide(ui, &detail, Weight::Medium.font(13.0), ink, width, 1);
+                p.with_clip_rect(inner).galley(Pos2::new(inner.left(), inner.top() + title_h + 1.0), d, ink.gamma_multiply(0.92));
             }
             if response.clicked() && pointer.is_some_and(|at| block.contains(at)) {
                 hit = Some(Hit::Block(idx));
@@ -144,6 +146,13 @@ pub fn time_grid(ui: &mut Ui, th: &Tokens, cols: usize, items: &[&AgendaItem], c
         }
     }
     hit
+}
+
+/// text cut to `rows` lines with … (event titles, month pills)
+pub fn elide(ui: &Ui, text: &str, font: egui::FontId, ink: Color32, width: f32, rows: usize) -> std::sync::Arc<egui::Galley> {
+    let mut job = egui::text::LayoutJob::single_section(text.to_string(), egui::TextFormat::simple(font, ink));
+    job.wrap = egui::text::TextWrapping { max_width: width, max_rows: rows, break_anywhere: rows == 1, overflow_character: Some('…') };
+    ui.painter().layout_job(job)
 }
 
 /// white | near-black text on an event colour, whichever reads better (gcal: white on its saturated palette)

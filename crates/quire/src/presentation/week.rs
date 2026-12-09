@@ -12,7 +12,7 @@ use super::common::Notice;
 use super::event_dialog::{EventDialog, Outcome};
 use super::timetable::{CoursesDialog, JobsDialog, RoutineDialog, ShiftDialog};
 use super::i18n::{month_name, month_short, t, weekday_short};
-use super::time_grid::{morning_offset, on_color, time_grid, Hit, GUTTER};
+use super::time_grid::{elide, morning_offset, on_color, time_grid, Hit, GUTTER};
 use crate::application::planner::{AgendaItem, ItemKind};
 use crate::application::services::Services;
 
@@ -401,8 +401,8 @@ impl WeekPage {
                         let color = f::hex_color(&item.color).unwrap_or(th.accent);
                         p.rect_filled(r, egui::CornerRadius::same(5), color);
                         let ink = on_color(color);
-                        p.with_clip_rect(r.shrink(4.0)).text(egui::pos2(r.left() + 7.0, r.center().y), egui::Align2::LEFT_CENTER,
-                            &item.title, Weight::SemiBold.font(13.5), ink);
+                        let g = elide(ui, &item.title, Weight::SemiBold.font(13.5), ink, r.width() - 12.0, 1);
+                        p.galley(egui::pos2(r.left() + 7.0, r.center().y - g.size().y / 2.0), g, ink);
                         if resp.clicked() && resp.interact_pointer_pos().is_some_and(|h| r.contains(h)) {
                             self.dialog = Open::for_item(s, item);
                         }
@@ -481,15 +481,17 @@ impl WeekPage {
                     let clip = p.with_clip_rect(r);
                     if item.is_all_day() {
                         clip.rect_filled(r, egui::CornerRadius::same(4), color);
-                        clip.text(egui::pos2(r.left() + 6.0, r.center().y), egui::Align2::LEFT_CENTER, &item.title, Weight::SemiBold.font(13.0), on_color(color));
+                        let g = elide(ui, &item.title, Weight::SemiBold.font(13.0), on_color(color), r.width() - 10.0, 1);
+                        clip.galley(egui::pos2(r.left() + 6.0, r.center().y - g.size().y / 2.0), g, on_color(color));
                     } else {
                         // gcal: dot + time + title, no fill
                         if hovered {
                             clip.rect_filled(r, egui::CornerRadius::same(4), th.hover);
                         }
                         clip.circle_filled(egui::pos2(r.left() + 7.0, r.center().y), 4.0, color);
-                        clip.text(egui::pos2(r.left() + 16.0, r.center().y), egui::Align2::LEFT_CENTER,
-                            format!("{} {}", super::format::fmt_min(item.time.start), item.title), Weight::Medium.font(13.0), th.text);
+                        let g = elide(ui, &format!("{} {}", super::format::fmt_min(item.time.start), item.title), Weight::Medium.font(13.0),
+                            th.text, r.width() - 18.0, 1);
+                        clip.galley(egui::pos2(r.left() + 16.0, r.center().y - g.size().y / 2.0), g, th.text);
                     }
                     if resp.clicked() && pointer.is_some_and(|h| r.contains(h)) {
                         picked_item = Some((*item).clone());
