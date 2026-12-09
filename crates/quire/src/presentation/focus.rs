@@ -96,27 +96,28 @@ impl FocusPage {
                 let current = s.focus.focus_task().ok().flatten();
                 let project = s.focus.focus_project();
                 let now_on = current.as_ref().map(|t| t.title.clone()).unwrap_or(project.clone());
-                if !now_on.is_empty() {
-                    ui.label(w::text(&now_on, 16.0, th.accent, Weight::SemiBold));
-                }
+                // one row: dropdown of tasks + recent projects | type a new project (chips wrapped to 2 rows)
+                let shown = if now_on.is_empty() { t("Pick a task or type a project…") } else { now_on.clone() };
                 ui.horizontal(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut self.project).hint_text(t("Pick a task or type a project…")).desired_width(280.0));
-                    if f::inline_button(ui, th, &t("OK"), Kind::Tonal) && !self.project.trim().is_empty() {
+                    f::select(ui, th, "focus-on", &shown, 340.0, |ui| {
+                        for item in s.focus.candidate_tasks(7).unwrap_or_default().into_iter().take(12) {
+                            let chosen = current.as_ref().is_some_and(|c| c.id == item.task.id);
+                            if f::select_item(ui, th, &item.task.title, chosen) {
+                                if let Err(e) = s.focus.set_focus_task(item.task.id) { self.notice.fail(t(&e.to_string())) }
+                            }
+                        }
+                        for name in s.focus.recent_projects(4).unwrap_or_default() {
+                            if f::select_item(ui, th, &name, current.is_none() && project == name) {
+                                if let Err(e) = s.focus.set_focus_project(&name) { self.notice.fail(t(&e.to_string())) }
+                            }
+                        }
+                    });
+                    ui.add_space(12.0);
+                    let typed = ui.add(egui::TextEdit::singleline(&mut self.project).hint_text(t("New project")).desired_width(200.0));
+                    let enter = typed.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    if (f::inline_button(ui, th, &t("OK"), Kind::Tonal) || enter) && !self.project.trim().is_empty() {
                         if let Err(e) = s.focus.set_focus_project(&self.project) { self.notice.fail(t(&e.to_string())) }
                         self.project.clear();
-                    }
-                });
-                ui.horizontal_wrapped(|ui| {
-                    for item in s.focus.candidate_tasks(7).unwrap_or_default().into_iter().take(8) {
-                        let chosen = current.as_ref().is_some_and(|c| c.id == item.task.id);
-                        if w::filter_chip(ui, th, &item.task.title, chosen) {
-                            if let Err(e) = s.focus.set_focus_task(item.task.id) { self.notice.fail(t(&e.to_string())) }
-                        }
-                    }
-                    for name in s.focus.recent_projects(4).unwrap_or_default() {
-                        if w::filter_chip(ui, th, &name, project == name) {
-                            if let Err(e) = s.focus.set_focus_project(&name) { self.notice.fail(t(&e.to_string())) }
-                        }
                     }
                 });
             });

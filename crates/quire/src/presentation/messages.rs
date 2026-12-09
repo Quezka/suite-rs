@@ -504,6 +504,7 @@ pub const MESSAGES: Messages = &[
     ("New notebook…", "Nuovo quaderno…", "Новый блокнот…"),
     ("New notice: {title}", "Nuova comunicazione: {title}", "Новое объявление: {title}"),
     ("New on your absences: {count}", "Novità nelle assenze: {count}", "Новые пропуски: {count}"),
+    ("New project", "Nuovo progetto", "Новый проект"),
     ("New routine", "Nuova routine", "Новая рутина"),
     ("New shift", "Nuovo turno", "Новая смена"),
     ("New task", "Nuova attività", "Новая задача"),
