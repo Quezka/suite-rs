@@ -1,6 +1,6 @@
 [package]
 name = "bivouac"
-version = "0.17.0"
+version = "0.17.1"
 description = "Bivouac: base camp for CTF study (flashcards, drills, chapters, cheatsheet). Rust rewrite of the Python app."
 edition.workspace = true
 license.workspace = true

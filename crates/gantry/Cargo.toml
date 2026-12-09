@@ -1,6 +1,6 @@
 [package]
 name = "gantry"
-version = "0.17.0"
+version = "0.17.1"
 description = "Gantry: Gantt charts that open and save GanttProject files. Rust rewrite of the Python app."
 edition.workspace = true
 license.workspace = true

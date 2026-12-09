@@ -1,6 +1,6 @@
 [package]
 name = "ligature"
-version = "0.23.0"
+version = "0.23.1"
 description = "Ligature: ER (Chen / crow's foot) and UML class diagrams for school, with SQL generation. Rust rewrite of the Python app."
 edition.workspace = true
 license.workspace = true
