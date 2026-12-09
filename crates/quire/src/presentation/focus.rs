@@ -53,9 +53,9 @@ impl FocusPage {
                 let side = 240.0_f32.min(ui.available_width());
                 ui.vertical_centered(|ui| {
                     let (rect, _) = ui.allocate_exact_size(Vec2::splat(side), Sense::hover());
-                    let p = ui.painter_at(rect);
+                    let p = ui.painter().clone(); // no clip: ring stroke was cut flat at the sides
                     let c = rect.center();
-                    let r = side / 2.0 - 10.0;
+                    let r = side / 2.0 - 16.0;
                     p.circle_stroke(c, r, Stroke::new(12.0, th.accent_soft));
                     let colour = if state.phase == Phase::Work { th.accent } else { th.success };
                     let n = 90;

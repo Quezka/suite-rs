@@ -340,48 +340,67 @@ impl MealsPage {
         }
     }
 
+    /// week x slots table: fixed columns (header + cells line up), today's row tinted, meals as tiles, empty = dashed add slot
     fn grid(&mut self, ui: &mut Ui, th: &Tokens, week: &[Meal], start: NaiveDate, today: NaiveDate) {
         w::card(ui, th, |ui| {
-            let col = ((ui.available_width() - 70.0) / 4.0).max(90.0);
-            egui::Grid::new("meals-grid").num_columns(5).min_col_width(60.0).spacing([8.0, 10.0]).striped(false).show(ui, |ui| {
-                ui.label("");
+            const DAY_W: f32 = 112.0;
+            const GAP: f32 = 8.0;
+            let col = ((ui.available_width() - DAY_W - GAP * 4.0) / 4.0).max(90.0);
+            ui.spacing_mut().item_spacing = egui::vec2(GAP, 0.0);
+            ui.horizontal(|ui| {
+                ui.add_space(DAY_W);
                 for slot in SLOTS {
-                    ui.label(w::text(slot_name(slot), 14.0, th.muted, Weight::Bold));
-                }
-                ui.end_row();
-                for i in 0..7 {
-                    let day = start + Duration::days(i);
-                    let ink = if day == today { th.accent } else { th.text };
-                    ui.vertical(|ui| {
-                        let chosen = self.day.unwrap_or(today) == day;
-                        if w::filter_chip(ui, th, &day_label(day), chosen) {
-                            self.day = Some(day);
-                        }
-                        let eaten = totals(&week.iter().filter(|m| m.day == day).cloned().collect::<Vec<_>>());
-                        if eaten.kcal > 0.0 {
-                            ui.label(w::text(format!("{} kcal", shown(eaten.kcal)), 13.0, if day == today { ink } else { th.muted }, Weight::Medium));
-                        }
+                    ui.allocate_ui_with_layout(egui::vec2(col, 28.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                        ui.set_width(col);
+                        ui.add_space(4.0);
+                        ui.label(w::text(slot_name(slot), 14.0, th.muted, Weight::Bold));
                     });
+                }
+            });
+            ui.add_space(4.0);
+            for i in 0..7 {
+                let day = start + Duration::days(i);
+                let chosen = self.day.unwrap_or(today) == day;
+                let top = ui.cursor().top();
+                let bg = ui.painter().add(egui::Shape::Noop);
+                let row = ui.horizontal_top(|ui| {
+                    // day cell: weekday + date, kcal under ; click = choose day (nutrition card)
+                    let (cell, r) = ui.allocate_exact_size(egui::vec2(DAY_W, 44.0), egui::Sense::click());
+                    let eaten = totals(&week.iter().filter(|m| m.day == day).cloned().collect::<Vec<_>>());
+                    let ink = if day == today { th.accent } else { th.text };
+                    ui.painter().text(egui::pos2(cell.left() + 10.0, cell.top() + 12.0), egui::Align2::LEFT_CENTER, day_label(day),
+                        Weight::SemiBold.font(15.0), ink);
+                    if eaten.kcal > 0.0 {
+                        ui.painter().text(egui::pos2(cell.left() + 10.0, cell.top() + 32.0), egui::Align2::LEFT_CENTER,
+                            format!("{} kcal", shown(eaten.kcal)), Weight::Medium.font(13.0), th.muted);
+                    }
+                    if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                        self.day = Some(day);
+                    }
                     for slot in SLOTS {
-                        ui.vertical(|ui| {
+                        ui.allocate_ui_with_layout(egui::vec2(col, 44.0), egui::Layout::top_down(egui::Align::Min), |ui| {
                             ui.set_width(col);
-                            for m in week.iter().filter(|m| m.day == day && m.slot == slot) {
-                                let label = match m.nutrition {
-                                    Some(n) => format!("{} · {}", m.title, shown(n.kcal)),
-                                    None => m.title.clone(),
-                                };
-                                if w::filter_chip(ui, th, &label, false) {
+                            ui.spacing_mut().item_spacing = egui::vec2(0.0, 4.0);
+                            let meals: Vec<&Meal> = week.iter().filter(|m| m.day == day && m.slot == slot).collect();
+                            for m in &meals {
+                                if meal_tile(ui, th, m, col) {
                                     self.form = Some(MealForm::edit(m));
                                 }
                             }
-                            if f::inline_button(ui, th, "+", Kind::Text) {
+                            if add_slot(ui, th, col, meals.is_empty()) {
                                 self.form = Some(MealForm::new(day, slot));
                             }
                         });
                     }
-                    ui.end_row();
+                });
+                let band = egui::Rect::from_min_max(egui::pos2(row.response.rect.left() - 6.0, top - 3.0),
+                    egui::pos2(row.response.rect.right() + 6.0, row.response.rect.bottom() + 3.0));
+                if chosen || day == today {
+                    ui.painter().set(bg, egui::Shape::rect_filled(band, egui::CornerRadius::same(12),
+                        if chosen { th.accent_soft.gamma_multiply(0.8) } else { th.hover }));
                 }
-            });
+                ui.add_space(8.0);
+            }
         });
     }
 
@@ -494,6 +513,45 @@ impl MealsPage {
 }
 
 /// kcal ring: track + arc (over goal -> danger colour)
+/// one meal: raised tile, title (…) + kcal ; true = clicked
+fn meal_tile(ui: &mut Ui, th: &Tokens, m: &Meal, width: f32) -> bool {
+    let (rect, r) = ui.allocate_exact_size(egui::vec2(width, if m.nutrition.is_some() { 44.0 } else { 34.0 }), egui::Sense::click());
+    let round = egui::CornerRadius::same(10);
+    let p = ui.painter_at(rect);
+    p.rect_filled(rect, round, if r.hovered() { th.accent_soft } else { th.raised });
+    p.rect_stroke(rect, round, egui::Stroke::new(1.0, th.border.gamma_multiply(0.7)), egui::StrokeKind::Inside);
+    let title = super::time_grid::elide(ui, &m.title, Weight::SemiBold.font(14.0), th.text, width - 20.0, 1);
+    let y = if m.nutrition.is_some() { rect.top() + 6.0 } else { rect.center().y - title.size().y / 2.0 };
+    p.galley(egui::pos2(rect.left() + 10.0, y), title, th.text);
+    if let Some(n) = m.nutrition {
+        p.text(egui::pos2(rect.left() + 10.0, rect.bottom() - 6.0), egui::Align2::LEFT_BOTTOM, format!("{} kcal", shown(n.kcal)),
+            Weight::Medium.font(12.5), th.muted);
+    }
+    r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+}
+
+/// empty cell = full-width dashed "+" slot ; under meals = small "+" ; true = clicked
+fn add_slot(ui: &mut Ui, th: &Tokens, width: f32, empty: bool) -> bool {
+    let size = if empty { egui::vec2(width, 44.0) } else { egui::vec2(36.0, 26.0) };
+    let (rect, r) = ui.allocate_exact_size(size, egui::Sense::click());
+    let round = egui::CornerRadius::same(10);
+    let p = ui.painter_at(rect);
+    let ink = if r.hovered() { th.accent } else { th.muted.gamma_multiply(0.8) };
+    if r.hovered() {
+        p.rect_filled(rect, round, th.hover);
+    }
+    if empty {
+        // dashed outline
+        let b = rect.shrink(1.0); // inside clip: right + bottom edges were cut
+        let pts = [b.left_top(), b.right_top(), b.right_bottom(), b.left_bottom(), b.left_top()];
+        for w2 in pts.windows(2) {
+            p.extend(egui::Shape::dashed_line(&[w2[0], w2[1]], egui::Stroke::new(1.0, th.border), 5.0, 4.0));
+        }
+    }
+    quezka_kit::icons::icon(&p, egui::Rect::from_center_size(rect.center(), egui::Vec2::splat(18.0)), "plus", false, ink);
+    r.on_hover_cursor(egui::CursorIcon::PointingHand).on_hover_text(t("Add a meal")).clicked()
+}
+
 fn ring(ui: &mut Ui, th: &Tokens, fraction: f64, over: bool) {
     let (rect, _) = ui.allocate_exact_size(egui::Vec2::splat(96.0), egui::Sense::hover());
     let painter = ui.painter_at(rect);
