@@ -2,7 +2,8 @@
 //! edits go to the editor as you type ; a run of edits to one item = one undo step, ended when a field loses focus
 //! while a field has focus the panel never reloads => typing keeps its place
 
-use egui::{ComboBox, RichText, TextEdit, Ui};
+use egui::{RichText, TextEdit, Ui};
+use quezka_kit::forms as f;
 use quezka_kit::fonts::Weight;
 use quezka_kit::widgets::{self as w, Kind};
 use quezka_kit::Tokens;
@@ -223,9 +224,9 @@ impl Panel {
                     for (i, part) in data.participants.iter_mut().enumerate() {
                         ui.horizontal(|ui| {
                             let name = d.entity(&part.entity_id).map(|e| e.name.clone()).unwrap_or_default();
-                            ComboBox::from_id_salt(("entity", i)).selected_text(name).width(130.0).show_ui(ui, |ui| {
+                            f::select(ui, th, ("entity", i), &name, 130.0, |ui| {
                                 for e in &d.entities {
-                                    if ui.selectable_label(part.entity_id == e.id, &e.name).clicked() && part.entity_id != e.id {
+                                    if f::select_item(ui, th, &e.name, part.entity_id == e.id) && part.entity_id != e.id {
                                         part.entity_id = e.id.clone();
                                         watch.act();
                                     }
@@ -245,9 +246,9 @@ impl Panel {
                                     None => *text = part.cardinality.clone(),
                                 }
                             }
-                            ComboBox::from_id_salt(("card", i)).selected_text("").width(24.0).show_ui(ui, |ui| {
+                            f::select(ui, th, ("card", i), "", 24.0, |ui| {
                                 for c in cardinalities() {
-                                    if ui.selectable_label(part.cardinality == c, &c).clicked() {
+                                    if f::select_item(ui, th, &c, part.cardinality == c) {
                                         part.cardinality = c.clone();
                                         *text = c;
                                         watch.act();
@@ -316,9 +317,9 @@ impl Panel {
                     hint(ui, th, &t("Total (t): every parent is also one of the children; partial (p): not necessarily. Exclusive (e): at most one child; overlapping (s): maybe several. To add a child, pick Generalisation in the toolbar and click the child, then the parent."));
                     caption(ui, th, &t("As tables"));
                     let current = MAPPINGS.iter().find(|(m, _)| *m == data.mapping).map(|(_, s)| t(s)).unwrap_or_default();
-                    ComboBox::from_id_salt("mapping").selected_text(current).width(ui.available_width() - 8.0).show_ui(ui, |ui| {
+                    f::select(ui, th, "mapping", &current, -8.0, |ui| {
                         for (m, text) in MAPPINGS {
-                            if ui.selectable_label(data.mapping == m, t(text)).clicked() && data.mapping != m {
+                            if f::select_item(ui, th, &(t(text)), data.mapping == m) && data.mapping != m {
                                 data.mapping = m;
                                 watch.act();
                             }
@@ -334,9 +335,9 @@ impl Panel {
                     }
                     watch.see(&r);
                     let current = CLASS_KINDS.iter().find(|(k, _)| *k == data.kind).map(|(_, s)| t(s)).unwrap_or_default();
-                    ComboBox::from_id_salt("class-kind").selected_text(current).width(200.0).show_ui(ui, |ui| {
+                    f::select(ui, th, "class-kind", &current, 200.0, |ui| {
                         for (k, text) in CLASS_KINDS {
-                            if ui.selectable_label(data.kind == k, t(text)).clicked() && data.kind != k {
+                            if f::select_item(ui, th, &(t(text)), data.kind == k) && data.kind != k {
                                 data.kind = k;
                                 watch.act();
                             }
@@ -361,9 +362,9 @@ impl Panel {
                     ui.label(w::text(names, 17.0, th.text, Weight::SemiBold));
                     caption(ui, th, &t("Type"));
                     let current = LINK_KINDS.iter().find(|(k, _)| *k == data.kind).map(|(_, s)| t(s)).unwrap_or_default();
-                    ComboBox::from_id_salt("link-kind").selected_text(current).width(ui.available_width() - 8.0).show_ui(ui, |ui| {
+                    f::select(ui, th, "link-kind", &current, -8.0, |ui| {
                         for (k, text) in LINK_KINDS {
-                            if ui.selectable_label(data.kind == k, t(text)).clicked() && data.kind != k {
+                            if f::select_item(ui, th, &(t(text)), data.kind == k) && data.kind != k {
                                 data.kind = k;
                                 watch.act();
                             }
@@ -375,9 +376,9 @@ impl Panel {
                         ui.horizontal(|ui| {
                             let r = ui.add(TextEdit::singleline(value).desired_width(120.0));
                             watch.see(&r);
-                            ComboBox::from_id_salt(salt).selected_text("").width(24.0).show_ui(ui, |ui| {
+                            f::select(ui, th, salt, "", 24.0, |ui| {
                                 for m in std::iter::once("").chain(MULTIPLICITIES) {
-                                    if ui.selectable_label(value == m, if m.is_empty() { "—" } else { m }).clicked() {
+                                    if f::select_item(ui, th, &(if m.is_empty() { "—" } else { m }), value == m) {
                                         *value = m.into();
                                         watch.act();
                                     }
@@ -457,9 +458,9 @@ fn attributes(ui: &mut Ui, th: &Tokens, rows: &mut Vec<AttributeInput>, watch: &
             }
             let r = ui.add(TextEdit::singleline(&mut a.r#type).desired_width(100.0)).on_hover_text(t("Column type in SQL"));
             watch.see(&r);
-            ComboBox::from_id_salt(("type", i)).selected_text("").width(20.0).show_ui(ui, |ui| {
+            f::select(ui, th, ("type", i), "", 20.0, |ui| {
                 for ty in SQL_TYPES {
-                    if ui.selectable_label(a.r#type == ty, ty).clicked() {
+                    if f::select_item(ui, th, &ty, a.r#type == ty) {
                         a.r#type = ty.into();
                         watch.act();
                     }

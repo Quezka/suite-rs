@@ -473,9 +473,9 @@ impl Viewer {
             });
             caption(ui, th, &t("Material"));
             let label = |i: usize| format!("{} · {} g/cm³", MATERIALS[i].0, MATERIALS[i].1);
-            egui::ComboBox::from_id_salt("material").selected_text(label(self.material)).width(ui.available_width() - 8.0).show_ui(ui, |ui| {
+            f::select(ui, th, "material", &(label(self.material)), -8.0, |ui| {
                 for i in 0..MATERIALS.len() {
-                    ui.selectable_value(&mut self.material, i, label(i));
+                    if f::select_item(ui, th, &(label(i)), self.material == i) { self.material = i; }
                 }
             });
             ui.label(w::text(t("The weight is for a solid part; a printed one with infill weighs less."), 13.0, th.muted, Weight::Regular));
@@ -633,7 +633,7 @@ impl Viewer {
             if w::filter_chip(ui, th, &t("Flat view"), self.camera.orthographic) {
                 self.camera.orthographic = !self.camera.orthographic;
             }
-            let views = ui.button(t("View"));
+            let views = w::tool_button(ui, th, None, &t("View"), false);
             f::menu(th, &views, |ui| {
                 for (key, name, k) in [("front", "Front", "1"), ("back", "Back", "2"), ("left", "Left", "3"), ("right", "Right", "4"), ("top", "Top", "5"),
                                        ("bottom", "Bottom", "6"), ("iso", "Isometric", "7")] {
@@ -642,7 +642,7 @@ impl Viewer {
                     }
                 }
             });
-            if ui.button(t("Fit")).on_hover_text(t("Fit the model to the window (F)")).clicked() {
+            if w::tool_button(ui, th, Some("fit"), &t("Fit"), false).on_hover_text(t("Fit the model to the window (F)")).clicked() {
                 self.fit();
             }
         });

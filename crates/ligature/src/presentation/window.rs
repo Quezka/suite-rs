@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use egui::text::{LayoutJob, TextFormat};
-use egui::{Color32, FontId, Rect, Response, RichText, Sense, Ui, Vec2};
+use egui::{Color32, FontId, Rect, RichText, Sense, Ui, Vec2};
 use quezka_kit::fonts::Weight;
 use quezka_kit::forms as f;
 use quezka_kit::widgets::{self as w, Kind};
@@ -368,7 +368,7 @@ impl LigatureWindow {
         if tapped {
             self.page = Page::Settings;
         }
-        let more = icon_anchor(ui, th, "more", &t("More"));
+        let more = w::icon_anchor(ui, th, "more", &t("More"));
         let ctx = ui.ctx().clone();
         f::menu(th, &more, |ui| self.more_menu(ui, th, &ctx));
     }
@@ -425,13 +425,13 @@ impl LigatureWindow {
                 ui.label(w::text(t("Start"), 18.0, th.text, Weight::SemiBold));
                 ui.add_space(6.0);
                 ui.horizontal_wrapped(|ui| {
-                    if start_tile(ui, th, "entity", &t("New ER diagram"), &t("Entities, relationships, keys → SQL")) {
+                    if w::start_tile(ui, th, "entity", &t("New ER diagram"), &t("Entities, relationships, keys → SQL")) {
                         self.ask(After::New(DiagramKind::Er));
                     }
-                    if start_tile(ui, th, "class", &t("New UML class diagram"), &t("Classes, inheritance, associations")) {
+                    if w::start_tile(ui, th, "class", &t("New UML class diagram"), &t("Classes, inheritance, associations")) {
                         self.ask(After::New(DiagramKind::Uml));
                     }
-                    if start_tile(ui, th, "folder", &t("Open…"), &t("A .ligature file, or a picture Ligature made")) {
+                    if w::start_tile(ui, th, "folder", &t("Open…"), &t("A .ligature file, or a picture Ligature made")) {
                         self.ask(After::Open(None));
                     }
                 });
@@ -499,7 +499,7 @@ impl LigatureWindow {
                 if f::inline_button(ui, th, &t("Save"), Kind::Filled) {
                     self.save(&ctx, th);
                 }
-                let export = icon_anchor(ui, th, "download", &t("Export"));
+                let export = w::icon_anchor(ui, th, "download", &t("Export"));
                 f::menu(th, &export, |ui| {
                     for (label, kind) in [(t("PNG picture (editable)…"), "png"), (t("SVG picture (editable)…"), "svg"), (t("PDF…"), "pdf"), (t("Copy as picture"), "copy")] {
                         if f::menu_item(ui, th, None, &label, false) {
@@ -508,12 +508,12 @@ impl LigatureWindow {
                     }
                 });
                 ui.add_enabled_ui(self.editor.can_redo(), |ui| {
-                    if icon_anchor(ui, th, "redo", &t("Redo (Ctrl+Shift+Z)")).clicked() {
+                    if w::icon_anchor(ui, th, "redo", &t("Redo (Ctrl+Shift+Z)")).clicked() {
                         self.editor.redo();
                     }
                 });
                 ui.add_enabled_ui(self.editor.can_undo(), |ui| {
-                    if icon_anchor(ui, th, "undo", &t("Undo (Ctrl+Z)")).clicked() {
+                    if w::icon_anchor(ui, th, "undo", &t("Undo (Ctrl+Z)")).clicked() {
                         self.editor.undo();
                     }
                 });
@@ -548,7 +548,7 @@ impl LigatureWindow {
                     .show(ui, |ui| {
                         ui.set_width(rect.width() - 28.0);
                         ui.set_height(rect.height() - 28.0);
-                        if icon_anchor(ui, th, "x", &t("Close the properties panel")).clicked() {
+                        if w::icon_anchor(ui, th, "x", &t("Close the properties panel")).clicked() {
                             self.panel_shown = false;
                         }
                         self.panel_ui(ui, th);
@@ -586,7 +586,7 @@ impl LigatureWindow {
                     Tool::Select => true,
                 }).collect();
                 for (tool, glyph, text, key) in tools {
-                    let r = tool_chip(ui, th, glyph, if icons_only { "" } else { &text }, self.canvas.tool == tool).on_hover_text(format!("{text}  ({key})"));
+                    let r = w::tool_button(ui, th, Some(glyph), if icons_only { "" } else { &text }, self.canvas.tool == tool).on_hover_text(format!("{text}  ({key})"));
                     if r.clicked() {
                         self.set_tool(tool);
                     }
@@ -599,7 +599,7 @@ impl LigatureWindow {
                                 }
                             }
                         });
-                        let pick = icon_anchor(ui, th, "chevron-down", &t("Link"));
+                        let pick = w::icon_anchor(ui, th, "chevron-down", &t("Link"));
                         f::menu(th, &pick, |ui| {
                             for (kind, label) in LINK_KINDS {
                                 if f::menu_item(ui, th, None, &t(label), false) {
@@ -613,10 +613,10 @@ impl LigatureWindow {
                 ui.add_space(8.0);
                 ui.label(w::text(self.tool_hint(), 13.0, th.muted, Weight::Regular));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if icon_anchor(ui, th, "side-panel", &t("Show or hide the properties panel")).clicked() {
+                    if w::icon_anchor(ui, th, "side-panel", &t("Show or hide the properties panel")).clicked() {
                         self.panel_shown = !self.panel_shown;
                     }
-                    let align = icon_anchor(ui, th, "align", &t("Line up the selected items"));
+                    let align = w::icon_anchor(ui, th, "align", &t("Line up the selected items"));
                     let picked = self.canvas.selected_nodes();
                     f::menu(th, &align, |ui| {
                         let hint = match picked {
@@ -639,14 +639,14 @@ impl LigatureWindow {
                             });
                         }
                     });
-                    if icon_anchor(ui, th, "fit", &t("Fit the diagram (Ctrl+0)")).clicked() {
+                    if w::icon_anchor(ui, th, "fit", &t("Fit the diagram (Ctrl+0)")).clicked() {
                         self.canvas.fit();
                     }
-                    if icon_anchor(ui, th, "zoom-in", &t("Zoom in (Ctrl+=, or Ctrl+scroll)")).clicked() {
+                    if w::icon_anchor(ui, th, "zoom-in", &t("Zoom in (Ctrl+=, or Ctrl+scroll)")).clicked() {
                         self.canvas.set_zoom(self.canvas.zoom * 1.2);
                     }
                     ui.label(w::text(format!("{}%", (self.canvas.zoom * 100.0).round()), 14.0, th.text, Weight::Medium));
-                    if icon_anchor(ui, th, "zoom-out", &t("Zoom out (Ctrl+-)")).clicked() {
+                    if w::icon_anchor(ui, th, "zoom-out", &t("Zoom out (Ctrl+-)")).clicked() {
                         self.canvas.set_zoom(self.canvas.zoom / 1.2);
                     }
                 });
@@ -811,7 +811,7 @@ impl LigatureWindow {
                 if f::inline_button(ui, th, &t("Copy"), Kind::Tonal) {
                     ui.ctx().copy_text(schema.sql.clone());
                 }
-                let more = icon_anchor(ui, th, "download", &t("Export the logical schema"));
+                let more = w::icon_anchor(ui, th, "download", &t("Export the logical schema"));
                 f::menu(th, &more, |ui| {
                     if f::menu_item(ui, th, None, &t("Copy the logical schema"), false) {
                         ui.ctx().copy_text(logical_text(&schema));
@@ -1161,52 +1161,6 @@ fn page_title(ui: &mut Ui, th: &Tokens, title: &str, subtitle: &str) {
     if !subtitle.is_empty() {
         ui.label(w::text(subtitle, 15.0, th.muted, Weight::Medium));
     }
-}
-
-/// round icon button that can anchor a menu
-fn icon_anchor(ui: &mut Ui, th: &Tokens, glyph: &'static str, tip: &str) -> Response {
-    let (rect, response) = ui.allocate_exact_size(Vec2::splat(40.0), Sense::click());
-    let enabled = ui.is_enabled();
-    if response.hovered() && enabled {
-        ui.painter().circle_filled(rect.center(), 19.0, th.hover);
-    }
-    let ink = if enabled { th.muted } else { th.muted.gamma_multiply(0.4) };
-    quezka_kit::icons::icon(&ui.painter_at(rect), Rect::from_center_size(rect.center(), Vec2::splat(22.0)), glyph, false, ink);
-    response.on_hover_text(tip)
-}
-
-fn tool_chip(ui: &mut Ui, th: &Tokens, glyph: &'static str, text: &str, chosen: bool) -> Response {
-    let font = FontId::new(14.0, Weight::Medium.family());
-    let ink = if chosen { th.on_accent_soft } else { th.muted };
-    let galley = ui.painter().layout_no_wrap(text.to_string(), font, ink);
-    let width = 40.0 + if text.is_empty() { 0.0 } else { galley.size().x + 8.0 };
-    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 36.0), Sense::click());
-    let painter = ui.painter_at(rect);
-    if chosen {
-        painter.rect_filled(rect, 18.0, th.accent_soft);
-    } else if response.hovered() {
-        painter.rect_filled(rect, 18.0, th.hover);
-    }
-    quezka_kit::icons::icon(&painter, Rect::from_center_size(egui::pos2(rect.left() + 20.0, rect.center().y), Vec2::splat(20.0)), glyph, chosen, ink);
-    if !text.is_empty() {
-        painter.galley(egui::pos2(rect.left() + 36.0, rect.center().y - galley.size().y / 2.0), galley, ink);
-    }
-    response
-}
-
-fn start_tile(ui: &mut Ui, th: &Tokens, glyph: &'static str, text: &str, detail: &str) -> bool {
-    let (rect, response) = ui.allocate_exact_size(Vec2::new(230.0, 120.0), Sense::click());
-    let painter = ui.painter_at(rect);
-    painter.rect_filled(rect, 16.0, if response.hovered() { th.accent_soft } else { th.raised });
-    painter.rect_stroke(rect, 16.0, egui::Stroke::new(1.0, th.border), egui::StrokeKind::Inside);
-    quezka_kit::icons::icon(&painter, Rect::from_center_size(egui::pos2(rect.center().x, rect.top() + 32.0), Vec2::splat(30.0)), glyph, false, th.accent);
-    let title = painter.layout(text.to_string(), FontId::new(16.0, Weight::SemiBold.family()), th.text, rect.width() - 20.0);
-    let sub = painter.layout(detail.to_string(), FontId::new(13.0, Weight::Regular.family()), th.muted, rect.width() - 20.0);
-    let top = rect.top() + 56.0;
-    let th_ = title.size().y;
-    painter.galley(egui::pos2(rect.center().x - title.size().x / 2.0, top), title, th.text);
-    painter.galley(egui::pos2(rect.center().x - sub.size().x / 2.0, top + th_ + 2.0), sub, th.muted);
-    response.clicked()
 }
 
 pub fn issue_text(kind: IssueKind) -> &'static str {
