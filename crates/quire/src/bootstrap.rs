@@ -63,6 +63,8 @@ pub struct Overrides {
     /// tests | demo: in memory (else `<db>.vault` beside the db, like python)
     pub vault: Option<Rc<dyn crate::application::vault::VaultFile>>,
     pub notifier: Option<Rc<dyn crate::application::ports::Notifier>>,
+    /// tests | demo: no network
+    pub catalog: Option<Arc<dyn crate::application::ports::FoodCatalog>>,
 }
 
 /// services + db handle (db = backup, close)
@@ -116,7 +118,10 @@ pub fn wire(db: Rc<Database>, o: Overrides) -> Services {
         vault: crate::application::vault::VaultService::new(
             o.vault.unwrap_or_else(|| Rc::new(crate::infrastructure::vault::VaultFileOnDisk(db.path.with_extension("vault")))),
             Rc::new(crate::infrastructure::vault::ScryptAesGcm::default()), clock.clone()),
-        meals: crate::application::meals::MealService { repo: Rc::new(crate::infrastructure::repositories::SqliteMeals(db.clone())), bus: bus.clone(), settings: settings.clone() },
+        meals: crate::application::meals::MealService { repo: Rc::new(crate::infrastructure::repositories::SqliteMeals(db.clone())), bus: bus.clone(), settings: settings.clone(),
+            foods: Rc::new(crate::infrastructure::repositories::SqliteFoods(db.clone())),
+            catalog: o.catalog.unwrap_or_else(|| Arc::new(crate::infrastructure::openfoodfacts::OpenFoodFacts::new(Arc::new(UreqHttp::default())))),
+            clock: clock.clone() },
         digest: DigestService { planner: planner.clone(), tasks: tasks_service.clone(), ideas: ideas.clone(), settings: settings.clone(), clock: clock.clone(),
             meals: Some(Rc::new(crate::infrastructure::repositories::SqliteMeals(db.clone()))) },
         calendar: CalendarService {

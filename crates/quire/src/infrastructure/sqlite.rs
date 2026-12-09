@@ -252,7 +252,30 @@ const ADDED_COLUMNS: &[(&str, &str, &str)] = &[
     ("jobs", "payday_since", "TEXT"),
     // v21: routines last a while (0 = a moment); sleep_state + v22 meals are tables in SCHEMA.
     ("routines", "minutes", "INTEGER NOT NULL DEFAULT 0"),
+    // rust only (0.58, no version bump <- python 0.56 must still open the file): meal nutrition, null = not counted
+    ("meals", "kcal", "REAL"),
+    ("meals", "protein", "REAL"),
+    ("meals", "carbs", "REAL"),
+    ("meals", "fat", "REAL"),
 ];
+
+/// rust-only tables (python ignores them) ; foods = this device's catalogue (typed, scanned, recent), not synced
+pub const RUST_SCHEMA: &str = r#"
+CREATE TABLE IF NOT EXISTS foods (
+    id        INTEGER PRIMARY KEY,
+    name      TEXT NOT NULL,
+    brand     TEXT NOT NULL DEFAULT '',
+    barcode   TEXT NOT NULL DEFAULT '',
+    kcal      REAL NOT NULL DEFAULT 0,
+    protein   REAL NOT NULL DEFAULT 0,
+    carbs     REAL NOT NULL DEFAULT 0,
+    fat       REAL NOT NULL DEFAULT 0,
+    serving_g REAL,
+    favourite INTEGER NOT NULL DEFAULT 0,
+    used      TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_foods_barcode ON foods(barcode);
+"#;
 
 /// Owns the connection.
 pub struct Database {
@@ -278,6 +301,7 @@ impl Database {
 
     fn migrate(&self) -> rusqlite::Result<()> {
         self.conn.execute_batch(SCHEMA)?;
+        self.conn.execute_batch(RUST_SCHEMA)?;
         for (table, column, definition) in ADDED_COLUMNS {
             self.add_column(table, column, definition)?;
         }
