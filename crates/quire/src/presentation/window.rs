@@ -51,7 +51,6 @@ fn group_before(page: Page) -> Option<&'static str> {
         Page::Notes => Some("Write"),
         Page::School => Some("School and work"),
         Page::Focus => Some("Wellbeing"),
-        Page::Passwords => Some("More"),
         _ => None,
     }
 }

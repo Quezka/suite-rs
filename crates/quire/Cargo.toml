@@ -1,6 +1,6 @@
 [package]
 name = "quire"
-version = "0.59.0"
+version = "0.60.0"
 description = "Quire, the student planner, in Rust: the rewrite of the Python desktop app and the Kotlin phone app."
 edition.workspace = true
 license.workspace = true

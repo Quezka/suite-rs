@@ -312,6 +312,7 @@ impl TodayPage {
                         }
                     }
                     ui.vertical(|ui| {
+                        ui.spacing_mut().item_spacing.y = 2.0;
                         let ink = if item.task.done { th.faint } else { th.text };
                         ui.label(w::text(&item.task.title, 16.0, ink, Weight::Medium));
                         // course muted, only the late date red (whole line red = noise)
