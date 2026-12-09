@@ -1,0 +1,64 @@
+<!doctype html><html><head><meta charset=utf-8><style>
+:root{--bg:#f5f6f8;--surface:#fff;--raised:#eceef3;--border:#d9dce3;--text:#16181d;--muted:#636a75;--accent:#5b5bd6;--accent-soft:#e3e3fb}
+html[data-scheme=dark]{--bg:#111214;--surface:#18191c;--raised:#222328;--border:#33353b;--text:#ecedef;--muted:#9aa0aa;--accent:#8182f0;--accent-soft:#2b2b52}
+@media (prefers-color-scheme:dark){html[data-scheme=auto]{--bg:#111214;--surface:#18191c;--raised:#222328;--border:#33353b;--text:#ecedef;--muted:#9aa0aa;--accent:#8182f0;--accent-soft:#2b2b52}}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font:15px system-ui,"Segoe UI",sans-serif;user-select:none}
+#tabs{display:flex;gap:6px;padding:6px 8px 0;height:40px;align-items:flex-end;overflow:hidden}
+.tab{display:flex;align-items:center;gap:6px;max-width:220px;min-width:90px;height:34px;padding:0 8px 0 12px;border-radius:12px 12px 0 0;background:var(--raised);color:var(--muted);cursor:default}
+.tab.on{background:var(--surface);color:var(--text);font-weight:600}
+.tab span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab b{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-weight:400}
+.tab b:hover{background:var(--border)}
+#plus{width:32px;height:32px;border:0;border-radius:10px;background:transparent;color:var(--text);font-size:20px}
+#bar{display:flex;gap:6px;align-items:center;padding:6px 8px;background:var(--surface);height:48px}
+button.i{width:36px;height:36px;border:0;border-radius:10px;background:transparent;color:var(--text);display:grid;place-items:center}
+button.i:hover,#plus:hover{background:var(--raised)}button.i:disabled{opacity:.35}
+button.i svg{width:22px;height:22px;fill:currentColor}
+#addr{flex:1;height:36px;border:1.5px solid var(--border);border-radius:18px;padding:0 16px;background:var(--bg);color:var(--text);font-size:15px;outline:none}
+#addr:focus{border-color:var(--accent)}
+#menu{position:fixed;right:8px;top:94px;display:none}
+#loading{height:3px;background:var(--accent);width:0;transition:width .3s}
+</style></head><body>
+<div id=tabs></div>
+<div id=bar>
+<button class=i id=back title=""><svg viewBox="0 -960 960 960"><path d="m313-440 224 224-57 56-320-320 320-320 57 56-224 224h487v80H313Z"/></svg></button>
+<button class=i id=fwd title=""><svg viewBox="0 -960 960 960"><path d="M647-440H160v-80h487L423-744l57-56 320 320-320 320-57-56 224-224Z"/></svg></button>
+<button class=i id=reload title=""><svg viewBox="0 -960 960 960"><path d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z"/></svg></button>
+<button class=i id=home title=""><svg viewBox="0 -960 960 960"><path d="M240-200h120v-240h240v240h120v-360L480-740 240-560v360Zm-80 80v-480l320-240 320 240v480H520v-240h-80v240H160Z"/></svg></button>
+<input id=addr spellcheck=false autocomplete=off>
+<button class=i id=more title=""><svg viewBox="0 -960 960 960"><path d="M120-240v-80h720v80H120Zm0-200v-80h720v80H120Zm0-200v-80h720v80H120Z"/></svg></button>
+</div>
+<div id=loading></div>
+<script>
+const send=(m)=>window.ipc.postMessage(JSON.stringify(m));
+const $=(id)=>document.getElementById(id);
+let words={};
+function render(s){
+  document.documentElement.dataset.scheme=s.scheme||'auto';
+  words=s.words;
+  $('back').title=words.back;$('fwd').title=words.forward;$('reload').title=words.reload;$('home').title=words.home;$('more').title=words.menu;
+  $('addr').placeholder=words.placeholder;
+  const tabs=$('tabs');tabs.innerHTML='';
+  s.tabs.forEach((t,i)=>{const d=document.createElement('div');d.className='tab'+(i==s.current?' on':'');
+    const n=document.createElement('span');n.textContent=t.title||words.newtab;d.title=t.url;d.appendChild(n);
+    const x=document.createElement('b');x.textContent='✕';x.title=words.close;x.onclick=(e)=>{e.stopPropagation();send({op:'close',tab:i})};d.appendChild(x);
+    d.onmousedown=(e)=>{if(e.button==1){send({op:'close',tab:i})}else{send({op:'select',tab:i})}};tabs.appendChild(d);});
+  const p=document.createElement('button');p.id='plus';p.textContent='+';p.title=words.newtab;p.onclick=()=>send({op:'new'});tabs.appendChild(p);
+  if(document.activeElement!==$('addr'))$('addr').value=s.address;
+  $('loading').style.width=s.loading?'60%':'0';
+}
+$('back').onclick=()=>send({op:'back'});$('fwd').onclick=()=>send({op:'forward'});
+$('reload').onclick=()=>send({op:'reload'});$('home').onclick=()=>send({op:'home'});
+$('more').onclick=()=>send({op:'menu'});
+$('addr').onkeydown=(e)=>{if(e.key=='Enter'){send({op:'go',text:$('addr').value});$('addr').blur();}if(e.key=='Escape'){$('addr').blur();send({op:'refresh'});}};
+$('addr').onfocus=()=>setTimeout(()=>$('addr').select(),0);
+function focusAddress(){$('addr').focus();$('addr').select();}
+document.addEventListener('keydown',(e)=>{const c=e.ctrlKey||e.metaKey;
+  if(c&&e.key=='l'){e.preventDefault();focusAddress();}
+  else if(c&&e.key=='t'){e.preventDefault();send({op:'new'});}
+  else if(c&&e.key=='w'){e.preventDefault();send({op:'close',tab:-1});}
+  else if(c&&e.key=='q'){e.preventDefault();send({op:'quit'});}
+  else if(c&&e.key==','){e.preventDefault();send({op:'settings'});}
+  else if(e.key=='F5'){e.preventDefault();send({op:'reload'});}});
+send({op:'ready'});
+</script></body></html>
