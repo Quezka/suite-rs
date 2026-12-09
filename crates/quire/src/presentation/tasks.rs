@@ -100,6 +100,7 @@ impl TasksPage {
                                 }
                             }
                             let r = ui.vertical(|ui| {
+                                ui.spacing_mut().item_spacing.y = 2.0;
                                 let ink = if item.task.done { th.faint } else { th.text };
                                 ui.label(w::text(&item.task.title, 16.0, ink, Weight::Medium));
                                 // one meta line: kind · course · source, date apart (only it red when late)

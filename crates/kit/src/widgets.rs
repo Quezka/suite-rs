@@ -528,7 +528,7 @@ pub fn snackbar(ui: &Ui, th: &Tokens, area: Rect, message: &str, opacity: f32) {
 /// One section in the settings sidebar: icon and name, tinted when chosen. Returns whether it was clicked.
 pub fn sidebar_item(ui: &mut Ui, th: &Tokens, glyph: &'static str, name: &str, selected: bool) -> bool {
     let width = ui.available_width();
-    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 44.0), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 42.0), Sense::click());
     let round = CornerRadius::same(crate::theme::nested(crate::theme::OUTER_RADIUS, 10.0) as u8);
     let painter = ui.painter_at(rect);
     if selected {
@@ -545,9 +545,9 @@ pub fn sidebar_item(ui: &mut Ui, th: &Tokens, glyph: &'static str, name: &str, s
 
 /// Small label over a group of sidebar items.
 pub fn sidebar_group(ui: &mut Ui, th: &Tokens, label: &str) {
-    ui.add_space(10.0);
+    ui.add_space(4.0);
     let galley = fit(ui, &label.to_uppercase(), 12.0, 10.0, Weight::Bold, th.faint, ui.available_width() - 16.0);
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 24.0), Sense::hover());
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 20.0), Sense::hover());
     ui.painter().galley(Pos2::new(rect.left() + 14.0, rect.center().y - galley.size().y / 2.0), galley, th.faint);
 }
 

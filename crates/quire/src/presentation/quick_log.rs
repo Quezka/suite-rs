@@ -68,8 +68,7 @@ impl QuickLog {
                 hits[1] = cell(&mut c[1], &sleep_label, "moon", true);
                 hits[2] = cell(&mut c[2], &med_label, "pill", !pending.is_empty());
             });
-            ui.add_space(6.0);
-            ui.horizontal(|ui| {
+            ui.scope(|ui| {
                 if hits[0] {
                     match s.water.add(glass, None) {
                         Ok(()) => self.say(ui, tf("Logged {ml} ml of water.", &[("ml", &glass.to_string())]), Some(Undo::Water)),
