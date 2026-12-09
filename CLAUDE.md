@@ -106,3 +106,4 @@ parity: `tools/missive_fixtures.py` (python.json + python.db) ; ! demo/fake mail
 `crates/folio` = python folio 0.12 port ; parity `tools/folio_fixtures.py` (python.db demo + values/criteria/sql/reports)
 access: same `FolioAccess.jar` (java helper) ; found @ `<exe dir>/java/` ; windows bundles `jre/` (jlink) ; deb depends `default-jre-headless`
 undo = data (`Undo` enum) not closures ; ui reloads when `Workspace.version` moves
+done 2026-12-10: quire 0.61.0 calendar = gcal-like (`week.rs` View Day|Week|Month, mini month + Create when >= 1000 wide, `time_grid::{elide,on_color}` solid blocks) ; page label Calendar ; ci `--view day|week|month` -> `view-*.png`
