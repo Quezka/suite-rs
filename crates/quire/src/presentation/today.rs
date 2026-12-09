@@ -159,7 +159,7 @@ impl TodayPage {
                 if w::icon_button(ui, th, "chevron-left", th.text) {
                     self.go(s, self.day - Duration::days(1));
                 }
-                if f::inline_button(ui, th, &t("Digest"), Kind::Text) {
+                if f::inline_button(ui, th, &t("Digest"), Kind::Tonal) {
                     match s.digest.current() {
                         Ok(d) => self.digest = Some(d),
                         Err(e) => self.notice.fail(t(&e.to_string())),
@@ -223,7 +223,7 @@ impl TodayPage {
                             s.focus.toggle();
                         }
                     }
-                    if f::inline_button(ui, th, &t("Done, what's next?"), Kind::Text) {
+                    if f::inline_button(ui, th, &t("Done, what's next?"), Kind::Tonal) {
                         if let Some(id) = step.id {
                             if let Err(e) = s.tasks.set_done(id, true) {
                                 self.notice.fail(t(&e.to_string()));

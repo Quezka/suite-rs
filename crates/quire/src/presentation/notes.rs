@@ -230,7 +230,9 @@ impl NotesPage {
                 Scope::Course(id) => courses.iter().find(|c| c.id == Some(id)).map(|c| c.name.clone()).unwrap_or_else(|| t("All notes")),
                 Scope::Notebook(id) => notebooks.iter().find(|(nb, _)| nb.id == Some(id)).map(|(nb, _)| nb.name.clone()).unwrap_or_else(|| t("All notes")),
             };
-            f::select(ui, th, "notes-scope", &current, 0.0, |ui| {
+            // dropdown + notebook/pdf icons on one line
+            ui.horizontal(|ui| {
+            f::select(ui, th, "notes-scope", &current, -140.0, |ui| {
                 if f::select_item(ui, th, &t("All notes"), self.scope == Scope::All) {
                     self.scope = Scope::All;
                 }
@@ -249,19 +251,18 @@ impl NotesPage {
                     }
                 }
             });
-            ui.horizontal_wrapped(|ui| {
                 if let Scope::Notebook(id) = self.scope {
-                    if f::inline_button(ui, th, &t("Edit notebook…"), Kind::Text) {
+                    if w::icon_anchor(ui, th, "edit", &t("Edit notebook…")).clicked() {
                         if let Some((nb, _)) = s.notes.notebooks().unwrap_or_default().into_iter().find(|(nb, _)| nb.id == Some(id)) {
                             self.notebook_edit = Some((id, nb.name, nb.color, false));
                         }
                     }
                 }
-                if self.new_notebook.is_none() && f::inline_button(ui, th, &t("New notebook…"), Kind::Text) {
+                if self.new_notebook.is_none() && w::icon_anchor(ui, th, "plus", &t("New notebook…")).clicked() {
                     self.new_notebook = Some(String::new());
                 }
                 // the notes shown (scope + search) in one pdf (python: selected notes)
-                if found > 1 && f::inline_button(ui, th, &tf("Export {notes} as one PDF…", &[("notes", &super::i18n::plural(found as i64, "note", None))]), Kind::Text) {
+                if found > 1 && w::icon_anchor(ui, th, "file-text", &tf("Export {notes} as one PDF…", &[("notes", &super::i18n::plural(found as i64, "note", None))])).clicked() {
                     self.flush(s);
                     let ids: Vec<i64> = groups.iter().flat_map(|g| g.notes.iter().map(|n| n.id)).collect();
                     let bodies: Vec<String> = ids.iter().filter_map(|id| s.notes.note(*id).ok().map(|n| n.body)).collect();
