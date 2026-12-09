@@ -39,7 +39,8 @@ fn inline_spans(s: &str) -> Vec<(usize, usize, &'static str)> {
     let b = s.as_bytes();
     let mut i = 0;
     while i < b.len() {
-        let (mark, kind): (&str, &str) = if s[i..].starts_with("**") { ("**", "bold") } else if b[i] == b'`' { ("`", "code") }
+        // bytes, not s[i..]: i can sit inside a multi-byte char (ù) ; s sliced only @ ascii marks => boundary ok
+        let (mark, kind): (&str, &str) = if b[i..].starts_with(b"**") { ("**", "bold") } else if b[i] == b'`' { ("`", "code") }
             else if b[i] == b'*' { ("*", "italic") } else { i += 1; continue };
         if let Some(end) = s[i + mark.len()..].find(mark) {
             let close = i + mark.len() + end;
@@ -114,6 +115,9 @@ mod tests {
     fn spans_and_kinds() {
         assert_eq!(inline_spans("a **b** `c` *d*"), vec![(2, 7, "bold"), (8, 11, "code"), (12, 15, "italic")]);
         assert_eq!(inline_spans("2 * 3 = 6"), vec![]);
+        // non-ascii before a mark: no panic (crash 0.58.2)
+        assert_eq!(inline_spans("più **forte** già"), vec![(5, 14, "bold")]);
+        let _ = inline_spans("perché però ù *x*");
         assert_eq!(line_kind("## Hi").0, 3);
         assert!(line_kind("- [x] done").3);
         assert_eq!(line_kind("12. item").0, 4);
