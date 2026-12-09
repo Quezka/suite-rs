@@ -542,7 +542,8 @@ fn add_slot(ui: &mut Ui, th: &Tokens, width: f32, empty: bool) -> bool {
     }
     if empty {
         // dashed outline
-        let pts = [rect.left_top(), rect.right_top(), rect.right_bottom(), rect.left_bottom(), rect.left_top()];
+        let b = rect.shrink(1.0); // inside clip: right + bottom edges were cut
+        let pts = [b.left_top(), b.right_top(), b.right_bottom(), b.left_bottom(), b.left_top()];
         for w2 in pts.windows(2) {
             p.extend(egui::Shape::dashed_line(&[w2[0], w2[1]], egui::Stroke::new(1.0, th.border), 5.0, 4.0));
         }
