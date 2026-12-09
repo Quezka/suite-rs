@@ -107,8 +107,12 @@ pub fn time_grid(ui: &mut Ui, th: &Tokens, cols: usize, items: &[&AgendaItem], c
             let short = block.height() < 40.0;
             // gcal: title (… when cut), then time + room
             let when = format!("{}–{}", fmt_min(item.time.start), fmt_min(item.time.end));
-            let detail = if item.room.is_empty() { when } else { format!("{when} · {}", item.room) };
             let width = inner.width().max(10.0);
+            // room only when it fits beside the time (time never cut)
+            let with_room = format!("{when} · {}", item.room);
+            let fits = !item.room.is_empty()
+                && ui.painter().layout_no_wrap(with_room.clone(), Weight::Medium.font(13.0), ink).size().x <= width;
+            let detail = if fits { with_room } else { when };
             if short {
                 let g = elide(ui, &format!("{}, {}", item.title, fmt_min(item.time.start)), Weight::SemiBold.font(13.5), ink, width, 1);
                 p.with_clip_rect(inner).galley(Pos2::new(inner.left(), inner.center().y - g.size().y / 2.0), g, ink);
