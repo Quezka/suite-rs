@@ -39,7 +39,7 @@ pub enum Page {
     Settings,
 }
 
-const PAGES: [(Page, &str, &str); 12] = [(Page::Today, "today", "Today"), (Page::Week, "week", "Week"),
+const PAGES: [(Page, &str, &str); 12] = [(Page::Today, "today", "Today"), (Page::Week, "calendar", "Calendar"),
     (Page::Tasks, "coursework", "Coursework"), (Page::Notes, "notes", "Notes"), (Page::Ideas, "idea", "Ideas"),
     (Page::School, "school", "School"), (Page::Work, "briefcase", "Work"), (Page::Focus, "timer", "Focus"), (Page::Health, "pill", "Health"), (Page::Meals, "meal", "Meals"),
     (Page::Passwords, "key", "Passwords"), (Page::Settings, "settings", "Settings")];

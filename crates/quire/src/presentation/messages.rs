@@ -181,6 +181,7 @@ pub const MESSAGES: Messages = &[
     ("Courses && class times…", "Materie e orari delle lezioni…", "Предметы и уроки…"),
     ("Courses && timetable", "Materie e orario", "Предметы и расписание"),
     ("Coursework", "Compiti", "Задания"),
+    ("Create", "Crea", "Создать"),
     ("Create the job this shift is for with “New job…”.", "Crea il lavoro a cui appartiene questo turno con “Nuovo lavoro…”.", "Создайте работу для этой смены кнопкой «Новая работа…»."),
     ("Create the vault", "Crea la cassaforte", "Создать хранилище"),
     ("Currency", "Valuta", "Валюта"),
