@@ -644,11 +644,7 @@ impl MissiveWindow {
                 let chosen = self.selected.contains(&t.id) || Some(&t.id) == self.current.as_ref();
                 let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 74.0), Sense::click());
                 let p = ui.painter_at(rect);
-                if chosen {
-                    p.rect_filled(rect, 14.0, th.accent_soft);
-                } else if resp.hovered() {
-                    p.rect_filled(rect, 14.0, th.raised);
-                }
+                w::row_fill(ui, th, rect, &resp, chosen);
                 let left = rect.left() + 12.0;
                 if all_view {
                     p.rect_filled(Rect::from_min_size(egui::pos2(rect.left() + 3.0, rect.top() + 14.0), Vec2::new(3.0, 46.0)), 2.0, colors.get(&t.account_id).copied().unwrap_or(th.accent));
@@ -1061,9 +1057,9 @@ impl MissiveWindow {
             if accounts.len() > 1 {
                 let cur = accounts.iter().find(|a| a.id == c.draft.account_id).map(|a| format!("{} <{}>", a.name, a.address)).unwrap_or_default();
                 ui.label(w::text(t("From"), 13.0, th.muted, Weight::Medium));
-                egui::ComboBox::from_id_salt("from").selected_text(cur).width(400.0).show_ui(ui, |ui| {
+                f::select(ui, th, "from", &cur, 400.0, |ui| {
                     for a in &accounts {
-                        if ui.selectable_label(a.id == c.draft.account_id, format!("{} <{}>", a.name, a.address)).clicked() {
+                        if f::select_item(ui, th, &(format!("{} <{}>", a.name, a.address)), a.id == c.draft.account_id) {
                             c.draft.account_id = a.id;
                         }
                     }

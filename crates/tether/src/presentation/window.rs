@@ -425,14 +425,13 @@ impl TetherWindow {
                 let chosen = self.thread.as_deref() == Some(thread.address.as_str());
                 let last = thread.messages.last().map(|m| m.body.replace('\n', " ")).unwrap_or_default();
                 let (rect, response) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 62.0), egui::Sense::click());
-                let fill = if chosen { th.accent_soft } else if response.hovered() { th.hover } else { egui::Color32::TRANSPARENT };
-                ui.painter().rect_filled(rect, 14.0, fill);
+                w::row_fill(ui, th, rect, &response, chosen);
                 let inner = rect.shrink2(Vec2::new(12.0, 8.0));
                 let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
                 child.label(w::text(who(thread), 16.0, th.text, Weight::Bold));
                 let preview = w::fit(&child, &last, 14.0, 14.0, Weight::Regular, th.muted, inner.width());
                 child.label(preview);
-                if response.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                if response.clicked() {
                     self.thread = Some(thread.address.clone());
                 }
             }

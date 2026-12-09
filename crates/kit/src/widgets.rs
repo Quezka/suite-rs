@@ -32,12 +32,24 @@ fn tap(response: &Response) -> bool {
     clicked
 }
 
-/// The Material state layer: the colour of what's on top, faintly, while pressed.
-fn state_layer(ui: &Ui, response: &Response, rect: Rect, round: CornerRadius, ink: Color32) {
-    let id = response.id.with("press");
-    let amount = ui.ctx().animate_bool_with_time(id, response.is_pointer_button_down_on(), PRESS_SECONDS);
+/// Material state layer: hover 8 %, press 14 % of the ink on top ; keyboard focus -> accent ring
+/// ! every kit control paints hover + press + focus here => same feel * apps
+pub(crate) fn state_layer(ui: &Ui, response: &Response, rect: Rect, round: CornerRadius, ink: Color32) {
+    let ctx = ui.ctx();
+    let pressed = ctx.animate_bool_with_time(response.id.with("press"), response.is_pointer_button_down_on(), PRESS_SECONDS);
+    let hovered = ctx.animate_bool_with_time(response.id.with("hover"), response.hovered(), PRESS_SECONDS);
+    let amount = 0.08 * hovered + 0.06 * pressed;
+    let painter = ui.painter_at(rect.expand(3.0));
     if amount > 0.0 {
-        ui.painter_at(rect).rect_filled(rect, round, ink.gamma_multiply(0.14 * amount));
+        painter.rect_filled(rect, round, ink.gamma_multiply(amount));
+    }
+    if response.has_focus() {
+        // style.rs: selection stroke = accent
+        let accent = ui.visuals().selection.stroke.color;
+        painter.rect_stroke(rect.expand(1.0), round, Stroke::new(2.0, accent), StrokeKind::Outside);
+    }
+    if response.hovered() {
+        ctx.set_cursor_icon(egui::CursorIcon::PointingHand);
     }
 }
 
@@ -156,7 +168,7 @@ pub fn button(ui: &mut Ui, th: &Tokens, label: &str, glyph: Option<&'static str>
     let painter = ui.painter_at(rect);
     let round = CornerRadius::same((height / 2.0).min(120.0) as u8);
     painter.rect_filled(rect, round, fill);
-    if kind == Kind::Outlined || th.high_contrast {
+    if kind == Kind::Outlined || (th.high_contrast && kind != Kind::Text) {
         painter.rect_stroke(rect, round, Stroke::new(1.2, th.border), StrokeKind::Inside);
     }
     state_layer(ui, &response, rect, round, ink);
@@ -497,8 +509,6 @@ pub fn sidebar_item(ui: &mut Ui, th: &Tokens, glyph: &'static str, name: &str, s
     let painter = ui.painter_at(rect);
     if selected {
         painter.rect_filled(rect, round, th.accent_soft);
-    } else if response.hovered() {
-        painter.rect_filled(rect, round, th.text.gamma_multiply(0.06));
     }
     state_layer(ui, &response, rect, round, th.text);
     let ink = if selected { th.on_accent_soft } else { th.muted };
@@ -559,5 +569,89 @@ pub fn switch(ui: &mut Ui, th: &Tokens, on: bool) -> bool {
     if t > 0.5 {
         icon(&painter, Rect::from_center_size(centre, Vec2::splat(16.0)), "check", false, th.accent.gamma_multiply((t - 0.5) * 2.0));
     }
+    tap(&response)
+}
+
+// ---- desktop toolbars + lists (2026-12-09: same look * apps, replaces per-app copies) ---------------------------
+
+/// list | table row background: selected -> `accent_soft` ; hover + press + focus -> state layer
+/// caller allocates `rect` + `response`, paints words after
+pub fn row_fill(ui: &Ui, th: &Tokens, rect: Rect, response: &Response, selected: bool) {
+    let round = CornerRadius::same(ROW_RADIUS);
+    if selected {
+        ui.painter_at(rect).rect_filled(rect, round, th.accent_soft);
+    }
+    state_layer(ui, response, rect, round, th.text);
+}
+
+/// one radius for every selectable row * apps
+pub const ROW_RADIUS: u8 = 10;
+
+/// round 40 px icon button that can anchor a menu ; greyed when `ui` disabled
+pub fn icon_anchor(ui: &mut Ui, th: &Tokens, glyph: &'static str, tip: &str) -> Response {
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(40.0), Sense::click());
+    let enabled = ui.is_enabled();
+    if enabled {
+        state_layer(ui, &response, rect.shrink(1.0), CornerRadius::same(20), th.text);
+    }
+    let ink = if enabled { th.muted } else { th.muted.gamma_multiply(0.4) };
+    icon(&ui.painter_at(rect), Rect::from_center_size(rect.center(), Vec2::splat(22.0)), glyph, false, ink);
+    if tip.is_empty() { response } else { response.on_hover_text(tip) }
+}
+
+/// "more" menu anchor (`more` icon) ; same in every app's sidebar + toolbars
+pub fn more_anchor(ui: &mut Ui, th: &Tokens, tip: &str) -> Response {
+    icon_anchor(ui, th, "more", tip)
+}
+
+/// compact toolbar button: optional icon + words, quiet until hovered ; `chosen` = tonal fill (tool modes)
+pub fn tool_button(ui: &mut Ui, th: &Tokens, glyph: Option<&'static str>, label: &str, chosen: bool) -> Response {
+    let enabled = ui.is_enabled();
+    let ink = match (chosen, enabled) {
+        (true, _) => th.on_accent_soft,
+        (false, true) => th.text,
+        (false, false) => th.muted.gamma_multiply(0.45),
+    };
+    let galley = ui.painter().layout_no_wrap(label.to_string(), FontId::new(14.5, Weight::Medium.family()), ink);
+    let icon_room = if glyph.is_some() { 28.0 } else { 0.0 };
+    let words = if label.is_empty() { 0.0 } else { galley.size().x + 8.0 };
+    let width = (12.0 + icon_room + words + if label.is_empty() { 0.0 } else { 6.0 }).max(40.0);
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 40.0), Sense::click());
+    let round = CornerRadius::same(20);
+    let painter = ui.painter_at(rect);
+    if chosen {
+        painter.rect_filled(rect, round, th.accent_soft);
+    } else if th.high_contrast && enabled {
+        painter.rect_stroke(rect, round, Stroke::new(1.2, th.border), StrokeKind::Inside);
+    }
+    if enabled {
+        state_layer(ui, &response, rect, round, ink);
+    }
+    let mut x = if label.is_empty() { rect.center().x - 10.0 } else { rect.left() + 12.0 };
+    if let Some(name) = glyph {
+        icon(&painter, Rect::from_min_size(Pos2::new(x, rect.center().y - 10.0), Vec2::splat(20.0)), name, chosen, ink);
+        x += icon_room;
+    }
+    if !label.is_empty() {
+        painter.galley(Pos2::new(x, rect.center().y - galley.size().y / 2.0), galley, ink);
+    }
+    response
+}
+
+/// start screen tile (new | open | sample): raised card, accent icon, title + detail
+pub fn start_tile(ui: &mut Ui, th: &Tokens, glyph: &'static str, title: &str, detail: &str) -> bool {
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(230.0, 120.0), Sense::click());
+    let round = CornerRadius::same(16);
+    let painter = ui.painter_at(rect);
+    painter.rect_filled(rect, round, th.raised);
+    painter.rect_stroke(rect, round, Stroke::new(if th.high_contrast { 1.5 } else { 1.0 }, th.border), StrokeKind::Inside);
+    state_layer(ui, &response, rect, round, th.accent);
+    icon(&painter, Rect::from_center_size(Pos2::new(rect.center().x, rect.top() + 32.0), Vec2::splat(30.0)), glyph, false, th.accent);
+    let head = painter.layout(title.to_string(), FontId::new(16.0, Weight::SemiBold.family()), th.text, rect.width() - 20.0);
+    let sub = painter.layout(detail.to_string(), FontId::new(13.0, Weight::Regular.family()), th.muted, rect.width() - 20.0);
+    let top = rect.top() + 56.0;
+    let head_height = head.size().y;
+    painter.galley(Pos2::new(rect.center().x - head.size().x / 2.0, top), head, th.text);
+    painter.galley(Pos2::new(rect.center().x - sub.size().x / 2.0, top + head_height + 2.0), sub, th.muted);
     tap(&response)
 }

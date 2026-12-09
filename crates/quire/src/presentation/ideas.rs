@@ -148,7 +148,7 @@ impl IdeasPage {
                             self.editing = Some((id, idea.text.clone()));
                         }
                     });
-                    let more = ui.add(egui::Button::new(w::text("⋯", 20.0, th.muted, Weight::Bold)).frame(false).min_size(egui::Vec2::splat(44.0)));
+                    let more = w::more_anchor(ui, th, "");
                     f::menu(th, &more, |ui| {
                         if f::menu_item(ui, th, Some("today"), &t("Make it a task for today"), false) {
                             match s.ideas.to_task(id, Some(s.planner.today())) {

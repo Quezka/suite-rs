@@ -329,12 +329,12 @@ impl GantryWindow {
             });
         }
         ui.add_space(GAP * 2.0);
-        let tapped = if labels { w::sidebar_item(ui, th, "settings", &t("Settings…").replace('…', ""), self.page == Page::Settings) }
-                     else { w::nav_item(ui, th, "settings", &t("Settings…").replace('…', ""), self.page == Page::Settings) };
+        let tapped = if labels { w::sidebar_item(ui, th, "settings", &t("Settings"), self.page == Page::Settings) }
+                     else { w::nav_item(ui, th, "settings", &t("Settings"), self.page == Page::Settings) };
         if tapped {
             self.page = Page::Settings;
         }
-        let more = ui.add(egui::Button::new(t("More")).frame(false));
+        let more = w::more_anchor(ui, th, &t("More"));
         let ctx = ui.ctx().clone();
         f::menu(th, &more, |ui| {
             for (label, act) in [(t("New project"), 0), (t("Open…"), 1), (t("Save"), 2), (t("Save as…"), 3), (t("Export as PNG…"), 4), (t("Export as SVG…"), 5),
@@ -461,7 +461,7 @@ impl GantryWindow {
             if w::filter_chip(ui, th, &t("Critical path"), self.critical_on) {
                 self.critical_on = !self.critical_on;
             }
-            if ui.button(t("Today")).clicked() {
+            if w::tool_button(ui, th, Some("calendar-day"), &t("Today"), false).clicked() {
                 self.jump_today = true;
             }
         });
@@ -830,9 +830,9 @@ impl GantryWindow {
                 i.deps.remove(k);
             }
             let options: Vec<&TaskRecord> = record.tasks.iter().filter(|x| Some(x.id) != form.id && !i.deps.iter().any(|d| d.pred == x.id)).collect();
-            egui::ComboBox::from_id_salt("gantry-dep").selected_text(t("Add a task it waits for")).width(280.0).show_ui(ui, |ui| {
+            f::select(ui, th, "gantry-dep", &(t("Add a task it waits for")), 280.0, |ui| {
                 for o in options {
-                    if ui.selectable_label(false, format!("{} {}", o.wbs, o.name)).clicked() {
+                    if f::select_item(ui, th, &(format!("{} {}", o.wbs, o.name)), false) {
                         form.add_dep = Some(o.id);
                     }
                 }
@@ -947,10 +947,9 @@ impl GantryWindow {
                 if !record.resources.is_empty() {
                     let today = self.editor.today();
                     let who = self.vacation.0.unwrap_or(record.resources[0].id);
-                    egui::ComboBox::from_id_salt("vac-who").selected_text(record.resources.iter().find(|r| r.id == who).map(|r| r.name.clone()).unwrap_or_default())
-                        .show_ui(ui, |ui| {
+                    f::select(ui, th, "vac-who", &(record.resources.iter().find(|r| r.id == who).map(|r| r.name.clone()).unwrap_or_default()), 0.0, |ui| {
                             for res in &record.resources {
-                                if ui.selectable_label(res.id == who, &res.name).clicked() {
+                                if f::select_item(ui, th, &res.name, res.id == who) {
                                     self.vacation.0 = Some(res.id);
                                 }
                             }
@@ -977,12 +976,12 @@ impl GantryWindow {
             f::field(ui, th, &t("Phone"), &mut form.input.phone, "");
             f::field(ui, th, &t("Charges by the day"), &mut form.rate, "");
             let current = roles.iter().find(|r| r.id == form.input.role).map(|r| r.name.clone()).unwrap_or_else(|| t("No role"));
-            egui::ComboBox::from_id_salt("person-role").selected_text(current).show_ui(ui, |ui| {
-                if ui.selectable_label(form.input.role.is_empty(), t("No role")).clicked() {
+            f::select(ui, th, "person-role", &current, 0.0, |ui| {
+                if f::select_item(ui, th, &(t("No role")), form.input.role.is_empty()) {
                     form.input.role.clear();
                 }
                 for r in &roles {
-                    if ui.selectable_label(form.input.role == r.id, &r.name).clicked() {
+                    if f::select_item(ui, th, &r.name, form.input.role == r.id) {
                         form.input.role = r.id.clone();
                     }
                 }
@@ -1107,7 +1106,7 @@ impl GantryWindow {
     }
 
     fn settings_page(&mut self, ui: &mut Ui, th: &Tokens) {
-        title(ui, th, &t("Settings…").replace('…', ""), &format!("Gantry {VERSION}"));
+        title(ui, th, &t("Settings"), &format!("Gantry {VERSION}"));
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             ui.set_max_width(760.0);
             let s = &self.settings;
@@ -1315,16 +1314,5 @@ fn card(ui: &mut Ui, th: &Tokens, add: impl FnOnce(&mut Ui)) {
 }
 
 fn tile(ui: &mut Ui, th: &Tokens, glyph: &'static str, text: &str, detail: &str) -> bool {
-    let (rect, response) = ui.allocate_exact_size(Vec2::new(230.0, 120.0), Sense::click());
-    let painter = ui.painter_at(rect);
-    painter.rect_filled(rect, 16.0, if response.hovered() { th.accent_soft } else { th.raised });
-    painter.rect_stroke(rect, 16.0, egui::Stroke::new(1.0, th.border), egui::StrokeKind::Inside);
-    quezka_kit::icons::icon(&painter, Rect::from_center_size(egui::pos2(rect.center().x, rect.top() + 32.0), Vec2::splat(30.0)), glyph, false, th.accent);
-    let title = painter.layout(text.to_string(), egui::FontId::new(16.0, Weight::SemiBold.family()), th.text, rect.width() - 20.0);
-    let sub = painter.layout(detail.to_string(), egui::FontId::new(13.0, Weight::Regular.family()), th.muted, rect.width() - 20.0);
-    let top = rect.top() + 56.0;
-    let h = title.size().y;
-    painter.galley(egui::pos2(rect.center().x - title.size().x / 2.0, top), title, th.text);
-    painter.galley(egui::pos2(rect.center().x - sub.size().x / 2.0, top + h + 2.0), sub, th.muted);
-    response.clicked()
+    w::start_tile(ui, th, glyph, text, detail)
 }

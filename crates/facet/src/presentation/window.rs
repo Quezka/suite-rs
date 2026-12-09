@@ -226,7 +226,7 @@ impl FacetWindow {
         if tapped {
             self.page = Page::Settings;
         }
-        let more = ui.add(egui::Button::new(t("More")).frame(false));
+        let more = w::more_anchor(ui, th, &t("More"));
         f::menu(th, &more, |ui| {
             if f::menu_item(ui, th, Some("folder"), &t("Open a model…"), false) {
                 self.choose_file();
@@ -299,7 +299,7 @@ impl FacetWindow {
                 if f::inline_button(ui, th, &t("Open…"), Kind::Filled) {
                     self.choose_file();
                 }
-                let pic = ui.button(t("Picture"));
+                let pic = w::tool_button(ui, th, Some("image"), &t("Picture"), false);
                 f::menu(th, &pic, |ui| {
                     if f::menu_item(ui, th, Some("copy"), &t("Copy picture"), false) {
                         self.picture = Some(PictureAsk::Copy);
@@ -308,10 +308,10 @@ impl FacetWindow {
                         self.picture = Some(PictureAsk::Save);
                     }
                 });
-                if ui.button("›").on_hover_text(t("Next model in the folder  (Alt+Right)")).clicked() {
+                if w::tool_button(ui, th, Some("chevron-right"), "", false).on_hover_text(t("Next model in the folder  (Alt+Right)")).clicked() {
                     self.neighbour(1);
                 }
-                if ui.button("‹").on_hover_text(t("Previous model in the folder  (Alt+Left)")).clicked() {
+                if w::tool_button(ui, th, Some("chevron-left"), "", false).on_hover_text(t("Previous model in the folder  (Alt+Left)")).clicked() {
                     self.neighbour(-1);
                 }
             });
@@ -508,18 +508,7 @@ fn card(ui: &mut Ui, th: &Tokens, add: impl FnOnce(&mut Ui)) {
 }
 
 fn tile(ui: &mut Ui, th: &Tokens, glyph: &'static str, text: &str, detail: &str) -> bool {
-    let (rect, response) = ui.allocate_exact_size(Vec2::new(230.0, 120.0), Sense::click());
-    let painter = ui.painter_at(rect);
-    painter.rect_filled(rect, 16.0, if response.hovered() { th.accent_soft } else { th.raised });
-    painter.rect_stroke(rect, 16.0, egui::Stroke::new(1.0, th.border), egui::StrokeKind::Inside);
-    quezka_kit::icons::icon(&painter, Rect::from_center_size(egui::pos2(rect.center().x, rect.top() + 32.0), Vec2::splat(30.0)), glyph, false, th.accent);
-    let title = painter.layout(text.to_string(), egui::FontId::new(16.0, Weight::SemiBold.family()), th.text, rect.width() - 20.0);
-    let sub = painter.layout(detail.to_string(), egui::FontId::new(13.0, Weight::Regular.family()), th.muted, rect.width() - 20.0);
-    let top = rect.top() + 56.0;
-    let h = title.size().y;
-    painter.galley(egui::pos2(rect.center().x - title.size().x / 2.0, top), title, th.text);
-    painter.galley(egui::pos2(rect.center().x - sub.size().x / 2.0, top + h + 2.0), sub, th.muted);
-    response.clicked()
+    w::start_tile(ui, th, glyph, text, detail)
 }
 
 #[allow(dead_code)]

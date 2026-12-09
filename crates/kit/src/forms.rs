@@ -104,11 +104,9 @@ pub fn inline_button(ui: &mut Ui, th: &Tokens, label: &str, kind: crate::widgets
     if kind == Kind::Outlined || (th.high_contrast && kind != Kind::Text) {
         painter.rect_stroke(rect.shrink(2.0), round, Stroke::new(1.2, th.border), StrokeKind::Inside);
     }
-    if response.hovered() || response.is_pointer_button_down_on() {
-        painter.rect_filled(rect.shrink(2.0), round, ink.gamma_multiply(if response.is_pointer_button_down_on() { 0.14 } else { 0.08 }));
-    }
+    crate::widgets::state_layer(ui, &response, rect.shrink(2.0), round, ink);
     painter.galley(rect.center() - galley.size() / 2.0, galley, ink);
-    response.on_hover_cursor(egui::CursorIcon::PointingHand).clicked()
+    response.clicked()
 }
 
 /// what happened to a dialog this frame
@@ -176,9 +174,7 @@ pub fn menu_item(ui: &mut Ui, th: &Tokens, glyph: Option<&'static str>, label: &
     let ink = if danger { th.danger } else { th.text };
     let (rect, response) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 44.0), Sense::click());
     let painter = ui.painter_at(rect);
-    if response.hovered() {
-        painter.rect_filled(rect, CornerRadius::same(8), th.hover);
-    }
+    crate::widgets::state_layer(ui, &response, rect, CornerRadius::same(8), th.text);
     let mut x = rect.left() + 12.0;
     if let Some(name) = glyph {
         icon(&painter, Rect::from_center_size(Pos2::new(x + 10.0, rect.center().y), Vec2::splat(20.0)), name, false, ink);
@@ -375,4 +371,57 @@ mod tests {
         assert_eq!(step_minutes(23 * 60 + 55, 5), 0);
         assert_eq!(step_minutes(0, -5), 23 * 60 + 55);
     }
+}
+
+/// dropdown = field-look button + chevron -> kit menu ; replaces egui `ComboBox` * apps
+/// `items` draws `select_item`s ; `width` <= 0 => available + width (0 = fill, -8 = fill less 8)
+pub fn select(ui: &mut Ui, th: &Tokens, id_salt: impl std::hash::Hash + std::fmt::Debug, current: &str, width: f32, items: impl FnOnce(&mut Ui)) -> Response {
+    let width = if width <= 0.0 { (ui.available_width() + width).max(24.0) } else { width };
+    let height = 36.0;
+    let id = ui.make_persistent_id(id_salt);
+    let rect = ui.allocate_space(Vec2::new(width, height)).1;
+    let response = ui.interact(rect, id, Sense::click());
+    let round = CornerRadius::same(8);
+    let painter = ui.painter_at(rect.expand(3.0));
+    let enabled = ui.is_enabled();
+    painter.rect_filled(rect, round, th.raised);
+    painter.rect_stroke(rect, round, Stroke::new(if th.high_contrast { 1.5 } else { 1.0 }, th.border), StrokeKind::Inside);
+    if enabled {
+        crate::widgets::state_layer(ui, &response, rect, round, th.text);
+    }
+    let ink = if enabled { th.text } else { th.muted };
+    let galley = fit(ui, current, 14.5, 11.5, Weight::Medium, ink, width - 40.0);
+    painter.galley(Pos2::new(rect.left() + 10.0, rect.center().y - galley.size().y / 2.0), galley, ink);
+    let chevron_x = if current.is_empty() { rect.center().x } else { rect.right() - 16.0 };
+    icon(&painter, Rect::from_center_size(Pos2::new(chevron_x, rect.center().y), Vec2::splat(20.0)), "chevron-down", false, th.muted);
+    let frame = Frame::new().fill(th.surface).corner_radius(CornerRadius::same(12)).inner_margin(Margin::same(6))
+        .stroke(Stroke::new(if th.high_contrast { 1.5 } else { 1.0 }, th.border))
+        .shadow(egui::epaint::Shadow { offset: [0, 4], blur: 16, spread: 0, color: Color32::from_black_alpha(50) });
+    egui::Popup::menu(&response).frame(frame).width(width.max(160.0)).show(|ui| {
+        ui.set_min_width(width.max(160.0) - 12.0);
+        egui::ScrollArea::vertical().max_height(360.0).show(ui, items);
+    });
+    response
+}
+
+/// dropdown row: tick when `chosen` ; tap -> closes + true
+pub fn select_item(ui: &mut Ui, th: &Tokens, label: &str, chosen: bool) -> bool {
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 38.0), Sense::click());
+    let painter = ui.painter_at(rect);
+    let round = CornerRadius::same(8);
+    if chosen {
+        painter.rect_filled(rect, round, th.accent_soft);
+    }
+    crate::widgets::state_layer(ui, &response, rect, round, th.text);
+    let ink = if chosen { th.on_accent_soft } else { th.text };
+    if chosen {
+        icon(&painter, Rect::from_center_size(Pos2::new(rect.left() + 16.0, rect.center().y), Vec2::splat(18.0)), "check", false, ink);
+    }
+    let galley = fit(ui, label, 14.5, 11.5, if chosen { Weight::SemiBold } else { Weight::Medium }, ink, rect.width() - 40.0);
+    painter.galley(Pos2::new(rect.left() + 32.0, rect.center().y - galley.size().y / 2.0), galley, ink);
+    let clicked = response.clicked();
+    if clicked {
+        ui.close();
+    }
+    clicked
 }

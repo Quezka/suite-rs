@@ -316,7 +316,7 @@ impl FolioWindow {
         if tapped {
             self.page = Page::Settings;
         }
-        let more = ui.add(egui::Button::new(t("More")).frame(false));
+        let more = w::more_anchor(ui, th, &t("More"));
         f::menu(th, &more, |ui| {
             if f::menu_item(ui, th, Some("add"), &t("New database…"), false) {
                 self.new_dialog();
@@ -553,15 +553,15 @@ impl FolioWindow {
                 sheet.page = None;
             }
             if editable {
-                if ui.add_enabled(self.ws.can_undo(), egui::Button::new(t("Undo"))).on_hover_text(t("Undo (Ctrl+Z)")).clicked() {
+                if ui.add_enabled_ui(self.ws.can_undo(), |ui| w::tool_button(ui, th, Some("undo"), &t("Undo"), false)).inner.on_hover_text(t("Undo (Ctrl+Z)")).clicked() {
                     let r = self.ws.undo();
                     self.guard(r);
                 }
-                if ui.add_enabled(self.ws.can_redo(), egui::Button::new(t("Redo"))).on_hover_text(t("Redo (Ctrl+Shift+Z)")).clicked() {
+                if ui.add_enabled_ui(self.ws.can_redo(), |ui| w::tool_button(ui, th, Some("redo"), &t("Redo"), false)).inner.on_hover_text(t("Redo (Ctrl+Shift+Z)")).clicked() {
                     let r = self.ws.redo();
                     self.guard(r);
                 }
-                if !sheet.selected.is_empty() && ui.button(t("Delete rows")).on_hover_text(t("Delete the selected rows (Delete)")).clicked() {
+                if !sheet.selected.is_empty() && w::tool_button(ui, th, Some("delete"), &t("Delete rows"), false).on_hover_text(t("Delete the selected rows (Delete)")).clicked() {
                     if let Some(Source { name, .. }) = sheet.source.clone() {
                         let ids = std::mem::take(&mut sheet.selected);
                         let r = self.ws.delete_rows(&name, &ids);
@@ -671,13 +671,12 @@ impl FolioWindow {
                         if let Some(opts) = lookups.get(&c.name) {
                             let mut chosen: Option<String> = None;
                             place(ui, cell.shrink(2.0), |ui| {
-                                egui::ComboBox::from_id_salt(("lk", key, ci)).selected_text(opts.iter().find(|o| o.key.text() == *text).map(|o| o.label.clone()).unwrap_or_else(|| text.clone()))
-                                    .width(cell.width() - 8.0).show_ui(ui, |ui| {
-                                        if ui.selectable_label(text.is_empty(), t("(none)")).clicked() {
+                                f::select(ui, th, ("lk", key, ci), &(opts.iter().find(|o| o.key.text() == *text).map(|o| o.label.clone()).unwrap_or_else(|| text.clone())), cell.width() - 8.0, |ui| {
+                                        if f::select_item(ui, th, &(t("(none)")), text.is_empty()) {
                                             chosen = Some(String::new());
                                         }
                                         for o in opts {
-                                            if ui.selectable_label(o.key.text() == *text, &o.label).clicked() {
+                                            if f::select_item(ui, th, &o.label, o.key.text() == *text) {
                                                 chosen = Some(o.key.text());
                                             }
                                         }
@@ -741,7 +740,7 @@ impl FolioWindow {
                 ui.painter().rect_stroke(rr.shrink(1.0), 6.0, Stroke::new(1.0, th.border), egui::StrokeKind::Inside);
                 let mut x = rr.left() + 36.0;
                 let add = Rect::from_min_size(rr.min, Vec2::new(36.0, rr.height()));
-                if ui.put(add, egui::Button::new("+").frame(false)).on_hover_text(t("New row")).clicked() {
+                if ui.scope_builder(egui::UiBuilder::new().max_rect(add), |ui| w::tool_button(ui, th, Some("add"), "", false)).inner.on_hover_text(t("New row")).clicked() {
                     add_row = true;
                 }
                 for (ci, c) in page.columns.iter().enumerate() {
@@ -872,12 +871,12 @@ impl FolioWindow {
             });
         });
         ui.horizontal(|ui| {
-            if ui.add_enabled(self.record > 0, egui::Button::new("‹")).on_hover_text(t("Previous record")).clicked() {
+            if ui.add_enabled_ui(self.record > 0, |ui| w::tool_button(ui, th, Some("chevron-left"), "", false)).inner.on_hover_text(t("Previous record")).clicked() {
                 self.record -= 1;
                 self.record_key = None;
             }
             ui.label(w::text(if total == 0 { t("No records") } else { tf("{n} of {total}", &[("n", &(self.record + 1).to_string()), ("total", &total.to_string())]) }, 15.0, th.text, Weight::Medium));
-            if ui.add_enabled(self.record + 1 < total, egui::Button::new("›")).on_hover_text(t("Next record")).clicked() {
+            if ui.add_enabled_ui(self.record + 1 < total, |ui| w::tool_button(ui, th, Some("chevron-right"), "", false)).inner.on_hover_text(t("Next record")).clicked() {
                 self.record += 1;
                 self.record_key = None;
             }
@@ -1209,9 +1208,9 @@ impl FolioWindow {
                     let n = d.design.fields.len();
                     for (i, fd) in d.design.fields.iter_mut().enumerate() {
                         ui.add_sized([150.0, 30.0], egui::TextEdit::singleline(&mut fd.name));
-                        egui::ComboBox::from_id_salt(("ft", i)).selected_text(type_name(fd.ftype)).width(130.0).show_ui(ui, |ui| {
+                        f::select(ui, th, ("ft", i), &(type_name(fd.ftype)), 130.0, |ui| {
                             for ft in FIELD_TYPES {
-                                ui.selectable_value(&mut fd.ftype, ft, type_name(ft));
+                                if f::select_item(ui, th, &(type_name(ft)), fd.ftype == ft) { fd.ftype = ft; }
                             }
                         });
                         ui.checkbox(&mut fd.primary_key, "");
@@ -1221,23 +1220,22 @@ impl FolioWindow {
                         ui.horizontal(|ui| {
                             ui.add(egui::TextEdit::singleline(&mut fd.default).desired_width(90.0));
                             if fd.ftype == FieldType::Currency {
-                                egui::ComboBox::from_id_salt(("cur", i)).selected_text(if fd.currency.is_empty() { DEFAULT_CURRENCY.to_string() } else { fd.currency.clone() })
-                                    .width(70.0).show_ui(ui, |ui| {
+                                f::select(ui, th, ("cur", i), &(if fd.currency.is_empty() { DEFAULT_CURRENCY.to_string() } else { fd.currency.clone() }), 70.0, |ui| {
                                         for (code, _) in CURRENCIES {
-                                            ui.selectable_value(&mut fd.currency, code.to_string(), *code);
+                                            if f::select_item(ui, th, &(*code), fd.currency == code.to_string()) { fd.currency = code.to_string(); }
                                         }
                                     });
                             }
                         });
                         let link = if fd.ref_table.is_empty() { t("(none)") } else { format!("{}.{}", fd.ref_table, fd.ref_field) };
-                        egui::ComboBox::from_id_salt(("ln", i)).selected_text(link).width(170.0).show_ui(ui, |ui| {
-                            if ui.selectable_label(fd.ref_table.is_empty(), t("(none)")).clicked() {
+                        f::select(ui, th, ("ln", i), &link, 170.0, |ui| {
+                            if f::select_item(ui, th, &(t("(none)")), fd.ref_table.is_empty()) {
                                 fd.ref_table.clear();
                                 fd.ref_field.clear();
                             }
                             for tb in &tables {
                                 for kf in tb.fields.iter().filter(|x| x.primary_key || x.unique) {
-                                    if ui.selectable_label(fd.ref_table == tb.name && fd.ref_field == kf.name, format!("{}.{}", tb.name, kf.name)).clicked() {
+                                    if f::select_item(ui, th, &(format!("{}.{}", tb.name, kf.name)), fd.ref_table == tb.name && fd.ref_field == kf.name) {
                                         fd.ref_table = tb.name.clone();
                                         fd.ref_field = kf.name.clone();
                                     }
@@ -1316,7 +1314,7 @@ impl FolioWindow {
                     ui.label(w::text(t("Tables"), 14.0, th.muted, Weight::SemiBold));
                     let mut drop = None;
                     for (i, tn) in q.design.tables.iter().enumerate() {
-                        if ui.button(format!("{tn}  ✕")).clicked() {
+                        if w::tool_button(ui, th, Some("x"), &tn, false).clicked() {
                             drop = Some(i);
                         }
                     }
@@ -1325,9 +1323,9 @@ impl FolioWindow {
                         q.design.columns.retain(|c| c.table != gone);
                         q.design.joins.retain(|j| j.left_table != gone && j.right_table != gone);
                     }
-                    egui::ComboBox::from_id_salt("addtable").selected_text(t("Add table…")).show_ui(ui, |ui| {
+                    f::select(ui, th, "addtable", &(t("Add table…")), 0.0, |ui| {
                         for tb in &tables {
-                            if !q.design.tables.contains(&tb.name) && ui.selectable_label(false, &tb.name).clicked() {
+                            if !q.design.tables.contains(&tb.name) && f::select_item(ui, th, &tb.name, false) {
                                 q.design.tables.push(tb.name.clone());
                                 q.design.joins = self.ws.suggest_joins(&q.design.tables, &q.design.joins).unwrap_or_default();
                             }
@@ -1347,10 +1345,10 @@ impl FolioWindow {
                         }
                         ui.end_row();
                         for (i, c) in q.design.columns.iter_mut().enumerate() {
-                            egui::ComboBox::from_id_salt(("qf", i)).selected_text(format!("{}.{}", c.table, c.field)).width(180.0).show_ui(ui, |ui| {
+                            f::select(ui, th, ("qf", i), &(format!("{}.{}", c.table, c.field)), 180.0, |ui| {
                                 for tb in tables.iter().filter(|x| q.design.tables.contains(&x.name)) {
                                     for fl in &tb.fields {
-                                        if ui.selectable_label(c.table == tb.name && c.field == fl.name, format!("{}.{}", tb.name, fl.name)).clicked() {
+                                        if f::select_item(ui, th, &(format!("{}.{}", tb.name, fl.name)), c.table == tb.name && c.field == fl.name) {
                                             c.table = tb.name.clone();
                                             c.field = fl.name.clone();
                                         }
@@ -1359,17 +1357,15 @@ impl FolioWindow {
                             });
                             ui.checkbox(&mut c.show, "");
                             let sorts = [("", t("(none)")), ("asc", t("Ascending")), ("desc", t("Descending"))];
-                            egui::ComboBox::from_id_salt(("qs", i)).selected_text(sorts.iter().find(|s| s.0 == c.sort).map(|s| s.1.clone()).unwrap_or_default()).width(110.0)
-                                .show_ui(ui, |ui| {
+                            f::select(ui, th, ("qs", i), &(sorts.iter().find(|s| s.0 == c.sort).map(|s| s.1.clone()).unwrap_or_default()), 110.0, |ui| {
                                     for (k, n) in &sorts {
-                                        ui.selectable_value(&mut c.sort, k.to_string(), n);
+                                        if f::select_item(ui, th, &n, c.sort == k.to_string()) { c.sort = k.to_string(); }
                                     }
                                 });
                             let totals = [("", t("(none)")), ("group", t("Group by")), ("sum", t("Sum")), ("avg", t("Average")), ("min", t("Smallest")), ("max", t("Largest")), ("count", t("Count"))];
-                            egui::ComboBox::from_id_salt(("qt", i)).selected_text(totals.iter().find(|s| s.0 == c.total).map(|s| s.1.clone()).unwrap_or_default()).width(110.0)
-                                .show_ui(ui, |ui| {
+                            f::select(ui, th, ("qt", i), &(totals.iter().find(|s| s.0 == c.total).map(|s| s.1.clone()).unwrap_or_default()), 110.0, |ui| {
                                     for (k, n) in &totals {
-                                        ui.selectable_value(&mut c.total, k.to_string(), n);
+                                        if f::select_item(ui, th, &n, c.total == k.to_string()) { c.total = k.to_string(); }
                                     }
                                 });
                             ui.add(egui::TextEdit::singleline(&mut c.criteria).desired_width(120.0));
@@ -1443,9 +1439,9 @@ impl FolioWindow {
             f::field(ui, th, &t("Form title"), &mut fe.def.title, "");
             let cur = Source { kind: fe.def.source_kind.clone(), name: fe.def.source.clone() };
             ui.label(w::text(t("Based on"), 13.0, th.muted, Weight::Medium));
-            egui::ComboBox::from_id_salt("fsrc").selected_text(Self::source_label(&cur)).width(300.0).show_ui(ui, |ui| {
+            f::select(ui, th, "fsrc", &(Self::source_label(&cur)), 300.0, |ui| {
                 for s in &sources {
-                    if ui.selectable_label(*s == cur, Self::source_label(s)).clicked() {
+                    if f::select_item(ui, th, &(Self::source_label(s)), *s == cur) {
                         if let Ok(d) = self.ws.default_form(s) {
                             fe.def = FormDef { title: fe.def.title.clone(), ..d };
                         }
@@ -1509,9 +1505,9 @@ impl FolioWindow {
             f::field(ui, th, &t("Report title"), &mut re.def.title, "");
             let cur = Source { kind: re.def.source_kind.clone(), name: re.def.source.clone() };
             ui.label(w::text(t("Based on"), 13.0, th.muted, Weight::Medium));
-            egui::ComboBox::from_id_salt("rsrc").selected_text(Self::source_label(&cur)).width(300.0).show_ui(ui, |ui| {
+            f::select(ui, th, "rsrc", &(Self::source_label(&cur)), 300.0, |ui| {
                 for s in &sources {
-                    if ui.selectable_label(*s == cur, Self::source_label(s)).clicked() {
+                    if f::select_item(ui, th, &(Self::source_label(s)), *s == cur) {
                         if let Ok(d) = self.ws.default_report(s) {
                             re.def = ReportDef { title: re.def.title.clone(), ..d };
                         }
@@ -1521,12 +1517,12 @@ impl FolioWindow {
             let pick = |ui: &mut Ui, id: &str, label: &str, value: &mut String| {
                 ui.horizontal(|ui| {
                     ui.label(label);
-                    egui::ComboBox::from_id_salt(id).selected_text(if value.is_empty() { t("(none)") } else { value.clone() }).show_ui(ui, |ui| {
-                        if ui.selectable_label(value.is_empty(), t("(none)")).clicked() {
+                    f::select(ui, th, id, &(if value.is_empty() { t("(none)") } else { value.clone() }), 0.0, |ui| {
+                        if f::select_item(ui, th, &(t("(none)")), value.is_empty()) {
                             value.clear();
                         }
                         for c in &columns {
-                            ui.selectable_value(value, c.clone(), c);
+                            if f::select_item(ui, th, &c, *value == c.clone()) { *value = c.clone(); }
                         }
                     });
                 });
@@ -1597,9 +1593,9 @@ impl FolioWindow {
                 c.append = i == 1;
             }
             if c.append {
-                egui::ComboBox::from_id_salt("into").selected_text(&c.table).show_ui(ui, |ui| {
+                f::select(ui, th, "into", &c.table.clone(), 0.0, |ui| {
                     for n in &tables {
-                        ui.selectable_value(&mut c.table, n.clone(), n);
+                        if f::select_item(ui, th, &n, c.table == n.clone()) { c.table = n.clone(); }
                     }
                 });
             } else {
@@ -1615,9 +1611,9 @@ impl FolioWindow {
                     for i in 0..c.names.len() {
                         ui.checkbox(&mut c.keep[i], "");
                         ui.add(egui::TextEdit::singleline(&mut c.names[i]).desired_width(160.0));
-                        egui::ComboBox::from_id_salt(("ct", i)).selected_text(type_name(c.types[i])).show_ui(ui, |ui| {
+                        f::select(ui, th, ("ct", i), &(type_name(c.types[i])), 0.0, |ui| {
                             for ft in FIELD_TYPES {
-                                ui.selectable_value(&mut c.types[i], ft, type_name(ft));
+                                if f::select_item(ui, th, &(type_name(ft)), c.types[i] == ft) { c.types[i] = ft; }
                             }
                         });
                         ui.label(c.preview.rows.first().and_then(|r| r.get(i)).cloned().unwrap_or_default());

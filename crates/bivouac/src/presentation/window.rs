@@ -177,9 +177,9 @@ impl BivouacWindow {
         let packs = self.library.packs();
         if packs.len() > 1 && labels {
             let current = packs.iter().find(|p| Some(&p.id) == self.pack.as_ref()).map(|p| p.title.clone()).unwrap_or_default();
-            egui::ComboBox::from_id_salt("pack").selected_text(current).width(190.0).show_ui(ui, |ui| {
+            f::select(ui, th, "pack", &current, 190.0, |ui| {
                 for p in &packs {
-                    if ui.selectable_label(Some(&p.id) == self.pack.as_ref(), &p.title).clicked() {
+                    if f::select_item(ui, th, &p.title, Some(&p.id) == self.pack.as_ref()) {
                         let _ = self.library.set_active(&*self.settings, &p.id);
                         self.pack = Some(p.id.clone());
                         self.practice = Practice::default();
@@ -200,7 +200,7 @@ impl BivouacWindow {
         if tapped {
             self.page = Page::Settings;
         }
-        let more = ui.add(egui::Button::new(t("More")).frame(false));
+        let more = w::more_anchor(ui, th, &t("More"));
         f::menu(th, &more, |ui| {
             if f::menu_item(ui, th, Some("download"), &t("Import manual or pack…"), false) {
                 self.choose_import();
@@ -486,10 +486,10 @@ impl BivouacWindow {
         }
         ui.horizontal_wrapped(|ui| {
             let current = scopes.iter().find(|s| s.key == self.practice.scope).map(|s| t(&s.label)).unwrap_or_else(|| t("Everything"));
-            egui::ComboBox::from_id_salt("scope").selected_text(current).width(300.0).show_ui(ui, |ui| {
+            f::select(ui, th, "scope", &current, 300.0, |ui| {
                 for s in &scopes {
                     let label = format!("{} · {}", t(&s.label), tf("{due} due", &[("due", &s.due.to_string())]));
-                    if ui.selectable_label(s.key == self.practice.scope, label).clicked() {
+                    if f::select_item(ui, th, &label, s.key == self.practice.scope) {
                         self.practice = Practice { scope: s.key.clone(), choice_mode: self.practice.choice_mode, ..Default::default() };
                     }
                 }
@@ -694,7 +694,7 @@ impl BivouacWindow {
         ui.horizontal(|ui| {
             ui.label(w::text(t("Manual"), 26.0, th.text, Weight::Bold));
             ui.add_space(20.0);
-            if ui.button("‹").clicked() && self.manual_page > 0 {
+            if w::tool_button(ui, th, Some("chevron-left"), "", false).clicked() && self.manual_page > 0 {
                 self.manual_page -= 1;
             }
             let mut shown = self.manual_page + 1;
@@ -702,7 +702,7 @@ impl BivouacWindow {
                 self.manual_page = shown - 1;
             }
             ui.label(tf("of {total}", &[("total", &total.to_string())]));
-            if ui.button("›").clicked() && self.manual_page + 1 < total {
+            if w::tool_button(ui, th, Some("chevron-right"), "", false).clicked() && self.manual_page + 1 < total {
                 self.manual_page += 1;
             }
             if f::inline_button(ui, th, &t("Open in manual"), Kind::Text) {
@@ -865,12 +865,12 @@ impl BivouacWindow {
                 f::field(ui, th, &t("New card"), &mut input.front, &t("Question or term, e.g. What does nmap -sS do?"));
                 f::area(ui, th, &t("Answer"), &mut input.back, "", 3);
                 let current = chapters.iter().find(|c| c.id == input.chapter_id).map(|c| c.title.clone()).unwrap_or_else(|| t("No chapter"));
-                egui::ComboBox::from_id_salt("card-chapter").selected_text(current).show_ui(ui, |ui| {
-                    if ui.selectable_label(input.chapter_id.is_empty(), t("No chapter")).clicked() {
+                f::select(ui, th, "card-chapter", &current, 0.0, |ui| {
+                    if f::select_item(ui, th, &(t("No chapter")), input.chapter_id.is_empty()) {
                         input.chapter_id.clear();
                     }
                     for c in &chapters {
-                        if ui.selectable_label(input.chapter_id == c.id, format!("{} · {}", c.id, c.title)).clicked() {
+                        if f::select_item(ui, th, &(format!("{} · {}", c.id, c.title)), input.chapter_id == c.id) {
                             input.chapter_id = c.id.clone();
                         }
                     }
