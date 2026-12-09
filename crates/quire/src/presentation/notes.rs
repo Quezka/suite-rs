@@ -222,24 +222,34 @@ impl NotesPage {
                 r.request_focus();
             }
             ui.add_space(6.0);
-            ui.horizontal_wrapped(|ui| {
-                if w::filter_chip(ui, th, &t("All notes"), self.scope == Scope::All) {
+            // scope = one dropdown (was 2-3 wrapped rows of chips)
+            let courses = s.timetable.courses().unwrap_or_default();
+            let notebooks = s.notes.notebooks().unwrap_or_default();
+            let current = match self.scope {
+                Scope::All => t("All notes"),
+                Scope::Course(id) => courses.iter().find(|c| c.id == Some(id)).map(|c| c.name.clone()).unwrap_or_else(|| t("All notes")),
+                Scope::Notebook(id) => notebooks.iter().find(|(nb, _)| nb.id == Some(id)).map(|(nb, _)| nb.name.clone()).unwrap_or_else(|| t("All notes")),
+            };
+            f::select(ui, th, "notes-scope", &current, 0.0, |ui| {
+                if f::select_item(ui, th, &t("All notes"), self.scope == Scope::All) {
                     self.scope = Scope::All;
                 }
-                for c in s.timetable.courses().unwrap_or_default() {
+                for c in &courses {
                     if let Some(id) = c.id {
-                        if w::filter_chip(ui, th, &c.name, self.scope == Scope::Course(id)) {
+                        if f::select_item(ui, th, &c.name, self.scope == Scope::Course(id)) {
                             self.scope = Scope::Course(id);
                         }
                     }
                 }
-                for (nb, n) in s.notes.notebooks().unwrap_or_default() {
+                for (nb, n) in &notebooks {
                     if let Some(id) = nb.id {
-                        if w::filter_chip(ui, th, &format!("{} ({n})", nb.name), self.scope == Scope::Notebook(id)) {
+                        if f::select_item(ui, th, &format!("{} ({n})", nb.name), self.scope == Scope::Notebook(id)) {
                             self.scope = Scope::Notebook(id);
                         }
                     }
                 }
+            });
+            ui.horizontal_wrapped(|ui| {
                 if let Scope::Notebook(id) = self.scope {
                     if f::inline_button(ui, th, &t("Edit notebook…"), Kind::Text) {
                         if let Some((nb, _)) = s.notes.notebooks().unwrap_or_default().into_iter().find(|(nb, _)| nb.id == Some(id)) {
@@ -411,25 +421,34 @@ impl NotesPage {
             if let Some(path) = ui.ctx().input(|i| i.raw.dropped_files.first().map(|f| f.path().to_path_buf())) {
                 picture = Some(super::note_images::picture_from_file(&path));
             }
-            ui.horizontal_wrapped(|ui| {
-                // first: never pushed under the wrapped buttons
+            // one row: preview toggle + icon buttons (were 10 text chips in 2 rows)
+            ui.horizontal(|ui| {
                 if f::inline_button(ui, th, &if self.preview { t("Edit") } else { t("Preview") }, Kind::Tonal) {
                     self.preview = !self.preview;
                 }
-                for (label, wrap, prefix) in [("Heading", None, Some("# ")), ("Subheading", None, Some("## ")), ("Bold", Some("**"), None),
-                    ("Italic", Some("*"), None), ("Code", Some("`"), None), ("Bulleted list", None, Some("- ")),
-                    ("Checklist", None, Some("- [ ] ")), ("Quote", None, Some("> "))] {
-                    if !self.preview && f::inline_button(ui, th, &t(label), Kind::Text) {
-                        action = Some((wrap, prefix));
+                if !self.preview {
+                    ui.add_space(6.0);
+                    if w::tool_button(ui, th, None, "H1", false).on_hover_text(t("Heading")).clicked() {
+                        action = Some((None, Some("# ")));
+                    }
+                    if w::tool_button(ui, th, None, "H2", false).on_hover_text(t("Subheading")).clicked() {
+                        action = Some((None, Some("## ")));
+                    }
+                    for (glyph, label, wrap, prefix) in [("bold", "Bold", Some("**"), None), ("italic", "Italic", Some("*"), None),
+                        ("code", "Code", Some("`"), None), ("list", "Bulleted list", None, Some("- ")),
+                        ("checklist", "Checklist", None, Some("- [ ] ")), ("quote", "Quote", None, Some("> "))] {
+                        if w::icon_anchor(ui, th, glyph, &t(label)).clicked() {
+                            action = Some((wrap, prefix));
+                        }
+                    }
+                    ui.add_space(6.0);
+                    if w::icon_anchor(ui, th, "image", &t("Picture…")).clicked() {
+                        picture = super::note_images::pick_file().map(|p| super::note_images::picture_from_file(&p));
+                    }
+                    if w::icon_anchor(ui, th, "copy", &t("Paste picture")).clicked() {
+                        picture = Some(super::note_images::picture_from_clipboard());
                     }
                 }
-                if !self.preview && f::inline_button(ui, th, &t("Picture…"), Kind::Text) {
-                    picture = super::note_images::pick_file().map(|p| super::note_images::picture_from_file(&p));
-                }
-                if !self.preview && f::inline_button(ui, th, &t("Paste picture"), Kind::Text) {
-                    picture = Some(super::note_images::picture_from_clipboard());
-                }
-
             });
             if let Some((wrap, prefix)) = action {
                 let mut state = egui::TextEdit::load_state(ui.ctx(), editor_id).unwrap_or_default();
@@ -484,26 +503,37 @@ impl NotesPage {
                 });
             }
             ui.add_space(6.0);
-            ui.label(w::text(t("Filed in"), 13.0, th.muted, Weight::Medium));
-            ui.horizontal_wrapped(|ui| {
-                if w::filter_chip(ui, th, &t("Not filed"), d.course_id.is_none() && d.notebook_id.is_none()) {
-                    d.course_id = None;
-                    d.notebook_id = None;
-                }
-                for c in s.timetable.courses().unwrap_or_default() {
-                    if w::filter_chip(ui, th, &c.name, c.id.is_some() && d.course_id == c.id) {
-                        d.course_id = c.id;
+            // filed in + topic: one line (was chip rows + a field)
+            let courses = s.timetable.courses().unwrap_or_default();
+            let notebooks = s.notes.notebooks().unwrap_or_default();
+            let filed = courses.iter().find(|c| c.id.is_some() && d.course_id == c.id).map(|c| c.name.clone())
+                .or_else(|| notebooks.iter().find(|(nb, _)| nb.id.is_some() && d.notebook_id == nb.id).map(|(nb, _)| nb.name.clone()))
+                .unwrap_or_else(|| t("Not filed"));
+            ui.horizontal(|ui| {
+                ui.label(w::text(t("Filed in"), 14.0, th.muted, Weight::Medium));
+                f::select(ui, th, "note-filed", &filed, 220.0, |ui| {
+                    if f::select_item(ui, th, &t("Not filed"), d.course_id.is_none() && d.notebook_id.is_none()) {
+                        d.course_id = None;
                         d.notebook_id = None;
                     }
-                }
-                for (nb, _) in s.notes.notebooks().unwrap_or_default() {
-                    if w::filter_chip(ui, th, &nb.name, nb.id.is_some() && d.notebook_id == nb.id) {
-                        d.notebook_id = nb.id;
-                        d.course_id = None;
+                    for c in &courses {
+                        if f::select_item(ui, th, &c.name, c.id.is_some() && d.course_id == c.id) {
+                            d.course_id = c.id;
+                            d.notebook_id = None;
+                        }
                     }
-                }
+                    for (nb, _) in &notebooks {
+                        if f::select_item(ui, th, &nb.name, nb.id.is_some() && d.notebook_id == nb.id) {
+                            d.notebook_id = nb.id;
+                            d.course_id = None;
+                        }
+                    }
+                });
+                ui.add_space(8.0);
+                ui.label(w::text(t("Topic"), 14.0, th.muted, Weight::Medium));
+                ui.add(egui::TextEdit::singleline(&mut d.topic).hint_text(t("Topic within the class or notebook, e.g. a chapter or unit"))
+                    .desired_width(ui.available_width()));
             });
-            f::field(ui, th, &t("Topic"), &mut d.topic, &t("Topic within the class or notebook, e.g. a chapter or unit"));
             ui.add_space(6.0);
             ui.horizontal(|ui| {
                 if f::checkbox(ui, th, d.pinned) {

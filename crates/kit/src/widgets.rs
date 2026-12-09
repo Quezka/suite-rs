@@ -102,10 +102,11 @@ pub fn label(ui: &mut Ui, th: &Tokens, value: &str) {
 }
 
 fn card_frame(th: &Tokens, fill: Color32) -> Frame {
+    // hairline outline: card edge visible on light bg (white on near-white was ~invisible)
     let stroke = if th.high_contrast {
         Stroke::new(1.5, th.border)
     } else {
-        Stroke::NONE
+        Stroke::new(1.0, th.border.gamma_multiply(if th.dark { 0.55 } else { 0.4 }))
     };
     Frame::new()
         .fill(fill)
@@ -517,6 +518,22 @@ pub fn sidebar_item(ui: &mut Ui, th: &Tokens, glyph: &'static str, name: &str, s
     let words = fit(ui, name, 16.0, 12.5, weight, if selected { th.text } else { th.muted }, width - 52.0);
     painter.galley(Pos2::new(rect.left() + 44.0, rect.center().y - words.size().y / 2.0), words, th.text);
     tap(&response)
+}
+
+/// Small label over a group of sidebar items.
+pub fn sidebar_group(ui: &mut Ui, th: &Tokens, label: &str) {
+    ui.add_space(10.0);
+    let galley = fit(ui, &label.to_uppercase(), 12.0, 10.0, Weight::Bold, th.faint, ui.available_width() - 16.0);
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 24.0), Sense::hover());
+    ui.painter().galley(Pos2::new(rect.left() + 14.0, rect.center().y - galley.size().y / 2.0), galley, th.faint);
+}
+
+/// One line of chips that scrolls sideways instead of wrapping into rows.
+pub fn chip_row(ui: &mut Ui, id_salt: impl std::hash::Hash + std::fmt::Debug, add: impl FnOnce(&mut Ui)) {
+    egui::ScrollArea::horizontal()
+        .id_salt(id_salt)
+        .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::VisibleWhenNeeded)
+        .show(ui, |ui| ui.horizontal(|ui| add(ui)));
 }
 
 /// A card of settings rows, with an optional heading in the accent colour.

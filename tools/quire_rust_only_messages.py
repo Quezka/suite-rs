@@ -70,4 +70,9 @@ MESSAGES = {
     'Check weight, height and age.': ('Controlla peso, altezza ed età.', 'Проверь вес, рост и возраст.'),
     'Pick how active you are.': ('Scegli quanto sei attivo.', 'Выбери уровень активности.'),
     'Give the food a name.': ("Dai un nome all'alimento.", 'Назови продукт.'),
+    'Plan': ('Pianifica', 'План'),
+    'Write': ('Scrivi', 'Записи'),
+    'School and work': ('Scuola e lavoro', 'Учёба и работа'),
+    'Wellbeing': ('Benessere', 'Самочувствие'),
+    'More': ('Altro', 'Ещё'),
 }
