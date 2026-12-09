@@ -172,12 +172,15 @@ impl SettingsPage {
 
             w::settings_card(ui, th, Some(&t("Currency")), |ui| {
                 let chosen = s.startup.currency();
-                ui.horizontal_wrapped(|ui| {
-                    if w::filter_chip(ui, th, &t("System default"), chosen.is_empty()) {
+                // dropdown (chips wrapped to 2 rows)
+                let shown = super::format::CURRENCIES.iter().find(|c| c.0 == chosen)
+                    .map(|(_, name, symbol)| format!("{} ({symbol})", t(name))).unwrap_or_else(|| t("System default"));
+                f::select(ui, th, "currency", &shown, 260.0, |ui| {
+                    if f::select_item(ui, th, &t("System default"), chosen.is_empty()) {
                         fail(&mut self.notice, s.startup.set_currency(""));
                     }
                     for (code, name, symbol) in super::format::CURRENCIES {
-                        if w::filter_chip(ui, th, &format!("{} ({symbol})", t(name)), chosen == code) {
+                        if f::select_item(ui, th, &format!("{} ({symbol})", t(name)), chosen == code) {
                             fail(&mut self.notice, s.startup.set_currency(code));
                         }
                     }

@@ -256,17 +256,34 @@ impl HealthPage {
                 ui.label(w::text(t("Woke up on"), 15.0, th.muted, Weight::Medium));
                 super::timetable::day_button(ui, th, &mut n.day, &mut self.night_picking, today, "sleep-night-day");
             });
-            ui.horizontal(|ui| {
-                ui.label(w::text(t("Fell asleep"), 15.0, th.muted, Weight::Medium));
-                f::time_picker(ui, th, &mut n.asleep, 5);
-                ui.label(w::text(t("Woke up"), 15.0, th.muted, Weight::Medium));
-                f::time_picker(ui, th, &mut n.woke, 5);
+            ui.add_space(6.0);
+            // two pickers side by side, each with its label above (labels never float beside a tall picker)
+            ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing.x = 40.0;
+                ui.vertical(|ui| {
+                    ui.label(w::text(t("Fell asleep"), 15.0, th.muted, Weight::SemiBold));
+                    f::time_picker(ui, th, &mut n.asleep, 5);
+                });
+                ui.vertical(|ui| {
+                    ui.label(w::text(t("Woke up"), 15.0, th.muted, Weight::SemiBold));
+                    f::time_picker(ui, th, &mut n.woke, 5);
+                });
             });
+            ui.add_space(6.0);
             ui.horizontal(|ui| {
-                ui.label(w::text(t("Quality"), 15.0, th.muted, Weight::Medium));
+                ui.label(w::text(t("Quality"), 15.0, th.muted, Weight::SemiBold));
+                // 1..5 as one even row of round buttons (chips had uneven widths)
                 for q in 1..=5u8 {
-                    if w::filter_chip(ui, th, &q.to_string(), n.quality == Some(q)) {
-                        n.quality = if n.quality == Some(q) { None } else { Some(q) };
+                    let on = n.quality == Some(q);
+                    let (rect, r) = ui.allocate_exact_size(egui::vec2(44.0, 44.0), egui::Sense::click());
+                    let p = ui.painter_at(rect);
+                    p.circle_filled(rect.center(), 20.0, if on { th.accent } else if r.hovered() { th.hover } else { th.raised });
+                    if !on {
+                        p.circle_stroke(rect.center(), 20.0, egui::Stroke::new(1.0, th.border));
+                    }
+                    p.text(rect.center(), egui::Align2::CENTER_CENTER, q.to_string(), Weight::SemiBold.font(16.0), if on { th.on_accent } else { th.text });
+                    if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                        n.quality = if on { None } else { Some(q) };
                     }
                 }
             });
