@@ -8,11 +8,11 @@ use quezka_kit::forms as f;
 use quezka_kit::widgets::{self as w, Kind};
 use quezka_kit::Tokens;
 
-use super::common::{page_title, Notice};
+use super::common::Notice;
 use super::event_dialog::{EventDialog, Outcome};
 use super::timetable::{CoursesDialog, JobsDialog, RoutineDialog, ShiftDialog};
 use super::i18n::{month_name, month_short, t, weekday_short};
-use super::time_grid::{morning_offset, time_grid, Hit};
+use super::time_grid::{morning_offset, on_color, time_grid, Hit, GUTTER};
 use crate::application::planner::{AgendaItem, ItemKind};
 use crate::application::services::Services;
 
@@ -70,28 +70,52 @@ impl Open {
     }
 }
 
-#[derive(PartialEq)]
-enum Strip {
-    None,
-    Add,
-    Timetable,
+/// gcal views
+#[derive(Clone, Copy, PartialEq)]
+pub enum View {
+    Day,
+    Week,
+    Month,
 }
 
 pub struct WeekPage {
-    monday: NaiveDate,
-    loaded: Option<(u64, NaiveDate, Vec<AgendaItem>)>,
+    /// anchor day: view shows its day | week | month
+    day: NaiveDate,
+    view: View,
+    loaded: Option<(u64, NaiveDate, NaiveDate, Vec<AgendaItem>)>,
     dialog: Option<Open>,
-    strip: Strip,
     notice: Notice,
-    /// week the grid was last scrolled to the morning for
-    scrolled_for: Option<NaiveDate>,
+    /// range the grid was last scrolled to the morning for
+    scrolled_for: Option<(NaiveDate, bool)>,
+    /// mini month shown in the side column (own paging)
+    mini: NaiveDate,
     /// class notes asked for: window shows it on Notes
     pub open_note: Option<i64>,
 }
 
+fn first_of_month(d: NaiveDate) -> NaiveDate {
+    d.with_day(1).unwrap_or(d)
+}
+
+fn add_months(d: NaiveDate, n: i32) -> NaiveDate {
+    let total = d.year() * 12 + d.month0() as i32 + n;
+    NaiveDate::from_ymd_opt(total.div_euclid(12), total.rem_euclid(12) as u32 + 1, 1).unwrap_or(d)
+}
+
+/// month grid: monday before the 1st .. 6 weeks
+fn month_grid(d: NaiveDate) -> NaiveDate {
+    monday_of(first_of_month(d))
+}
+
 impl WeekPage {
     pub fn new(today: NaiveDate) -> Self {
-        Self { monday: monday_of(today), loaded: None, dialog: None, strip: Strip::None, notice: Notice::default(), scrolled_for: None, open_note: None }
+        Self { day: today, view: View::Week, loaded: None, dialog: None, notice: Notice::default(), scrolled_for: None,
+               mini: first_of_month(today), open_note: None }
+    }
+
+    /// screenshots: `--view day|week|month`
+    pub fn set_view(&mut self, name: &str) {
+        self.view = match name { "day" => View::Day, "month" => View::Month, _ => View::Week };
     }
 
     /// screenshots: open an editor (`courses` | `jobs` | `routine` | `event` | `shift`)
@@ -107,132 +131,78 @@ impl WeekPage {
         };
     }
 
+    fn range(&self) -> (NaiveDate, NaiveDate) {
+        match self.view {
+            View::Day => (self.day, self.day),
+            View::Week => (monday_of(self.day), monday_of(self.day) + Duration::days(6)),
+            View::Month => (month_grid(self.day), month_grid(self.day) + Duration::days(41)),
+        }
+    }
+
     fn items(&mut self, s: &Services, count: u64) -> Vec<AgendaItem> {
-        let fresh = self.loaded.as_ref().is_some_and(|(c, m, _)| *c == count && *m == self.monday);
+        let (from, to) = self.range();
+        let fresh = self.loaded.as_ref().is_some_and(|(c, a, b, _)| *c == count && *a == from && *b == to);
         if !fresh {
-            match s.planner.items_between(self.monday, self.monday + Duration::days(6)) {
-                Ok(items) => self.loaded = Some((count, self.monday, items)),
+            match s.planner.items_between(from, to) {
+                Ok(items) => self.loaded = Some((count, from, to, items)),
                 Err(e) => self.notice.fail(t(&e.to_string())),
             }
         }
-        self.loaded.as_ref().map(|(_, _, i)| i.clone()).unwrap_or_default()
+        self.loaded.as_ref().map(|(_, _, _, i)| i.clone()).unwrap_or_default()
     }
 
     fn title(&self) -> String {
-        let sunday = self.monday + Duration::days(6);
-        if self.monday.month() == sunday.month() {
-            format!("{} {}", month_name(self.monday.month()), self.monday.year())
-        } else {
-            format!("{} – {} {}", super::format::capitalised(month_short(self.monday)), month_short(sunday), sunday.year())
+        match self.view {
+            View::Day => format!("{} {} {}", self.day.day(), month_name(self.day.month()), self.day.year()),
+            View::Month => format!("{} {}", month_name(self.day.month()), self.day.year()),
+            View::Week => {
+                let monday = monday_of(self.day);
+                let sunday = monday + Duration::days(6);
+                if monday.month() == sunday.month() {
+                    format!("{} {}", month_name(monday.month()), monday.year())
+                } else {
+                    format!("{} – {} {}", super::format::capitalised(month_short(monday)), month_short(sunday), sunday.year())
+                }
+            }
         }
+    }
+
+    fn step(&mut self, dir: i64) {
+        self.day = match self.view {
+            View::Day => self.day + Duration::days(dir),
+            View::Week => self.day + Duration::days(7 * dir),
+            View::Month => add_months(self.day, dir as i32),
+        };
+        self.mini = first_of_month(self.day);
+    }
+
+    fn go_to(&mut self, day: NaiveDate) {
+        self.day = day;
+        self.mini = first_of_month(day);
     }
 
     pub fn ui(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, count: u64) {
         let today = s.planner.today();
         let items = self.items(s, count);
-        ui.horizontal(|ui| {
-            // no courses yet: point at Timetable (= python week subtitle)
-            let hint = if s.timetable.courses().map(|c| c.is_empty()).unwrap_or(true) { t("Add your classes and work schedule under Timetable") }
-                else { t("Click a class, event or shift to change it, or an empty slot to add an event.") };
-            ui.vertical(|ui| page_title(ui, th, &self.title(), &hint));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if f::inline_button(ui, th, &t("Add"), Kind::Filled) {
-                    self.strip = if self.strip == Strip::Add { Strip::None } else { Strip::Add };
-                }
-                if f::inline_button(ui, th, &t("Timetable"), Kind::Tonal) {
-                    self.strip = if self.strip == Strip::Timetable { Strip::None } else { Strip::Timetable };
-                }
-                if w::icon_button(ui, th, "chevron-right", th.text) {
-                    self.monday += Duration::days(7);
-                }
-                if monday_of(today) != self.monday && f::inline_button(ui, th, &t("This week"), Kind::Tonal) {
-                    self.monday = monday_of(today);
-                }
-                if w::icon_button(ui, th, "chevron-left", th.text) {
-                    self.monday -= Duration::days(7);
-                }
-            });
-        });
-        let day = if (self.monday..=self.monday + Duration::days(6)).contains(&today) { today } else { self.monday };
-        match self.strip {
-            Strip::Add => {
-                ui.horizontal_wrapped(|ui| {
-                    if w::filter_chip(ui, th, &t("Event"), false) {
-                        self.dialog = Some(Open::Event(EventDialog::new_at(day, 9 * 60)));
-                        self.strip = Strip::None;
-                    }
-                    if w::filter_chip(ui, th, &t("Routine"), false) {
-                        self.dialog = Some(Open::Routine(RoutineDialog::new_at(7 * 60)));
-                        self.strip = Strip::None;
-                    }
-                    if w::filter_chip(ui, th, &t("Work shift"), false) {
-                        match ShiftDialog::new_at(s, day, 9 * 60) {
-                            Some(d) => self.dialog = Some(Open::Shift(d)),
-                            None => self.notice.say(t("Add a job first, under Timetable.")),
-                        }
-                        self.strip = Strip::None;
-                    }
-                });
-            }
-            Strip::Timetable => {
-                ui.horizontal_wrapped(|ui| {
-                    if w::filter_chip(ui, th, &t("Courses & class times…"), false) {
-                        self.dialog = Some(Open::Courses(CoursesDialog::open(s, None)));
-                        self.strip = Strip::None;
-                    }
-                    if w::filter_chip(ui, th, &t("Jobs & work schedule…"), false) {
-                        self.dialog = Some(Open::Jobs(JobsDialog::open(s, None)));
-                        self.strip = Strip::None;
-                    }
-                });
-            }
-            Strip::None => {}
-        }
+        let wide = ui.available_width() >= 1000.0;
+        self.toolbar(ui, th, s, today, wide);
         self.notice.ui(ui, th);
-        ui.add_space(8.0);
-        let days: Vec<NaiveDate> = (0..7).map(|i| self.monday + Duration::days(i)).collect();
-        w::card(ui, th, |ui| {
-            // day names
-            let gutter = 54.0;
-            let (row, _) = ui.allocate_exact_size(egui::Vec2::new(ui.available_width(), 34.0), egui::Sense::hover());
-            let col_w = (row.width() - gutter) / 7.0;
-            for (i, d) in days.iter().enumerate() {
-                let x = row.left() + gutter + (i as f32 + 0.5) * col_w;
-                let is_today = *d == today;
-                ui.painter().text(egui::pos2(x, row.center().y), egui::Align2::CENTER_CENTER,
-                    format!("{} {}", weekday_short(*d), d.day()), Weight::SemiBold.font(15.0),
-                    if is_today { th.accent } else { th.text });
-            }
-            // all-day + milestone-free strip
-            let all_day: Vec<&AgendaItem> = items.iter().filter(|i| i.is_all_day()).collect();
-            if !all_day.is_empty() {
-                ui.horizontal_wrapped(|ui| {
-                    ui.add_space(gutter);
-                    for item in &all_day {
-                        let label = format!("{} {}: {}", weekday_short(item.day), item.day.day(), item.title);
-                        if w::filter_chip(ui, th, &label, false) {
-                            self.dialog = Open::for_item(s, item);
-                        }
-                    }
+        ui.add_space(6.0);
+        // wide: gcal side column (Create + mini month) ; narrow: grid only
+        if wide {
+            ui.horizontal_top(|ui| {
+                ui.allocate_ui_with_layout(egui::Vec2::new(236.0, ui.available_height()), egui::Layout::top_down(egui::Align::Min), |ui| {
+                    ui.set_width(236.0);
+                    self.create_button(ui, th, s, today);
+                    ui.add_space(14.0);
+                    self.mini_month(ui, th, today);
                 });
-            }
-            let timed: Vec<&AgendaItem> = items.iter().filter(|i| !i.is_all_day()).collect();
-            let monday = self.monday;
-            let now = s.planner.clock.now();
-            let now_col = days.iter().position(|d| *d == today).map(|c| (c, (now.hour() * 60 + now.minute()) as i32));
-            let mut area = egui::ScrollArea::vertical().auto_shrink([false, false]);
-            if self.scrolled_for != Some(monday) {
-                area = area.vertical_scroll_offset(morning_offset(&timed)); // new week: open at its morning
-                self.scrolled_for = Some(monday);
-            }
-            area.show(ui, |ui| {
-                match time_grid(ui, th, 7, &timed, &|i: &AgendaItem| (i.day - monday).num_days().clamp(0, 6) as usize, now_col) {
-                    Some(Hit::Block(idx)) => self.dialog = Open::for_item(s, timed[idx]),
-                    Some(Hit::Empty(col, minute)) => self.dialog = Some(Open::Event(EventDialog::new_at(days[col], minute))),
-                    None => {}
-                }
+                ui.add_space(8.0);
+                ui.vertical(|ui| self.body(ui, th, s, &items, today));
             });
-        });
+        } else {
+            self.body(ui, th, s, &items, today);
+        }
         ui.ctx().request_repaint_after(std::time::Duration::from_secs(60)); // now line
         if let Some(d) = &mut self.dialog {
             match d.ui(ui.ctx(), th, s) {
@@ -244,5 +214,306 @@ impl WeekPage {
                 }
             }
         }
+    }
+
+    /// gcal top bar: Today, < >, title ... Day Week Month, Timetable, (+ Create when narrow)
+    fn toolbar(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, today: NaiveDate, wide: bool) {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 6.0;
+            if f::inline_button(ui, th, &t("Today"), Kind::Outlined) {
+                self.go_to(today);
+            }
+            if w::icon_button(ui, th, "chevron-left", th.text) {
+                self.step(-1);
+            }
+            if w::icon_button(ui, th, "chevron-right", th.text) {
+                self.step(1);
+            }
+            ui.add_space(6.0);
+            ui.label(w::text(&self.title(), 24.0, th.text, Weight::SemiBold));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.spacing_mut().item_spacing.x = 4.0;
+                if !wide {
+                    let r = w::tool_button(ui, th, Some("plus"), &t("Create"), true);
+                    let mut pick = None;
+                    f::menu(th, &r, |ui| pick = Self::create_menu(ui, th));
+                    if let Some(k) = pick {
+                        self.create(s, k, today);
+                    }
+                }
+                let r = w::tool_button(ui, th, Some("settings"), &t("Timetable"), false);
+                f::menu(th, &r, |ui| {
+                    if f::menu_item(ui, th, Some("school"), &t("Courses & class times…"), false) {
+                        self.dialog = Some(Open::Courses(CoursesDialog::open(s, None)));
+                    }
+                    if f::menu_item(ui, th, Some("briefcase"), &t("Jobs & work schedule…"), false) {
+                        self.dialog = Some(Open::Jobs(JobsDialog::open(s, None)));
+                    }
+                });
+                ui.add_space(8.0);
+                for (view, name) in [(View::Month, t("Month")), (View::Week, t("Week")), (View::Day, t("Day"))] {
+                    if w::tool_button(ui, th, None, &name, self.view == view).clicked() {
+                        self.view = view;
+                    }
+                }
+            });
+        });
+    }
+
+    fn create_menu(ui: &mut Ui, th: &Tokens) -> Option<u8> {
+        let mut pick = None;
+        if f::menu_item(ui, th, Some("event"), &t("Event"), false) { pick = Some(0); }
+        if f::menu_item(ui, th, Some("history"), &t("Routine"), false) { pick = Some(1); }
+        if f::menu_item(ui, th, Some("briefcase"), &t("Work shift"), false) { pick = Some(2); }
+        pick
+    }
+
+    fn create(&mut self, s: &Services, kind: u8, today: NaiveDate) {
+        let (from, to) = self.range();
+        let day = if (from..=to).contains(&today) { today } else { self.day };
+        match kind {
+            0 => self.dialog = Some(Open::Event(EventDialog::new_at(day, 9 * 60))),
+            1 => self.dialog = Some(Open::Routine(RoutineDialog::new_at(7 * 60))),
+            _ => match ShiftDialog::new_at(s, day, 9 * 60) {
+                Some(d) => self.dialog = Some(Open::Shift(d)),
+                None => self.notice.say(t("Add a job first, under Timetable.")),
+            },
+        }
+    }
+
+    /// gcal "+ Create": raised pill with shadow
+    fn create_button(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, today: NaiveDate) {
+        let (rect, r) = ui.allocate_exact_size(egui::Vec2::new(150.0, 56.0), egui::Sense::click());
+        let p = ui.painter_at(rect.expand(8.0));
+        let round = egui::CornerRadius::same(18);
+        p.add(egui::epaint::Shadow { offset: [0, 2], blur: 8, spread: 0, color: egui::Color32::from_black_alpha(if th.dark { 90 } else { 40 }) }
+            .as_shape(rect, round));
+        p.rect_filled(rect, round, if r.hovered() { th.accent_soft } else { th.raised });
+        quezka_kit::icons::icon(&p, egui::Rect::from_center_size(egui::pos2(rect.left() + 30.0, rect.center().y), egui::Vec2::splat(26.0)),
+            "plus", false, th.accent);
+        p.text(egui::pos2(rect.left() + 52.0, rect.center().y), egui::Align2::LEFT_CENTER, t("Create"), Weight::SemiBold.font(16.0), th.text);
+        let r = r.on_hover_cursor(egui::CursorIcon::PointingHand);
+        let mut pick = None;
+        f::menu(th, &r, |ui| pick = Self::create_menu(ui, th));
+        if let Some(k) = pick {
+            self.create(s, k, today);
+        }
+    }
+
+    /// gcal side mini month: click a day -> go there
+    fn mini_month(&mut self, ui: &mut Ui, th: &Tokens, today: NaiveDate) {
+        ui.horizontal(|ui| {
+            ui.label(w::text(&format!("{} {}", month_name(self.mini.month()), self.mini.year()), 15.0, th.text, Weight::SemiBold));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if w::tool_button(ui, th, Some("chevron-right"), "", false).clicked() {
+                    self.mini = add_months(self.mini, 1);
+                }
+                if w::tool_button(ui, th, Some("chevron-left"), "", false).clicked() {
+                    self.mini = add_months(self.mini, -1);
+                }
+            });
+        });
+        let cell = 32.0;
+        let (rect, response) = ui.allocate_exact_size(egui::Vec2::new(cell * 7.0, cell * 7.0), egui::Sense::click());
+        let p = ui.painter_at(rect);
+        let start = month_grid(self.mini);
+        for i in 0..7 {
+            let d = start + Duration::days(i);
+            p.text(egui::pos2(rect.left() + (i as f32 + 0.5) * cell, rect.top() + cell / 2.0), egui::Align2::CENTER_CENTER,
+                weekday_short(d).chars().next().unwrap_or(' ').to_string(), Weight::SemiBold.font(12.0), th.muted);
+        }
+        let (from, to) = self.range();
+        let hover = ui.ctx().pointer_hover_pos();
+        for n in 0..42 {
+            let d = start + Duration::days(n);
+            let c = egui::pos2(rect.left() + ((n % 7) as f32 + 0.5) * cell, rect.top() + ((n / 7) as f32 + 1.5) * cell);
+            let spot = egui::Rect::from_center_size(c, egui::Vec2::splat(cell - 4.0));
+            let in_range = (from..=to).contains(&d) && self.view != View::Month;
+            if in_range {
+                p.circle_filled(c, cell / 2.0 - 2.0, th.accent_soft);
+            }
+            if hover.is_some_and(|h| spot.contains(h)) && response.hovered() {
+                p.circle_filled(c, cell / 2.0 - 2.0, th.hover);
+            }
+            let ink = if d == today {
+                p.circle_filled(c, cell / 2.0 - 2.0, th.accent);
+                th.on_accent
+            } else if d.month() != self.mini.month() { th.muted.gamma_multiply(0.7) } else { th.text };
+            p.text(c, egui::Align2::CENTER_CENTER, d.day().to_string(), Weight::Medium.font(13.0), ink);
+            if response.clicked() && response.interact_pointer_pos().is_some_and(|h| spot.contains(h)) {
+                self.day = d;
+                if self.view == View::Month {
+                    self.view = View::Day;
+                }
+            }
+        }
+    }
+
+    fn body(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, items: &[AgendaItem], today: NaiveDate) {
+        match self.view {
+            View::Month => self.month(ui, th, s, items, today),
+            View::Day => self.grid(ui, th, s, items, today, vec![self.day]),
+            View::Week => {
+                let monday = monday_of(self.day);
+                self.grid(ui, th, s, items, today, (0..7).map(|i| monday + Duration::days(i)).collect());
+            }
+        }
+    }
+
+    /// day header (gcal: small weekday + big date, today = filled circle) + all-day row + time grid
+    fn grid(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, items: &[AgendaItem], today: NaiveDate, days: Vec<NaiveDate>) {
+        let cols = days.len();
+        w::card(ui, th, |ui| {
+            let gutter = GUTTER;
+            let (row, head) = ui.allocate_exact_size(egui::Vec2::new(ui.available_width(), 72.0), egui::Sense::click());
+            let col_w = (row.width() - gutter) / cols as f32;
+            let p = ui.painter_at(row);
+            for (i, d) in days.iter().enumerate() {
+                let x = row.left() + gutter + (i as f32 + 0.5) * col_w;
+                let is_today = *d == today;
+                let ink = if is_today { th.accent } else { th.muted };
+                p.text(egui::pos2(x, row.top() + 14.0), egui::Align2::CENTER_CENTER, weekday_short(*d).to_uppercase(), Weight::SemiBold.font(12.5), ink);
+                let c = egui::pos2(x, row.top() + 46.0);
+                let spot = egui::Rect::from_center_size(c, egui::Vec2::splat(44.0));
+                if is_today {
+                    p.circle_filled(c, 22.0, th.accent);
+                } else if head.hovered() && ui.ctx().pointer_hover_pos().is_some_and(|h| spot.contains(h)) {
+                    p.circle_filled(c, 22.0, th.hover);
+                }
+                p.text(c, egui::Align2::CENTER_CENTER, d.day().to_string(), Weight::Medium.font(24.0), if is_today { th.on_accent } else { th.text });
+                // click a date in week view -> that day
+                if cols > 1 && head.clicked() && head.interact_pointer_pos().is_some_and(|h| spot.contains(h)) {
+                    self.day = *d;
+                    self.view = View::Day;
+                }
+            }
+            // all-day: one pill per item in its own column (gcal), stacked
+            let all_day: Vec<&AgendaItem> = items.iter().filter(|i| i.is_all_day() && days.contains(&i.day)).collect();
+            if !all_day.is_empty() {
+                let per_col = |d: NaiveDate| all_day.iter().filter(|i| i.day == d).count();
+                let rows = days.iter().map(|d| per_col(*d)).max().unwrap_or(0).min(4);
+                let (strip, resp) = ui.allocate_exact_size(egui::Vec2::new(ui.available_width(), rows as f32 * 26.0 + 6.0), egui::Sense::click());
+                let p = ui.painter_at(strip);
+                for (i, d) in days.iter().enumerate() {
+                    for (k, item) in all_day.iter().filter(|it| it.day == *d).take(4).enumerate() {
+                        let r = egui::Rect::from_min_size(egui::pos2(strip.left() + gutter + i as f32 * col_w + 2.0, strip.top() + 2.0 + k as f32 * 26.0),
+                            egui::Vec2::new(col_w - 6.0, 23.0));
+                        let color = f::hex_color(&item.color).unwrap_or(th.accent);
+                        p.rect_filled(r, egui::CornerRadius::same(5), color);
+                        let ink = on_color(color);
+                        p.with_clip_rect(r.shrink(4.0)).text(egui::pos2(r.left() + 7.0, r.center().y), egui::Align2::LEFT_CENTER,
+                            &item.title, Weight::SemiBold.font(13.5), ink);
+                        if resp.clicked() && resp.interact_pointer_pos().is_some_and(|h| r.contains(h)) {
+                            self.dialog = Open::for_item(s, item);
+                        }
+                    }
+                }
+            }
+            ui.painter().line_segment([egui::pos2(ui.min_rect().left(), ui.cursor().top()), egui::pos2(ui.min_rect().right(), ui.cursor().top())],
+                egui::Stroke::new(1.0, th.border));
+            let timed: Vec<&AgendaItem> = items.iter().filter(|i| !i.is_all_day() && days.contains(&i.day)).collect();
+            let first = days[0];
+            let now = s.planner.clock.now();
+            let now_col = days.iter().position(|d| *d == today).map(|c| (c, (now.hour() * 60 + now.minute()) as i32));
+            let mut area = egui::ScrollArea::vertical().auto_shrink([false, false]);
+            let key = (first, cols == 1);
+            if self.scrolled_for != Some(key) {
+                area = area.vertical_scroll_offset(morning_offset(&timed)); // new range: open at its morning
+                self.scrolled_for = Some(key);
+            }
+            area.show(ui, |ui| {
+                match time_grid(ui, th, cols, &timed, &|i: &AgendaItem| (i.day - first).num_days().clamp(0, cols as i64 - 1) as usize, now_col) {
+                    Some(Hit::Block(idx)) => self.dialog = Open::for_item(s, timed[idx]),
+                    Some(Hit::Empty(col, minute)) => self.dialog = Some(Open::Event(EventDialog::new_at(days[col], minute))),
+                    None => {}
+                }
+            });
+        });
+    }
+
+    /// gcal month: 6 x 7 cells, date top centre (today = circle), coloured pills, "+N more"
+    fn month(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, items: &[AgendaItem], today: NaiveDate) {
+        let start = month_grid(self.day);
+        w::card(ui, th, |ui| {
+            let width = ui.available_width();
+            let (names, _) = ui.allocate_exact_size(egui::Vec2::new(width, 28.0), egui::Sense::hover());
+            let col_w = width / 7.0;
+            for i in 0..7 {
+                let d = start + Duration::days(i);
+                ui.painter().text(egui::pos2(names.left() + (i as f32 + 0.5) * col_w, names.center().y), egui::Align2::CENTER_CENTER,
+                    weekday_short(d).to_uppercase(), Weight::SemiBold.font(12.5), th.muted);
+            }
+            let height = (ui.available_height() - 4.0).max(6.0 * 96.0);
+            let (grid, resp) = ui.allocate_exact_size(egui::Vec2::new(width, height), egui::Sense::click());
+            let row_h = grid.height() / 6.0;
+            let p = ui.painter_at(grid);
+            let line = egui::Stroke::new(1.0, th.border.gamma_multiply(if th.high_contrast { 1.0 } else { 0.7 }));
+            for r in 0..=6 {
+                let y = grid.top() + r as f32 * row_h;
+                p.line_segment([egui::pos2(grid.left(), y), egui::pos2(grid.right(), y)], line);
+            }
+            for c in 1..7 {
+                let x = grid.left() + c as f32 * col_w;
+                p.line_segment([egui::pos2(x, grid.top()), egui::pos2(x, grid.bottom())], line);
+            }
+            let pointer = resp.interact_pointer_pos();
+            let mut picked_item = None;
+            let mut picked_day = None;
+            for n in 0..42 {
+                let d = start + Duration::days(n);
+                let cell = egui::Rect::from_min_size(egui::pos2(grid.left() + (n % 7) as f32 * col_w, grid.top() + (n / 7) as f32 * row_h),
+                    egui::Vec2::new(col_w, row_h));
+                let c = egui::pos2(cell.center().x, cell.top() + 17.0);
+                let other = d.month() != self.day.month();
+                if d == today {
+                    p.circle_filled(c, 14.0, th.accent);
+                }
+                let ink = if d == today { th.on_accent } else if other { th.muted.gamma_multiply(0.75) } else { th.text };
+                p.text(c, egui::Align2::CENTER_CENTER, d.day().to_string(), Weight::Medium.font(14.0), ink);
+                let mut here: Vec<&AgendaItem> = items.iter().filter(|i| i.day == d).collect();
+                here.sort_by_key(|i| (!i.is_all_day(), i.time.start));
+                let fits = (((cell.height() - 36.0) / 22.0).floor() as usize).max(1);
+                let shown = if here.len() > fits { fits - 1 } else { here.len() };
+                for (k, item) in here.iter().take(shown).enumerate() {
+                    let r = egui::Rect::from_min_size(egui::pos2(cell.left() + 4.0, cell.top() + 34.0 + k as f32 * 22.0), egui::Vec2::new(col_w - 8.0, 20.0));
+                    let color = f::hex_color(&item.color).unwrap_or(th.accent);
+                    let hovered = ui.ctx().pointer_hover_pos().is_some_and(|h| r.contains(h));
+                    let clip = p.with_clip_rect(r);
+                    if item.is_all_day() {
+                        clip.rect_filled(r, egui::CornerRadius::same(4), color);
+                        clip.text(egui::pos2(r.left() + 6.0, r.center().y), egui::Align2::LEFT_CENTER, &item.title, Weight::SemiBold.font(13.0), on_color(color));
+                    } else {
+                        // gcal: dot + time + title, no fill
+                        if hovered {
+                            clip.rect_filled(r, egui::CornerRadius::same(4), th.hover);
+                        }
+                        clip.circle_filled(egui::pos2(r.left() + 7.0, r.center().y), 4.0, color);
+                        clip.text(egui::pos2(r.left() + 16.0, r.center().y), egui::Align2::LEFT_CENTER,
+                            format!("{} {}", super::format::fmt_min(item.time.start), item.title), Weight::Medium.font(13.0), th.text);
+                    }
+                    if resp.clicked() && pointer.is_some_and(|h| r.contains(h)) {
+                        picked_item = Some((*item).clone());
+                    }
+                }
+                if here.len() > shown {
+                    let r = egui::Rect::from_min_size(egui::pos2(cell.left() + 4.0, cell.top() + 34.0 + shown as f32 * 22.0), egui::Vec2::new(col_w - 8.0, 20.0));
+                    p.text(egui::pos2(r.left() + 6.0, r.center().y), egui::Align2::LEFT_CENTER,
+                        format!("+{} {}", here.len() - shown, t("more")), Weight::SemiBold.font(13.0), th.muted);
+                }
+                if resp.clicked() && picked_item.is_none() && pointer.is_some_and(|h| cell.contains(h)) {
+                    picked_day = Some(d);
+                }
+            }
+            if resp.hovered() {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+            }
+            if let Some(item) = picked_item {
+                self.dialog = Open::for_item(s, &item);
+            } else if let Some(d) = picked_day {
+                // gcal: click a day number/cell -> that day
+                self.day = d;
+                self.view = View::Day;
+            }
+        });
     }
 }

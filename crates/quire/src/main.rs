@@ -1,5 +1,5 @@
 #![cfg_attr(windows, windows_subsystem = "windows")]
-//! quire [--background] [--water] [--write-icon x.png|x.ico] [--demo] [--page today|week|tasks|notes|school|settings|work|focus|meals|passwords|sleep|water|medicine|ideas] [--editor courses|jobs|routine|event|shift] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
+//! quire [--background] [--water] [--write-icon x.png|x.ico] [--demo] [--page today|week|tasks|notes|school|settings|work|focus|meals|passwords|sleep|water|medicine|ideas] [--editor courses|jobs|routine|event|shift] [--view day|week|month] [--screenshot f.png [--dark] [--width W --height H]] [--db path]
 //! = python quire's place: same db file, same `quire` command ; 2nd launch -> shows the 1st (`--water` -> logs a glass there)
 
 use quire::bootstrap::{build_services, Overrides};
@@ -169,6 +169,10 @@ fn main() -> Result<(), String> {
         Some("medicine") => quire::presentation::health::Part::Medicine,
         _ => quire::presentation::health::Part::Sleep,
     };
+    if let Some(view) = value("--view") {
+        window.page = Page::Week;
+        window.week.set_view(&view);
+    }
     if let Some(which) = value("--editor") {
         window.page = Page::Week;
         window.week.open_editor(&window.services, &which); // disjoint fields: fine
