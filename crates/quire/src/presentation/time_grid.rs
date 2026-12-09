@@ -61,9 +61,9 @@ pub fn time_grid(ui: &mut Ui, th: &Tokens, cols: usize, items: &[&AgendaItem], c
     let y_of = |minute: i32| rect.top() + (minute - first * 60) as f32 / 60.0 * hp;
     for h in first..=last {
         let y = y_of(h * 60);
-        p.line_segment([Pos2::new(rect.left() + GUTTER, y), Pos2::new(rect.right(), y)], Stroke::new(1.0, th.border));
+        p.line_segment([Pos2::new(rect.left() + GUTTER, y), Pos2::new(rect.right(), y)], Stroke::new(1.0, th.border.gamma_multiply(0.45)));
         if h < last {
-            p.text(Pos2::new(rect.left() + GUTTER - 8.0, y), Align2::RIGHT_TOP, format!("{h:02}"), Weight::Medium.font(13.0), th.muted);
+            p.text(Pos2::new(rect.left() + GUTTER - 8.0, y), Align2::RIGHT_TOP, format!("{h:02}"), Weight::Medium.font(14.0), th.muted);
         }
     }
     for c in 1..cols {
@@ -91,18 +91,20 @@ pub fn time_grid(ui: &mut Ui, th: &Tokens, cols: usize, items: &[&AgendaItem], c
             let bottom = y_of(item.time.end.max(item.time.start + 15)).max(top + 18.0);
             let block = Rect::from_min_max(Pos2::new(x0, top + 1.0), Pos2::new(x0 + (col_w - 4.0) / n - 2.0, bottom - 1.0));
             let color = f::hex_color(&item.color).unwrap_or(th.accent);
+            // surface first => grid lines no show through the tint
+            p.rect_filled(block, CornerRadius::same(8), th.surface);
             p.rect_filled(block, CornerRadius::same(8), color.gamma_multiply(if th.dark { 0.35 } else { 0.22 }));
             p.rect_filled(Rect::from_min_size(block.min, Vec2::new(4.0, block.height())), CornerRadius::same(2), color);
             let inner = block.shrink2(Vec2::new(8.0, 3.0));
             let title = if item.room.is_empty() { item.title.clone() } else { format!("{} · {}", item.title, item.room) };
             // time line under the title only when there is room for both; title gets the rest (wraps, clipped)
-            let with_time = block.height() > 52.0;
-            let title_box = if with_time { Rect::from_min_max(inner.min, Pos2::new(inner.right(), inner.bottom() - 16.0)) } else { inner };
-            let g = ui.painter().layout(title, Weight::SemiBold.font(13.5), th.text, inner.width().max(10.0));
+            let with_time = block.height() > 56.0;
+            let title_box = if with_time { Rect::from_min_max(inner.min, Pos2::new(inner.right(), inner.bottom() - 18.0)) } else { inner };
+            let g = ui.painter().layout(title, Weight::SemiBold.font(15.0), th.text, inner.width().max(10.0));
             p.with_clip_rect(title_box).galley(inner.min, g, th.text);
             if with_time {
                 p.with_clip_rect(inner).text(Pos2::new(inner.left(), inner.bottom()), Align2::LEFT_BOTTOM,
-                    format!("{}–{}", fmt_min(item.time.start), fmt_min(item.time.end)), Weight::Regular.font(12.0), th.muted);
+                    format!("{}–{}", fmt_min(item.time.start), fmt_min(item.time.end)), Weight::Medium.font(13.0), th.muted);
             }
             if response.clicked() && pointer.is_some_and(|at| block.contains(at)) {
                 hit = Some(Hit::Block(idx));

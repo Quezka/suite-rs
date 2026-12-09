@@ -57,22 +57,26 @@ impl QuickLog {
                 Some(d) => tf("Took\n{name}", &[("name", &d.name)]),
                 None => t("Medicines\nnone due"),
             };
-            let cols = 3;
-            let width = (ui.available_width() - 16.0) / cols as f32;
+            // 3 equal tiles: caption + value (were pills of uneven size, text cut)
+            let cell = |ui: &mut Ui, label: &str, glyph: &'static str, enabled: bool| -> bool {
+                let (caption, value) = label.split_once('\n').unwrap_or((label, ""));
+                w::action_tile(ui, th, glyph, caption, value, enabled)
+            };
+            let mut hits = [false; 3];
+            ui.columns(3, |c| {
+                hits[0] = cell(&mut c[0], &water_label, "drop", true);
+                hits[1] = cell(&mut c[1], &sleep_label, "moon", true);
+                hits[2] = cell(&mut c[2], &med_label, "pill", !pending.is_empty());
+            });
+            ui.add_space(6.0);
             ui.horizontal(|ui| {
-                let cell = |ui: &mut Ui, label: &str, glyph: &'static str, enabled: bool| -> bool {
-                    ui.allocate_ui(egui::Vec2::new(width, 64.0), |ui| {
-                        ui.set_width(width);
-                        ui.add_enabled_ui(enabled, |ui| w::button(ui, th, &label.replace('\n', " · "), Some(glyph), Kind::Tonal, 60.0)).inner
-                    }).inner
-                };
-                if cell(ui, &water_label, "drop", true) {
+                if hits[0] {
                     match s.water.add(glass, None) {
                         Ok(()) => self.say(ui, tf("Logged {ml} ml of water.", &[("ml", &glass.to_string())]), Some(Undo::Water)),
                         Err(e) => self.say(ui, t(&e.to_string()), None),
                     }
                 }
-                if cell(ui, &sleep_label, "moon", true) {
+                if hits[1] {
                     if since.is_none() {
                         match s.sleep.go_to_sleep() {
                             Ok(()) => self.say(ui, t("Good night. Press Woke up in the morning."), Some(Undo::Sleep)),
@@ -85,7 +89,7 @@ impl QuickLog {
                         }
                     }
                 }
-                if cell(ui, &med_label, "pill", !pending.is_empty()) {
+                if hits[2] {
                     if let Some(d) = pending.first() {
                         match s.medicine.mark(d.medicine_id, d.day, d.planned, true) {
                             Ok(()) => self.say(ui, tf("{name} ticked as taken.", &[("name", &d.name)]), Some(Undo::Dose(d.medicine_id, d.day, d.planned))),
