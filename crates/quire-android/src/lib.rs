@@ -1,16 +1,23 @@
 //! quire phone app (rust): same `QuireWindow` as desktop, compact layout by width
 //! data: `<internal files>/Quire/quire.db` (XDG_DATA_HOME -> `paths::data_dir`) ; exports -> `<external files>/exports`
 //! first start: kotlin `databases/quire.db` records imported (`phone_import`)
-//! todo: notifications + widgets + bedside provider (kotlin shell), photo picker, kotlin vault/prefs import
+//! notifications = kit `android::notify` (only while running) ; todo: background alarms, widgets + bedside provider (kotlin shell), photo picker, kotlin vault/prefs import
 
 use quire::presentation::window::QuireWindow;
 
 pub struct Phone {
     pub window: QuireWindow,
+    /// notification permission asked this run
+    asked: bool,
 }
 
 impl quezka_kit::App for Phone {
     fn ui(&mut self, ui: &mut egui::Ui, th: &quezka_kit::Tokens) {
+        #[cfg(target_os = "android")]
+        if !std::mem::replace(&mut self.asked, true) {
+            quezka_kit::android::ask_notification_permission();
+        }
+        let _ = self.asked;
         self.window.ui(ui, th);
         // first frames can land before the surface is up (black screen when idle) => keep drawing ~3 s, then 1/s (clock, timers)
         let t = ui.input(|i| i.time);
@@ -40,7 +47,11 @@ impl quezka_kit::App for Phone {
 
 /// builds the app over `db` ; `kotlin` = old phone app's db, imported once if there
 pub fn phone(db: &std::path::Path, kotlin: Option<&std::path::Path>) -> Result<Phone, String> {
-    let (services, database) = quire::bootstrap::build_services(db, quire::bootstrap::Overrides::default()).map_err(|e| e.to_string())?;
+    // old kotlin vault: `<app data>/no_backup/quire.vault` (kotlin db path's grandparent = app data)
+    let legacy = kotlin.and_then(|k| k.parent()?.parent()).map(|data| data.join("no_backup").join("quire.vault"))
+        .map(|p| std::rc::Rc::new(quire::infrastructure::phone_vault::PhoneVault(p)) as std::rc::Rc<dyn quire::application::vault::LegacyVault>);
+    let overrides = quire::bootstrap::Overrides { legacy_vault: legacy, ..Default::default() };
+    let (services, database) = quire::bootstrap::build_services(db, overrides).map_err(|e| e.to_string())?;
     if let Some(old) = kotlin {
         match quire::infrastructure::phone_import::import_phone_records(&database.conn, old) {
             Ok(n) if n > 0 => quezka_kit::log(&format!("imported {n} records from the kotlin app")),
@@ -53,8 +64,9 @@ pub fn phone(db: &std::path::Path, kotlin: Option<&std::path::Path>) -> Result<P
         quezka_kit::i18n::set_language(lang);
     }
     let mut window = QuireWindow::new(services);
-    window.alerts_on = false; // todo: android notifications over jni
-    Ok(Phone { window })
+    // reminders etc. while the app runs (no background service yet)
+    window.alerts_on = cfg!(target_os = "android");
+    Ok(Phone { window, asked: false })
 }
 
 #[cfg(target_os = "android")]

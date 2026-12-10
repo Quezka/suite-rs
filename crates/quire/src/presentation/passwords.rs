@@ -88,7 +88,11 @@ impl PasswordsPage {
             w::card(ui, th, |ui| {
                 ui.label(w::text(if new { t("Make your vault") } else { t("Unlock your passwords") }, 22.0, th.text, Weight::Bold));
                 ui.label(w::text(if new {
-                    t("Choose a master password of at least 8 characters. Nobody can recover it: if you forget it, the passwords inside are lost.")
+                    if s.vault.has_legacy() {
+                        t("Type the master password of your old Quire vault: your saved logins come over.")
+                    } else {
+                        t("Choose a master password of at least 8 characters. Nobody can recover it: if you forget it, the passwords inside are lost.")
+                    }
                 } else {
                     t("It locks itself after 5 minutes without use.")
                 }, 14.0, th.muted, Weight::Regular));

@@ -48,7 +48,12 @@ impl Notifier for SystemNotifier {
             }
             let _ = toast.show();
         }
-        #[cfg(not(windows))]
+        #[cfg(target_os = "android")]
+        {
+            let _ = sound; // channel's own sound
+            quezka_kit::android::notify("Quire", title, body);
+        }
+        #[cfg(all(not(windows), not(target_os = "android")))]
         {
             let _ = Command::new("notify-send").args(["--app-name=Quire", "--icon=io.github.quezka.Quire", "--hint=boolean:suppress-sound:true", title, body])
                 .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();

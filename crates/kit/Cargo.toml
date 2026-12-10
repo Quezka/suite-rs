@@ -30,6 +30,7 @@ egui-winit.workspace = true
 # GameActivity, not NativeActivity: it carries the keyboard's text (and autocorrect, swipe typing) to the app.
 winit = { workspace = true, features = ["android-game-activity"] }
 jni = "0.22"
+ndk-context = "0.1"
 
 [target.'cfg(windows)'.dependencies]
 tray-icon = "0.21"

@@ -1,5 +1,9 @@
 """Words only the Rust Quire says (en, it, ru); merged into messages.rs by tools/quire_messages.py."""
 MESSAGES = {
+    "Type the master password of your old Quire vault: your saved logins come over.": (
+        "Scrivi la password principale della vecchia cassaforte di Quire: i tuoi accessi salvati vengono portati qui.",
+        "Введи мастер-пароль старого хранилища Quire: сохранённые входы перенесутся сюда."),
+    "That isn't the master password of your old vault.": ("Non è la password principale della vecchia cassaforte.", "Это не мастер-пароль старого хранилища."),
     "New project": ("Nuovo progetto", "Новый проект"),
     "Create": ("Crea", "Создать"),
     "Classes, routines and shifts are edited under Timetable (coming to this version).": (
