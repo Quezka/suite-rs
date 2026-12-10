@@ -75,16 +75,16 @@ pub fn clipboard_picture() -> Option<(usize, usize, Vec<u8>)> {
     None
 }
 
-/// android: `<files>/alarms.json` for the java alarm scheduler (written whole via a temp file) ; desktop: nothing
-pub fn write_alarms(json: &str) {
+/// android: `<files>/<name>` for the java side (alarms.json, bedside.json ; written whole via a temp file) ; desktop: nothing
+pub fn write_android_file(name: &str, text: &str) {
     #[cfg(target_os = "android")]
     if let Some(files) = std::env::var_os("XDG_DATA_HOME") {
         let dir = PathBuf::from(files);
-        let part = dir.join("alarms.json.part");
-        if std::fs::write(&part, json).is_ok() {
-            let _ = std::fs::rename(&part, dir.join("alarms.json"));
+        let part = dir.join(format!("{name}.part"));
+        if std::fs::write(&part, text).is_ok() {
+            let _ = std::fs::rename(&part, dir.join(name));
         }
     }
     #[cfg(not(target_os = "android"))]
-    let _ = json;
+    let _ = (name, text);
 }
