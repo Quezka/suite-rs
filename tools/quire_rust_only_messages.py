@@ -1,6 +1,7 @@
 """Words only the Rust Quire says (en, it, ru); merged into messages.rs by tools/quire_messages.py."""
 MESSAGES = {
     "Notifications": ("Notifiche", "Уведомления"),
+    "Text from a photo…": ("Testo da una foto…", "Текст с фото…"),
     "Nice work. Time for a break.": ("Ottimo lavoro. Ora una pausa.", "Отличная работа. Время для перерыва."),
     "Remove": ("Rimuovi", "Убрать"),
     "Default: {when}": ("Predefinita: {when}", "По умолчанию: {when}"),

@@ -1,5 +1,5 @@
 // The Android shell around a Rust app: GameActivity (for proper keyboard input) and the app's native library,
-// built by ../build.sh into src/main/jniLibs. No Java or Kotlin of our own.
+// built by ../build.sh into src/main/jniLibs, plus small Java helpers (share, picker, alarms, widget, bedside, text from photos).
 plugins {
     id("com.android.application")
 }
@@ -45,4 +45,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.core:core:1.13.1")
     implementation("androidx.games:games-activity:4.4.0")
+    // text from photos, offline (= kotlin quire; models in assets/tessdata)
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.7.0")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
 }
