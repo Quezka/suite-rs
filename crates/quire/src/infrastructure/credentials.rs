@@ -11,12 +11,14 @@ pub struct KeyringCredentials {
     pub account: String,
 }
 
+#[cfg(not(target_os = "android"))]
 impl KeyringCredentials {
     fn entry(&self) -> Option<keyring::Entry> {
         keyring::Entry::new(APP_ID, &self.account).ok()
     }
 }
 
+#[cfg(not(target_os = "android"))]
 impl CredentialStore for KeyringCredentials {
     fn load(&self) -> Option<Credentials> {
         let raw = self.entry()?.get_password().ok()?;
@@ -34,6 +36,36 @@ impl CredentialStore for KeyringCredentials {
         if let Some(e) = self.entry() {
             let _ = e.delete_credential();
         }
+        Ok(())
+    }
+}
+
+// android: no keyring -> json file @ app-private data dir (sandboxed per app, mode 600)
+#[cfg(target_os = "android")]
+impl KeyringCredentials {
+    fn path(&self) -> std::path::PathBuf {
+        crate::infrastructure::paths::data_dir().join(format!("credentials-{}.json", self.account))
+    }
+}
+
+#[cfg(target_os = "android")]
+impl CredentialStore for KeyringCredentials {
+    fn load(&self) -> Option<Credentials> {
+        let v: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(self.path()).ok()?).ok()?;
+        Some(Credentials { username: v.get("username")?.as_str()?.into(), password: v.get("password")?.as_str()?.into() })
+    }
+
+    fn save(&self, c: &Credentials) -> AppResult {
+        use std::os::unix::fs::OpenOptionsExt;
+        use std::io::Write;
+        let raw = serde_json::json!({"username": c.username, "password": c.password}).to_string();
+        std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).open(self.path())
+            .and_then(|mut f| f.write_all(raw.as_bytes()))
+            .map_err(|e| AppError::Storage(format!("Couldn't save the password: {e}")))
+    }
+
+    fn clear(&self) -> AppResult {
+        let _ = std::fs::remove_file(self.path());
         Ok(())
     }
 }

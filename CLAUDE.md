@@ -107,3 +107,9 @@ parity: `tools/missive_fixtures.py` (python.json + python.db) ; ! demo/fake mail
 access: same `FolioAccess.jar` (java helper) ; found @ `<exe dir>/java/` ; windows bundles `jre/` (jlink) ; deb depends `default-jre-headless`
 undo = data (`Undo` enum) not closures ; ui reloads when `Workspace.version` moves
 done 2026-12-10: quire 0.61.0 calendar = gcal-like (`week.rs` View Day|Week|Month, mini month + Create when >= 1000 wide, `time_grid::{elide,on_color}` solid blocks) ; page label Calendar ; ci `--view day|week|month` -> `view-*.png`
+## quire android rust (2026-12-10, user yes)
+branch `quire-android-rust` ; crate `crates/quire-android` (cdylib `quire_android`, `android_main`) = `QuireWindow` + `quezka_kit::run_android`
+preview id `io.github.quezka.quire.preview` (beside kotlin) ; final id `io.github.quezka.quire` => same data dir -> `phone_import` reads kotlin `databases/quire.db` records once
+desktop-only deps (rfd arboard keyring) gated `not(android)` ; `presentation/files.rs` shim ; android creds = json @ data dir mode 600
+ci job `android-preview` -> artifact `quire-preview-apk` ; phone screens `phone-*.png` (400x860)
+todo: notifications, widgets, bedside provider (vesper), photo picker, share/capture, ocr, focus service, kotlin vault + prefs import, phone layout polish

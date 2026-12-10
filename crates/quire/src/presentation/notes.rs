@@ -59,6 +59,8 @@ pub struct NotesPage {
     /// diagrams open in ligature: (file, picture uid, last seen change)
     diagrams: Vec<(std::path::PathBuf, String, Option<std::time::SystemTime>)>,
     diagrams_checked: f64,
+    /// phone: editor shown full page (list hidden) ; back -> list
+    phone_editor: bool,
 }
 
 /// wrap selection in `mark` | prefix current lines with `prefix`
@@ -99,6 +101,7 @@ fn apply_format(body: &mut String, range: (usize, usize), wrap: Option<&str>, pr
 impl NotesPage {
     /// show this note (class notes from Today | Week)
     pub fn open(&mut self, s: &Services, id: i64) {
+        self.phone_editor = true;
         self.flush(s);
         self.load(s, id);
         self.preview = false;
@@ -129,6 +132,7 @@ impl NotesPage {
     }
 
     pub fn new_note(&mut self, s: &Services) {
+        self.phone_editor = true;
         self.flush(s);
         let (course_id, notebook_id) = match self.scope {
             Scope::Course(c) => (Some(c), None),
@@ -185,7 +189,7 @@ impl NotesPage {
             }
         }
         let found: usize = groups.iter().map(|g| g.notes.len()).sum();
-        ui.horizontal(|ui| {
+        super::common::header_row(ui, |ui| {
             let sub = if self.search.trim().is_empty() { String::new() } else { tf("{notes} found", &[("notes", &found.to_string())]) };
             ui.vertical(|ui| page_title(ui, th, &t("Notes"), &sub));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -206,6 +210,16 @@ impl NotesPage {
                 });
                 ui.vertical(|ui| self.editor(ui, th, s, now));
             });
+        } else if ui.available_width() < 600.0 {
+            // phone: list | one note full page (= android notes apps)
+            if self.phone_editor && self.draft.is_some() {
+                if f::inline_button(ui, th, &format!("← {}", t("Notes")), Kind::Text) {
+                    self.phone_editor = false;
+                }
+                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| self.editor(ui, th, s, now));
+            } else {
+                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| self.list(ui, th, s, &groups));
+            }
         } else {
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 self.editor(ui, th, s, now);
@@ -267,7 +281,7 @@ impl NotesPage {
                     let ids: Vec<i64> = groups.iter().flat_map(|g| g.notes.iter().map(|n| n.id)).collect();
                     let bodies: Vec<String> = ids.iter().filter_map(|id| s.notes.note(*id).ok().map(|n| n.body)).collect();
                     let name = format!("{}.pdf", t("Notes"));
-                    if let Some(mut path) = rfd::FileDialog::new().set_file_name(&name).add_filter("PDF", &["pdf"]).save_file() {
+                    if let Some(mut path) = super::files::save_file(&name, "PDF", &["pdf"]) {
                         if path.extension().is_none_or(|e| !e.eq_ignore_ascii_case("pdf")) {
                             path.set_extension("pdf");
                         }
@@ -315,6 +329,7 @@ impl NotesPage {
                     if (course_id.is_some() || notebook_id.is_some()) && w::icon_button(ui, th, "plus", th.muted) {
                         self.flush(s);
                         self.draft = Some(Draft { course_id, notebook_id, topic: g.topic.clone(), ..Default::default() });
+                        self.phone_editor = true;
                         self.preview = false;
                         let _ = tip;
                     }
@@ -549,7 +564,7 @@ impl NotesPage {
                         self.flush(s);
                         let title = s.notes.note(d.id.unwrap_or_default()).map(|n| n.title()).unwrap_or_default();
                         let name = super::note_pdf::file_name(&title);
-                        if let Some(mut path) = rfd::FileDialog::new().set_file_name(&name).add_filter("PDF", &["pdf"]).save_file() {
+                        if let Some(mut path) = super::files::save_file(&name, "PDF", &["pdf"]) {
                             if path.extension().is_none_or(|e| !e.eq_ignore_ascii_case("pdf")) {
                                 path.set_extension("pdf");
                             }

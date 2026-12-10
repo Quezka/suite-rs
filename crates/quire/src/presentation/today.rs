@@ -144,7 +144,7 @@ impl TodayPage {
     }
 
     fn header(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, today: NaiveDate) {
-        ui.horizontal(|ui| {
+        super::common::header_row(ui, |ui| {
             ui.vertical(|ui| page_title(ui, th, &long_date(self.day), &relative_date(self.day, today)));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if w::icon_button(ui, th, "chevron-right", th.text) {

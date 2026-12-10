@@ -55,7 +55,7 @@ impl TasksPage {
     pub fn ui(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, count: u64) {
         let today = s.planner.today();
         let groups = self.groups(s, count);
-        ui.horizontal(|ui| {
+        super::common::header_row(ui, |ui| {
             ui.vertical(|ui| page_title(ui, th, &t("Coursework"), ""));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if f::inline_button(ui, th, &t("Task"), Kind::Filled) {
