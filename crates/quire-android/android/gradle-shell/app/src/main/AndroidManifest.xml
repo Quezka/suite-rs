@@ -2,8 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- the Vesper bedside clock reads the feed with this (granted once, in Vesper) ; per app id so the preview installs beside the kotlin app -->
-    <permission android:name="${applicationId}.permission.READ_BEDSIDE" android:label="Read today's schedule from Quire"
-        android:description="Lets a bedside clock show what's next today and tomorrow, and how many tasks are due." android:protectionLevel="dangerous" />
+    <permission android:name="${applicationId}.permission.READ_BEDSIDE" android:label="@string/perm_bedside_label"
+        android:description="@string/perm_bedside_description" android:protectionLevel="dangerous" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />

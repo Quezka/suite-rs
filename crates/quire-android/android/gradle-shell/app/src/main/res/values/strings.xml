@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="perm_bedside_label">Read today\'s schedule from Quire</string>
+    <string name="perm_bedside_description">Lets a bedside clock show what\'s next today and tomorrow, and how many tasks are due.</string>
+</resources>
