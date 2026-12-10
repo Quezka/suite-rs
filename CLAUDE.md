@@ -113,3 +113,4 @@ preview id `io.github.quezka.quire.preview` (beside kotlin) ; final id `io.githu
 desktop-only deps (rfd arboard keyring) gated `not(android)` ; `presentation/files.rs` shim ; android creds = json @ data dir mode 600
 ci job `android-preview` -> artifact `quire-preview-apk` ; phone screens `phone-*.png` (400x860)
 todo: notifications, widgets, bedside provider (vesper), photo picker, share/capture, ocr, focus service, kotlin vault + prefs import, phone layout polish
+done 2026-12-10 (2): android notify (kit `android::notify` + permission) ; kotlin vault import (`phone_vault.rs`, port `LegacyVault`, on "make your vault")
