@@ -1,6 +1,6 @@
 [package]
 name = "missive"
-version = "0.17.1"
+version = "0.17.2"
 description = "Missive: a calm mail client (IMAP reading, SMTP sending, Google/Microsoft sign-in). Rust rewrite of the Python app."
 edition.workspace = true
 license.workspace = true

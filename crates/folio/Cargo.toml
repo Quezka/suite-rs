@@ -1,6 +1,6 @@
 [package]
 name = "folio"
-version = "0.13.1"
+version = "0.13.2"
 description = "Folio: a friendlier Microsoft Access over plain SQLite (tables, queries, forms, reports). Rust rewrite of the Python app."
 edition.workspace = true
 license.workspace = true
