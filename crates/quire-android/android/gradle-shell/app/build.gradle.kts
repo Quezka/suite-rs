@@ -47,7 +47,6 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.core:core:1.13.1")
     implementation("androidx.games:games-activity:4.4.0")
-    // text from photos, offline (= kotlin quire; models in assets/tessdata)
-    implementation("cz.adaptech.tesseract4android:tesseract4android:4.7.0")
-    implementation("androidx.exifinterface:exifinterface:1.3.7")
+    // text from photos, offline: ML Kit's bundled latin model (tesseract4android's own libjpeg.so hung the app at start)
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 }

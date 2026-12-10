@@ -10,8 +10,6 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        // tesseract4android only (text from photos)
-        maven("https://jitpack.io") { content { includeGroupByRegex("cz\\.adaptech(\\..*)?") } }
     }
 }
 rootProject.name = "QuirePreview"
