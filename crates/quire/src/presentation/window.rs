@@ -188,6 +188,10 @@ impl QuireWindow {
     }
 
     pub fn ui(&mut self, ui: &mut Ui, th: &Tokens) {
+        // ci: `QUIRE_DEBUG_WIDTH` -> egui marks widgets that widen layout (phone overflow hunt)
+        if std::env::var_os("QUIRE_DEBUG_WIDTH").is_some() {
+            ui.ctx().global_style_mut(|st| st.debug.show_expand_width = true);
+        }
         self.keys(ui.ctx());
         self.shared_in(ui.ctx());
         // pomodoro, reminders, digest: whatever page is shown, also hidden in the tray
