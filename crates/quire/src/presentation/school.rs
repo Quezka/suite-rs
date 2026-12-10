@@ -185,13 +185,22 @@ impl SchoolPage {
             ui.add_space(8.0);
             let tabs = [(Tab::Grades, t("Grades")), (Tab::Agenda, t("Homework & tests")), (Tab::Absences, t("Absences")),
                         (Tab::Notices, t("Noticeboard")), (Tab::Lessons, t("Lesson topics")), (Tab::Books, t("Books & documents"))];
-            ui.horizontal_wrapped(|ui| {
-                for (tab, name) in &tabs {
-                    if w::filter_chip(ui, th, name, self.tab == *tab) {
-                        self.tab = *tab;
-                    }
+            if ui.available_width() >= 900.0 {
+                // wide: one segmented bar (= health)
+                let names: Vec<&str> = tabs.iter().map(|(_, n)| n.as_str()).collect();
+                let at = tabs.iter().position(|(tab, _)| *tab == self.tab).unwrap_or(0);
+                if let Some(i) = w::segmented(ui, th, &names, at) {
+                    self.tab = tabs[i].0;
                 }
-            });
+            } else {
+                ui.horizontal_wrapped(|ui| {
+                    for (tab, name) in &tabs {
+                        if w::filter_chip(ui, th, name, self.tab == *tab) {
+                            self.tab = *tab;
+                        }
+                    }
+                });
+            }
             ui.add_space(6.0);
             match self.tab {
                 Tab::Grades => self.grades(ui, th, s),
