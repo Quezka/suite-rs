@@ -16,11 +16,21 @@ export CC_aarch64_linux_android="$CLANG/aarch64-linux-android$MIN_SDK-clang"
 export CXX_aarch64_linux_android="$CLANG/aarch64-linux-android$MIN_SDK-clang++"
 export AR_aarch64_linux_android="$CLANG/llvm-ar"
 export CARGO_TARGET_AARCH64_LINUX_ANDROID_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
-(cd "$ROOT" && cargo build --release -p quire-android --lib --target aarch64-linux-android)
-LIBS="$HERE/gradle-shell/app/src/main/jniLibs/arm64-v8a"
-mkdir -p "$LIBS"
-cp "$ROOT/target/aarch64-linux-android/release/libquire_android.so" "$LIBS/"
-cp "$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" "$LIBS/"
+export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$CLANG/x86_64-linux-android$MIN_SDK-clang"
+export CC_x86_64_linux_android="$CLANG/x86_64-linux-android$MIN_SDK-clang"
+export CXX_x86_64_linux_android="$CLANG/x86_64-linux-android$MIN_SDK-clang++"
+export AR_x86_64_linux_android="$CLANG/llvm-ar"
+# QUIRE_X86=1 adds x86_64 (emulator test in ci)
+TARGETS="aarch64-linux-android:arm64-v8a"
+[ "${QUIRE_X86:-0}" = 1 ] && TARGETS="$TARGETS x86_64-linux-android:x86_64"
+for pair in $TARGETS; do
+    target="${pair%%:*}"; abi="${pair##*:}"
+    (cd "$ROOT" && cargo build --release -p quire-android --lib --target "$target")
+    LIBS="$HERE/gradle-shell/app/src/main/jniLibs/$abi"
+    mkdir -p "$LIBS"
+    cp "$ROOT/target/$target/release/libquire_android.so" "$LIBS/"
+    cp "$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/$target/libc++_shared.so" "$LIBS/"
+done
 KEY="${PREVIEW_KEYSTORE:-$HOME/.local/share/quezka-kitdemo/debug.jks}"
 if [ ! -f "$KEY" ]; then
     mkdir -p "$(dirname "$KEY")"
