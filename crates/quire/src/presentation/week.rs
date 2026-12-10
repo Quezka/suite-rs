@@ -91,6 +91,8 @@ pub struct WeekPage {
     mini: NaiveDate,
     /// class notes asked for: window shows it on Notes
     pub open_note: Option<i64>,
+    /// user chose a view (phones open on Day until then)
+    picked: bool,
 }
 
 fn first_of_month(d: NaiveDate) -> NaiveDate {
@@ -110,12 +112,13 @@ fn month_grid(d: NaiveDate) -> NaiveDate {
 impl WeekPage {
     pub fn new(today: NaiveDate) -> Self {
         Self { day: today, view: View::Week, loaded: None, dialog: None, notice: Notice::default(), scrolled_for: None,
-               mini: first_of_month(today), open_note: None }
+               mini: first_of_month(today), open_note: None, picked: false }
     }
 
     /// screenshots: `--view day|week|month`
     pub fn set_view(&mut self, name: &str) {
         self.view = match name { "day" => View::Day, "month" => View::Month, _ => View::Week };
+        self.picked = true;
     }
 
     /// screenshots: open an editor (`courses` | `jobs` | `routine` | `event` | `shift`)
@@ -185,6 +188,9 @@ impl WeekPage {
         let today = s.planner.today();
         let items = self.items(s, count);
         let wide = ui.available_width() >= 1000.0;
+        if ui.available_width() < 600.0 && !self.picked && self.view == View::Week {
+            self.view = View::Day; // phone: 7 columns too narrow (= gcal phone)
+        }
         self.toolbar(ui, th, s, today, wide);
         self.notice.ui(ui, th);
         ui.add_space(6.0);
@@ -218,6 +224,8 @@ impl WeekPage {
 
     /// gcal top bar: Today, < >, title ... Day Week Month, Timetable, (+ Create when narrow)
     fn toolbar(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, today: NaiveDate, wide: bool) {
+        // phone (< 600): views + menus on a second row
+        let two_rows = ui.available_width() < 600.0;
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
             if f::inline_button(ui, th, &t("Today"), Kind::Outlined) {
@@ -230,9 +238,20 @@ impl WeekPage {
                 self.step(1);
             }
             ui.add_space(6.0);
-            ui.label(w::text(&self.title(), 24.0, th.text, Weight::SemiBold));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.spacing_mut().item_spacing.x = 4.0;
+            ui.label(w::text(&self.title(), if two_rows { 20.0 } else { 24.0 }, th.text, Weight::SemiBold));
+            if !two_rows {
+                self.tools(ui, th, s, today, wide);
+            }
+        });
+        if two_rows {
+            ui.horizontal(|ui| self.tools(ui, th, s, today, false));
+        }
+    }
+
+    /// view switch, Timetable menu, Create menu (when no side column)
+    fn tools(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, today: NaiveDate, wide: bool) {
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
                 if !wide {
                     let r = w::tool_button(ui, th, Some("plus"), &t("Create"), true);
                     let mut pick = None;
@@ -254,9 +273,9 @@ impl WeekPage {
                 for (view, name) in [(View::Month, t("Month")), (View::Week, t("Week")), (View::Day, t("Day"))] {
                     if w::tool_button(ui, th, None, &name, self.view == view).clicked() {
                         self.view = view;
+                        self.picked = true;
                     }
                 }
-            });
         });
     }
 

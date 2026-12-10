@@ -119,7 +119,7 @@ impl SchoolPage {
     pub fn ui(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, _count: u64) {
         self.poll_sync(ui, s);
         let status = s.school_sync.status();
-        ui.horizontal(|ui| {
+        super::common::header_row(ui, |ui| {
             let when = if self.syncing.is_some() { t("syncing…") } else if status.last_sync.is_some() && self.failed_parts {
                 t("synced, but some parts failed (see What's new)")
             } else if let Some(at) = status.last_sync {

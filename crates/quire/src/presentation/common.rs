@@ -37,6 +37,16 @@ pub fn page_title(ui: &mut Ui, th: &Tokens, title: &str, subtitle: &str) {
     }
 }
 
+/// page header row (title left, actions right) ; phone width (< 560) -> actions under the title
+pub fn header_row<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
+    if ui.available_width() < 560.0 {
+        let w = ui.available_width();
+        ui.allocate_ui_with_layout(egui::vec2(w, 120.0), egui::Layout::top_down(egui::Align::Min), add).inner
+    } else {
+        ui.horizontal(add).inner
+    }
+}
+
 /// one line: what happened (+ undo button outside); empty = hidden
 #[derive(Default)]
 pub struct Notice {

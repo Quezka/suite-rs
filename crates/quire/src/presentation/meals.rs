@@ -288,7 +288,7 @@ impl MealsPage {
         let today = s.planner.today();
         let start = *self.start.get_or_insert(week_start(today));
         let end = start + Duration::days(6);
-        ui.horizontal(|ui| {
+        super::common::header_row(ui, |ui| {
             ui.vertical(|ui| page_title(ui, th, &t("Meals"),
                 &format!("{:02}/{:02} – {:02}/{:02}", start.day(), start.month(), end.day(), end.month())));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {

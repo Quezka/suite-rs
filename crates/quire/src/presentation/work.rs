@@ -192,7 +192,7 @@ impl WorkPage {
 
     pub fn ui(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, _count: u64) {
         let today = s.planner.today();
-        ui.horizontal(|ui| {
+        super::common::header_row(ui, |ui| {
             ui.vertical(|ui| page_title(ui, th, &t("Work"), ""));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if f::inline_button(ui, th, &t("Shift"), Kind::Filled) {

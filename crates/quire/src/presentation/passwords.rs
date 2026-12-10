@@ -63,7 +63,7 @@ impl PasswordsPage {
         if s.vault.unlocked() {
             ui.ctx().request_repaint_after(std::time::Duration::from_secs(15)); // idle lock check
         }
-        ui.horizontal(|ui| {
+        super::common::header_row(ui, |ui| {
             ui.vertical(|ui| page_title(ui, th, &t("Passwords"), &t("Kept on this computer only, encrypted with your master password. Never synced.")));
             if s.vault.unlocked() {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
