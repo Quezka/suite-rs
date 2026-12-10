@@ -57,11 +57,24 @@ impl Alerts {
     /// android: next 3 days of reminders -> `alarms.json` ; java `Alarms` sets AlarmManager from it when the app pauses
     fn write_alarms(&mut self, s: &Services) {
         let Ok(coming) = s.reminders.coming(72) else { return };
-        let list: Vec<serde_json::Value> = coming.iter().take(60).filter_map(|(at, r)| {
+        let mut list: Vec<serde_json::Value> = coming.iter().take(60).filter_map(|(at, r)| {
             use chrono::TimeZone;
             let ms = chrono::Local.from_local_datetime(at).earliest()?.timestamp_millis();
             Some(serde_json::json!({"at": ms, "title": reminder_title(r), "body": reminder_body(r)}))
         }).collect();
+        // focus timer: its phase end, so it rings with the app closed (timer runs on the clock, not on frames)
+        let focus = s.focus.state();
+        if focus.running && focus.remaining_seconds > 1.0 {
+            let ends = chrono::Local::now().timestamp_millis() + (focus.remaining_seconds * 1000.0) as i64;
+            // whole seconds => same text each write (rewrites only when the phase changes)
+            let ends = ends / 10_000 * 10_000;
+            let (title, body) = if focus.phase == Phase::Work {
+                (t("Focus session done"), t("Nice work. Time for a break."))
+            } else {
+                (t("Break's over"), t("Ready for the next focus session?"))
+            };
+            list.push(serde_json::json!({"at": ends, "title": title, "body": body}));
+        }
         let text = serde_json::Value::Array(list).to_string();
         if text != self.alarms_written {
             super::files::write_android_file("alarms.json", &text);
@@ -80,7 +93,10 @@ impl Alerts {
         if now - self.last_second >= 1.0 {
             self.last_second = now;
             if s.focus.state().running {
-                match s.focus.tick() {
+                let tick = s.focus.tick();
+                // android: system alarm rings the phase end (also with the app closed) => not twice
+                let tick = if cfg!(target_os = "android") { tick.map(|_| None) } else { tick };
+                match tick {
                     Ok(Some(e)) if e.block_done => notify(&t("Focus block done"), &t("Well done. It's in your week now.")),
                     Ok(Some(e)) if e.phase == Phase::Work => notify(&t("Focus session done"), &if e.next_phase == Phase::LongBreak {
                         t("Nice work. Time for a long break.") } else { t("Nice work. Time for a short break.") }),

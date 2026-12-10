@@ -529,6 +529,7 @@ pub const MESSAGES: Messages = &[
     ("Next week", "Settimana successiva", "Следующая неделя"),
     ("Next: {what} at {time}", "Dopo: {what} alle {time}", "Дальше: {what} в {time}"),
     ("Next: {when} · {what}", "Prossima: {when} · {what}", "Далее: {when} · {what}"),
+    ("Nice work. Time for a break.", "Ottimo lavoro. Ora una pausa.", "Отличная работа. Время для перерыва."),
     ("Nice work. Time for a long break.", "Ottimo lavoro. È ora di una pausa lunga.", "Отличная работа. Время длинного перерыва."),
     ("Nice work. Time for a short break.", "Ottimo lavoro. È ora di una pausa breve.", "Отличная работа. Время короткого перерыва."),
     ("No absences this year.", "Nessuna assenza quest’anno.", "В этом году пропусков нет."),
