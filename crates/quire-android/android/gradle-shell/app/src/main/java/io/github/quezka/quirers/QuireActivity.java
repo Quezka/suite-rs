@@ -3,6 +3,7 @@ package io.github.quezka.quirers;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 
 import com.google.androidgamesdk.GameActivity;
 
@@ -38,6 +39,7 @@ public class QuireActivity extends GameActivity {
         String text = intent.getStringExtra(Intent.EXTRA_TEXT);
         String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
         if (text == null) return;
+        Log.i("quezka", "share in: " + text.length() + " chars");
         shared = (subject != null && !text.contains(subject)) ? subject + "\n" + text : text;
     }
 
@@ -75,6 +77,7 @@ public class QuireActivity extends GameActivity {
     public String takeShared() {
         String s = shared;
         shared = null;
+        if (s != null) Log.i("quezka", "share taken");
         return s;
     }
 }

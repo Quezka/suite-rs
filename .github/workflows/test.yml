@@ -156,7 +156,7 @@ jobs:
             sleep 25
             adb exec-out screencap -p > phone/start.png
             adb shell input tap 540 1200 ; sleep 4 ; adb exec-out screencap -p > phone/tap.png
-            adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT Shared_from_CI -n io.github.quezka.quire.preview/io.github.quezka.quirers.QuireActivity ; sleep 6 ; adb exec-out screencap -p > phone/share.png
+            adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT Shared_from_CI -n io.github.quezka.quire.preview/io.github.quezka.quirers.QuireActivity ; sleep 8 ; adb exec-out screencap -p > phone/share.png
             adb logcat -d -s quezka RustStdoutStderr AndroidRuntime DEBUG > phone/logcat.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
