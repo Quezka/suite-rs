@@ -7,17 +7,11 @@ use quire::presentation::window::QuireWindow;
 
 pub struct Phone {
     pub window: QuireWindow,
-    /// notification permission asked this run
-    asked: bool,
 }
 
 impl quezka_kit::App for Phone {
     fn ui(&mut self, ui: &mut egui::Ui, th: &quezka_kit::Tokens) {
-        #[cfg(target_os = "android")]
-        if !std::mem::replace(&mut self.asked, true) {
-            quezka_kit::android::ask_notification_permission();
-        }
-        let _ = self.asked;
+ // notification permission: asked by `QuireActivity.onCreate` (java, ui thread) <- jni from here hung the first frame
         self.window.ui(ui, th);
         // first frames can land before the surface is up (black screen when idle) => keep drawing ~3 s, then 1/s (clock, timers)
         let t = ui.input(|i| i.time);
@@ -66,7 +60,7 @@ pub fn phone(db: &std::path::Path, kotlin: Option<&std::path::Path>) -> Result<P
     let mut window = QuireWindow::new(services);
     // reminders etc. while the app runs (no background service yet)
     window.alerts_on = cfg!(target_os = "android");
-    Ok(Phone { window, asked: false })
+    Ok(Phone { window })
 }
 
 #[cfg(target_os = "android")]

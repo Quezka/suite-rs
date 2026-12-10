@@ -31,10 +31,21 @@ pub fn pick_picture() -> Option<PathBuf> {
     None
 }
 
-/// android: picture chosen in the picker (copied into the app's cache) ; desktop: never
+/// android hand-over dir: `QuireActivity` drops files in `<files>/inbox` (no jni polling <- it hung frames)
+#[cfg(target_os = "android")]
+fn inbox(prefix: &str) -> Option<PathBuf> {
+    let dir = PathBuf::from(std::env::var_os("XDG_DATA_HOME")?).join("inbox");
+    let mut found: Vec<PathBuf> = std::fs::read_dir(dir).ok()?.filter_map(|e| e.ok().map(|e| e.path()))
+        .filter(|p| p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(prefix) && !n.ends_with(".part")))
+        .collect();
+    found.sort();
+    found.into_iter().next()
+}
+
+/// android: picture chosen in the picker (copied into the inbox ; caller removes it) ; desktop: never
 pub fn take_picked() -> Option<PathBuf> {
     #[cfg(target_os = "android")]
-    return quezka_kit::android::activity_string("takePicked").map(PathBuf::from);
+    return inbox("picked-");
     #[cfg(not(target_os = "android"))]
     None
 }
@@ -42,7 +53,12 @@ pub fn take_picked() -> Option<PathBuf> {
 /// android: text another app shared to Quire ; desktop: never
 pub fn take_shared() -> Option<String> {
     #[cfg(target_os = "android")]
-    return quezka_kit::android::activity_string("takeShared");
+    {
+        let path = inbox("share-")?;
+        let text = std::fs::read_to_string(&path).ok();
+        let _ = std::fs::remove_file(&path);
+        return text;
+    }
     #[cfg(not(target_os = "android"))]
     None
 }
