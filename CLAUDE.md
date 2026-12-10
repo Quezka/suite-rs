@@ -115,4 +115,4 @@ ci job `android-preview` -> artifact `quire-preview-apk` ; phone screens `phone-
 todo: notifications, widgets, bedside provider (vesper), photo picker, share/capture, ocr, focus service, kotlin vault + prefs import, phone layout polish
 done 2026-12-10 (2): android notify (kit `android::notify` + permission) ; kotlin vault import (`phone_vault.rs`, port `LegacyVault`, on "make your vault")
 done 2026-12-10 (3): event own notifications = gcal (`Event.alerts` "0,60" col `events.alerts` rust-only + sync key `alerts` list only when set ; `ReminderService::due` per alert ; dialog "Notifications") ; kotlin mirrors
-done 2026-12-10 (4): android photo picker + share text -> idea (`QuireActivity.java` + kit `activity_call|activity_string`) ; ! ci emulator flaky (black start | anr ~1/3 runs) => share unverified on device
+done 2026-12-10 (4): android photo picker + share text -> idea = java `ShareActivity` | `PickActivity` -> files `<files>/inbox/{share-*.txt,picked-*}` -> rust `files::take_*` ; kit `start_activity` ; ! no GameActivity subclass <- hung first frame @ emulator ; share verified @ ci (`share.png`)
