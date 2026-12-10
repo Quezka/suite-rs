@@ -65,6 +65,8 @@ pub struct Overrides {
     pub notifier: Option<Rc<dyn crate::application::ports::Notifier>>,
     /// tests | demo: no network
     pub catalog: Option<Arc<dyn crate::application::ports::FoodCatalog>>,
+    /// android: old kotlin app's vault, brought over on "make your vault"
+    pub legacy_vault: Option<Rc<dyn crate::application::vault::LegacyVault>>,
 }
 
 /// services + db handle (db = backup, close)
@@ -117,7 +119,7 @@ pub fn wire(db: Rc<Database>, o: Overrides) -> Services {
         notifier: o.notifier.unwrap_or_else(|| Rc::new(crate::infrastructure::notify::SystemNotifier { settings: settings.clone() })),
         vault: crate::application::vault::VaultService::new(
             o.vault.unwrap_or_else(|| Rc::new(crate::infrastructure::vault::VaultFileOnDisk(db.path.with_extension("vault")))),
-            Rc::new(crate::infrastructure::vault::ScryptAesGcm::default()), clock.clone()),
+            Rc::new(crate::infrastructure::vault::ScryptAesGcm::default()), clock.clone()).with_legacy(o.legacy_vault),
         meals: crate::application::meals::MealService { repo: Rc::new(crate::infrastructure::repositories::SqliteMeals(db.clone())), bus: bus.clone(), settings: settings.clone(),
             foods: Rc::new(crate::infrastructure::repositories::SqliteFoods(db.clone())),
             catalog: o.catalog.unwrap_or_else(|| Arc::new(crate::infrastructure::openfoodfacts::OpenFoodFacts::new(Arc::new(UreqHttp::default())))),

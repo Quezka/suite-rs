@@ -20,6 +20,12 @@ pub trait VaultFile {
     fn write(&self, data: &[u8]) -> AppResult;
 }
 
+/// the old phone app's vault (kotlin `QVLTA`), read once with its master password ; Err = wrong password | damaged
+pub trait LegacyVault {
+    fn present(&self) -> bool;
+    fn read(&self, master: &str) -> AppResult<Vec<Login>>;
+}
+
 /// key from the master password (slow on purpose) + authenticated encryption; `open` = Err on wrong key | tampering
 pub trait VaultCrypto {
     fn new_salt(&self, size: usize) -> Vec<u8>;
@@ -37,6 +43,8 @@ pub struct VaultService {
     salt: RefCell<Vec<u8>>,
     logins: RefCell<Vec<Login>>,
     touched: Cell<i64>,
+    /// android: kotlin app's vault, brought over when the new vault is made
+    pub legacy: Option<Rc<dyn LegacyVault>>,
 }
 
 fn invalid(m: &'static str) -> AppError {
@@ -45,7 +53,12 @@ fn invalid(m: &'static str) -> AppError {
 
 impl VaultService {
     pub fn new(file: Rc<dyn VaultFile>, crypto: Rc<dyn VaultCrypto>, clock: Rc<dyn Clock>) -> Self {
-        Self { file, crypto, clock, key: RefCell::default(), salt: RefCell::default(), logins: RefCell::default(), touched: Cell::new(0) }
+        Self { file, crypto, clock, key: RefCell::default(), salt: RefCell::default(), logins: RefCell::default(), touched: Cell::new(0), legacy: None }
+    }
+
+    pub fn with_legacy(mut self, legacy: Option<Rc<dyn LegacyVault>>) -> Self {
+        self.legacy = legacy;
+        self
     }
 
     fn now(&self) -> i64 {
@@ -54,6 +67,11 @@ impl VaultService {
 
     pub fn exists(&self) -> bool {
         self.file.read().is_some()
+    }
+
+    /// an old phone vault waits to be brought over (asked for on the "make your vault" card)
+    pub fn has_legacy(&self) -> bool {
+        !self.exists() && self.legacy.as_ref().is_some_and(|l| l.present())
     }
 
     pub fn unlocked(&self) -> bool {
@@ -68,10 +86,15 @@ impl VaultService {
             return Err(invalid("The two passwords are different."));
         }
         check_master(master)?;
+        // old phone vault: same master opens it, its logins come over (wrong master -> no new vault yet)
+        let carried = match self.legacy.as_ref().filter(|l| l.present()) {
+            Some(l) => l.read(master).map_err(|_| invalid("That isn't the master password of your old vault."))?,
+            None => Vec::new(),
+        };
         let salt = self.crypto.new_salt(SALT);
         *self.key.borrow_mut() = Some(self.crypto.derive(master, &salt));
         *self.salt.borrow_mut() = salt;
-        self.logins.borrow_mut().clear();
+        *self.logins.borrow_mut() = carried;
         self.save_file()?;
         self.touch();
         Ok(())

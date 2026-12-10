@@ -14,6 +14,7 @@ pub mod openfoodfacts;
 pub mod opener;
 pub mod paths;
 pub mod phone_import;
+pub mod phone_vault;
 pub mod quiet;
 pub mod quire_server;
 pub mod repositories;
