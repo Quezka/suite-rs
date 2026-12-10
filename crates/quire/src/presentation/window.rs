@@ -57,6 +57,8 @@ fn group_before(page: Page) -> Option<&'static str> {
 
 pub struct QuireWindow {
     pub services: Services,
+    /// phone: "More" page list open (bottom bar holds 4 pages + More)
+    more: bool,
     changes: Changes,
     pub page: Page,
     alerts: super::alerts::Alerts,
@@ -87,7 +89,7 @@ impl QuireWindow {
         let changes = Changes::watch(&services.bus);
         let today = TodayPage::new(services.planner.today());
         let week = WeekPage::new(services.planner.today());
-        Self { services, changes, page: Page::Today, alerts: Default::default(), updates: Default::default(), alerts_on: true, today, week, tasks: TasksPage::default(), notes: NotesPage::default(), settings: SettingsPage::default(), school: SchoolPage::default(), work: WorkPage::default(), focus: FocusPage::default(), health: HealthPage::default(), meals: MealsPage::default(), passwords: PasswordsPage::default(), ideas: IdeasPage::default() }
+        Self { services, more: false, changes, page: Page::Today, alerts: Default::default(), updates: Default::default(), alerts_on: true, today, week, tasks: TasksPage::default(), notes: NotesPage::default(), settings: SettingsPage::default(), school: SchoolPage::default(), work: WorkPage::default(), focus: FocusPage::default(), health: HealthPage::default(), meals: MealsPage::default(), passwords: PasswordsPage::default(), ideas: IdeasPage::default() }
     }
 
     /// desktop shortcut | `quire --water`: log a glass without opening the window (= python `drink_glass`)
@@ -174,18 +176,7 @@ impl QuireWindow {
         egui::Frame::new().fill(th.bg).inner_margin(egui::Margin::same(GAP as i8)).show(ui, |ui| {
             ui.set_min_size(ui.available_size());
             match width {
-                WidthClass::Compact => {
-                    ui.horizontal(|ui| {
-                        for (page, glyph, name) in PAGES {
-                            if w::filter_chip(ui, th, &t(name), self.page == page) {
-                                let _ = glyph;
-                                self.page = page;
-                            }
-                        }
-                    });
-                    ui.add_space(GAP);
-                    self.page_ui(ui, th, width);
-                }
+                WidthClass::Compact => self.phone(ui, th),
                 _ => {
                     let side = if width == WidthClass::Expanded { 230.0 } else { 72.0 };
                     ui.horizontal_top(|ui| {
@@ -196,6 +187,74 @@ impl QuireWindow {
                         ui.add_space(GAP);
                         ui.vertical(|ui| self.page_ui(ui, th, width));
                     });
+                }
+            }
+        });
+    }
+
+    /// compact (phone): page above, bottom bar = 4 pages + More ; system bars kept clear (`safe_area`)
+    fn phone(&mut self, ui: &mut Ui, th: &Tokens) {
+        const BAR: f32 = 68.0;
+        const MAIN: [Page; 4] = [Page::Today, Page::Week, Page::Tasks, Page::Notes];
+        let safe = quezka_kit::safe_area(ui.ctx());
+        let full = ui.available_rect_before_wrap();
+        let bar = egui::Rect::from_min_max(egui::pos2(full.left() - GAP, full.bottom() + GAP - BAR - f32::from(safe.bottom)),
+            egui::pos2(full.right() + GAP, full.bottom() + GAP));
+        let body = egui::Rect::from_min_max(full.min + egui::vec2(0.0, f32::from(safe.top)), egui::pos2(full.right(), bar.top() - 4.0));
+        ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
+            ui.set_clip_rect(body);
+            if self.more {
+                self.more_list(ui, th);
+            } else {
+                self.page_ui(ui, th, WidthClass::Compact);
+            }
+        });
+        let p = ui.painter();
+        p.rect_filled(bar, 0.0, th.raised);
+        p.hline(bar.x_range(), bar.top(), egui::Stroke::new(1.0, th.border.gamma_multiply(0.6)));
+        let items: Vec<(Option<Page>, &str, String)> = MAIN.iter()
+            .map(|pg| { let (_, glyph, name) = PAGES.iter().find(|(x, _, _)| x == pg).copied().unwrap_or(PAGES[0]); (Some(*pg), glyph, t(name)) })
+            .chain([(None, "menu", t("More"))]).collect();
+        let w = bar.width() / items.len() as f32;
+        for (i, (page, glyph, name)) in items.into_iter().enumerate() {
+            let cell = egui::Rect::from_min_size(egui::pos2(bar.left() + i as f32 * w, bar.top()), egui::vec2(w, BAR));
+            let on = match page { Some(pg) => !self.more && self.page == pg, None => self.more || !MAIN.contains(&self.page) };
+            let r = ui.interact(cell, ui.id().with(("phone-tab", i)), egui::Sense::click());
+            let pill = egui::Rect::from_center_size(egui::pos2(cell.center().x, cell.top() + 22.0), egui::vec2(56.0, 30.0));
+            if on {
+                p.rect_filled(pill, egui::CornerRadius::same(15), th.accent_soft);
+            }
+            let ink = if on { th.accent } else { th.muted };
+            quezka_kit::icons::icon(p, egui::Rect::from_center_size(pill.center(), egui::Vec2::splat(22.0)), glyph, on, ink);
+            p.text(egui::pos2(cell.center().x, cell.top() + 50.0), egui::Align2::CENTER_CENTER, name,
+                quezka_kit::fonts::Weight::SemiBold.font(12.5), if on { th.text } else { th.muted });
+            if r.clicked() {
+                match page {
+                    Some(pg) => { self.page = pg; self.more = false; }
+                    None => self.more = !self.more,
+                }
+            }
+        }
+    }
+
+    /// phone "More": every other page as a big row
+    fn more_list(&mut self, ui: &mut Ui, th: &Tokens) {
+        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            ui.label(w::text(t("More"), 28.0, th.text, quezka_kit::fonts::Weight::Bold));
+            ui.add_space(8.0);
+            for (page, glyph, name) in PAGES.iter().skip(4) {
+                let (rect, r) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 56.0), egui::Sense::click());
+                let p = ui.painter();
+                if r.hovered() || self.page == *page {
+                    p.rect_filled(rect, egui::CornerRadius::same(14), if self.page == *page { th.accent_soft } else { th.hover });
+                }
+                quezka_kit::icons::icon(p, egui::Rect::from_center_size(egui::pos2(rect.left() + 28.0, rect.center().y), egui::Vec2::splat(24.0)),
+                    glyph, false, th.text);
+                p.text(egui::pos2(rect.left() + 56.0, rect.center().y), egui::Align2::LEFT_CENTER, t(name),
+                    quezka_kit::fonts::Weight::SemiBold.font(17.0), th.text);
+                if r.clicked() {
+                    self.page = *page;
+                    self.more = false;
                 }
             }
         });
