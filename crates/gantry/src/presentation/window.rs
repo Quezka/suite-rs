@@ -1024,7 +1024,7 @@ impl GantryWindow {
         let record = self.editor.project();
         title(ui, th, &t("Project"), &t("Details, working week and days off"));
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(820.0);
+            ui.set_max_width(ui.available_width().min(820.0)); // bare val widens narrow window
             card(ui, th, |ui| {
                 ui.label(w::text(t("About"), 18.0, th.text, Weight::SemiBold));
                 let mut info = ProjectInfo { name: record.name.clone(), company: record.company.clone(), web_link: record.web_link.clone(),
@@ -1108,7 +1108,7 @@ impl GantryWindow {
     fn settings_page(&mut self, ui: &mut Ui, th: &Tokens) {
         title(ui, th, &t("Settings"), &format!("Gantry {VERSION}"));
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(760.0);
+            ui.set_max_width(ui.available_width().min(760.0)); // bare val widens narrow window
             let s = &self.settings;
             w::settings_card(ui, th, Some("Look"), |ui| {
                 let modes = ["system", "light", "dark"];

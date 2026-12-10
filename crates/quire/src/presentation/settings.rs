@@ -125,7 +125,7 @@ impl SettingsPage {
         self.notice.ui(ui, th);
         ui.add_space(8.0);
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(760.0);
+            ui.set_max_width(ui.available_width().min(760.0)); // bare val widens narrow window
             let fail = |n: &mut Notice, r: AppResult| if let Err(e) = r { n.fail(t(&e.to_string())) };
 
             w::settings_card(ui, th, Some(&t("Look")), |ui| {

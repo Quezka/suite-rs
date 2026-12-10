@@ -112,7 +112,6 @@ impl FocusPage {
                             }
                         }
                     });
-                    ui.add_space(12.0);
                     let typed = ui.add(egui::TextEdit::singleline(&mut self.project).hint_text(t("New project")).desired_width(200.0));
                     let enter = typed.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                     if (f::inline_button(ui, th, &t("OK"), Kind::Tonal) || enter) && !self.project.trim().is_empty() {
@@ -164,19 +163,17 @@ impl FocusPage {
                 for (label, value, lo, hi) in [(t("Focus"), &mut st.work_minutes, 5_i64, 120_i64),
                                                (t("Short break"), &mut st.short_break_minutes, 1, 30),
                                                (t("Long break"), &mut st.long_break_minutes, 5, 60)] {
-                    ui.horizontal_wrapped(|ui| {
-                        ui.label(w::text(label, 15.0, th.muted, Weight::Medium));
-                        if f::inline_button(ui, th, "−", Kind::Tonal) && *value > lo { *value -= 5.min(*value - lo).max(1); changed = true; }
-                        ui.label(w::text(tf("{m} min", &[("m", &value.to_string())]), 15.0, th.text, Weight::SemiBold));
-                        if f::inline_button(ui, th, "+", Kind::Tonal) && *value < hi { *value += 5.min(hi - *value).max(1); changed = true; }
-                    });
+                    match stepper_row(ui, th, &label, &tf("{m} min", &[("m", &value.to_string())])) {
+                        -1 if *value > lo => { *value -= 5.min(*value - lo).max(1); changed = true; }
+                        1 if *value < hi => { *value += 5.min(hi - *value).max(1); changed = true; }
+                        _ => {}
+                    }
                 }
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(w::text(t("Rounds before a long break"), 15.0, th.muted, Weight::Medium));
-                    if f::inline_button(ui, th, "−", Kind::Tonal) && st.rounds > 1 { st.rounds -= 1; changed = true; }
-                    ui.label(w::text(st.rounds.to_string(), 15.0, th.text, Weight::SemiBold));
-                    if f::inline_button(ui, th, "+", Kind::Tonal) && st.rounds < 8 { st.rounds += 1; changed = true; }
-                });
+                match stepper_row(ui, th, &t("Rounds before a long break"), &st.rounds.to_string()) {
+                    -1 if st.rounds > 1 => { st.rounds -= 1; changed = true; }
+                    1 if st.rounds < 8 => { st.rounds += 1; changed = true; }
+                    _ => {}
+                }
                 if w::switch_row(ui, th, &t("Start the next phase automatically"), st.auto_continue) {
                     st.auto_continue = !st.auto_continue;
                     changed = true;
@@ -190,4 +187,23 @@ impl FocusPage {
             });
         });
     }
+}
+
+/// label left (wraps) | − value + right ; ret -1 | 0 | 1
+fn stepper_row(ui: &mut Ui, th: &Tokens, label: &str, value: &str) -> i32 {
+    let mut step = 0;
+    ui.horizontal(|ui| {
+        // controls ~ 190 px => label gets rest, wraps on phone
+        let label_width = (ui.available_width() - 190.0).max(80.0);
+        ui.allocate_ui_with_layout(egui::vec2(label_width, 0.0), egui::Layout::left_to_right(egui::Align::Center).with_main_wrap(true), |ui| {
+            ui.set_width(label_width);
+            ui.label(w::text(label, 15.0, th.muted, Weight::Medium));
+        });
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            if f::inline_button(ui, th, "+", Kind::Tonal) { step = 1; }
+            ui.label(w::text(value, 15.0, th.text, Weight::SemiBold));
+            if f::inline_button(ui, th, "−", Kind::Tonal) { step = -1; }
+        });
+    });
+    step
 }

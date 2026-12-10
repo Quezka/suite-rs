@@ -29,7 +29,6 @@ jobs:
           done
           for page in today week tasks notes meals sleep focus settings; do
             cargo run -q -p quire --bin quire-rs -- --demo --page $page --screenshot "shots/phone-$page.png" --width 400 --height 860 || true
-            QUIRE_DEBUG_WIDTH=1 cargo run -q -p quire --bin quire-rs -- --demo --page $page --screenshot "shots/phonedbg-$page.png" --width 400 --height 3000 || true
           done
           for view in day week month; do
             cargo run -q -p quire --bin quire-rs -- --demo --view $view --screenshot "shots/view-$view.png" --width 1366 --height 768 || true
