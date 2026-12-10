@@ -29,6 +29,12 @@
             android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true" />
         <provider android:name=".BedsideProvider" android:authorities="${applicationId}.bedside" android:exported="true"
             android:readPermission="${applicationId}.permission.READ_BEDSIDE" />
+        <receiver android:name=".NextWidget" android:exported="false" android:label="Quire">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
+        </receiver>
         <receiver android:name=".Alarms$Fire" android:exported="false" />
         <receiver android:name=".Alarms$Boot" android:exported="false">
             <intent-filter>

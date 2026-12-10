@@ -19,6 +19,7 @@ public class QuireApplication extends Application {
             @Override
             public void onEvent(int event, String path) {
                 if ("alarms.json".equals(path)) Alarms.schedule(QuireApplication.this);
+                if ("bedside.json".equals(path)) NextWidget.refresh(QuireApplication.this);
             }
         };
         watcher.startWatching();

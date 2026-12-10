@@ -2,6 +2,7 @@ package io.github.quezka.quirers;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
+import android.content.Context;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
@@ -27,9 +28,21 @@ public class BedsideProvider extends ContentProvider {
         "focus_phase", "focus_ends_ms", "focus_label",
     };
 
+    private Context own;
+
     @Override
     public boolean onCreate() {
         return true;
+    }
+
+    /** For the widget: the same row without going through the content resolver (no permission needed in-app). */
+    BedsideProvider attachTo(Context c) {
+        own = c;
+        return this;
+    }
+
+    private Context ctx() {
+        return own != null ? own : getContext();
     }
 
     private static Object opt(JSONObject o, String key) {
@@ -38,11 +51,11 @@ public class BedsideProvider extends ContentProvider {
 
     @Override
     public Cursor query(Uri uri, String[] projection, String selection, String[] args, String sort) {
-        if (!"/feed".equals(uri.getPath()) || getContext() == null) return null;
+        if (!"/feed".equals(uri.getPath()) || ctx() == null) return null;
         MatrixCursor cursor = new MatrixCursor(COLUMNS, 1);
         long now = System.currentTimeMillis();
         try {
-            File file = new File(getContext().getFilesDir(), "bedside.json");
+            File file = new File(ctx().getFilesDir(), "bedside.json");
             JSONObject f = new JSONObject(new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8));
             // written yesterday (the app wasn't opened since midnight): its "tomorrow" is today
             boolean stale = !LocalDate.now().toString().equals(f.optString("day"));
