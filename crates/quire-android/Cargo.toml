@@ -1,0 +1,17 @@
+[package]
+name = "quire-android"
+version = "0.1.0"
+description = "Quire on Android, in Rust: the same screens as the desktop app inside a small GameActivity shell."
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "quire_android"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+quire = { path = "../quire" }
+quezka-kit = { path = "../kit" }
+egui.workspace = true
+winit.workspace = true

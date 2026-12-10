@@ -27,6 +27,9 @@ jobs:
           for editor in courses routine jobs shift event; do
             cargo run -q -p quire --bin quire-rs -- --demo --editor $editor --screenshot "shots/editor-$editor.png" --width 1240 --height 800 || true
           done
+          for page in today week tasks notes meals sleep focus settings; do
+            cargo run -q -p quire --bin quire-rs -- --demo --page $page --screenshot "shots/phone-$page.png" --width 400 --height 860 || true
+          done
           for view in day week month; do
             cargo run -q -p quire --bin quire-rs -- --demo --view $view --screenshot "shots/view-$view.png" --width 1366 --height 768 || true
           done
@@ -112,3 +115,26 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Check the desktop apps build
         run: cargo check -p quay -p tidings -p tether -p quire -p ligature -p facet -p gantry -p bivouac -p missive -p folio -p stagno
+
+  android-preview:
+    # quire phone app in rust (preview id, beside the kotlin app): arm64 apk as an artifact
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Build QuirePreview.apk
+        run: |
+          export ANDROID_HOME="$ANDROID_SDK_ROOT"
+          export PREVIEW_KEYSTORE="$RUNNER_TEMP/preview.jks"
+          bash crates/quire-android/android/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quire-preview-apk
+          path: crates/quire-android/android/QuirePreview.apk

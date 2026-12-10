@@ -19,11 +19,14 @@ ureq = "2.12"
 aes-gcm = "0.10"
 scrypt = { version = "0.11", default-features = false }
 getrandom = "0.3"
-keyring = { version = "3.6", features = ["async-secret-service", "async-io", "crypto-rust", "windows-native"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
-rfd = "0.15"
 qrcode = { version = "0.14", default-features = false }
 genpdf = { version = "0.2", features = ["images"] }
+
+# desktop only: file dialogs, clipboard pictures, system keyring (android = app-private files)
+[target.'cfg(not(target_os = "android"))'.dependencies]
+keyring = { version = "3.6", features = ["async-secret-service", "async-io", "crypto-rust", "windows-native"] }
+rfd = "0.15"
 arboard = { version = "3", default-features = false, features = ["image-data"] }
 
 [dev-dependencies]

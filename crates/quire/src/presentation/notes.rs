@@ -267,7 +267,7 @@ impl NotesPage {
                     let ids: Vec<i64> = groups.iter().flat_map(|g| g.notes.iter().map(|n| n.id)).collect();
                     let bodies: Vec<String> = ids.iter().filter_map(|id| s.notes.note(*id).ok().map(|n| n.body)).collect();
                     let name = format!("{}.pdf", t("Notes"));
-                    if let Some(mut path) = rfd::FileDialog::new().set_file_name(&name).add_filter("PDF", &["pdf"]).save_file() {
+                    if let Some(mut path) = super::files::save_file(&name, "PDF", &["pdf"]) {
                         if path.extension().is_none_or(|e| !e.eq_ignore_ascii_case("pdf")) {
                             path.set_extension("pdf");
                         }
@@ -549,7 +549,7 @@ impl NotesPage {
                         self.flush(s);
                         let title = s.notes.note(d.id.unwrap_or_default()).map(|n| n.title()).unwrap_or_default();
                         let name = super::note_pdf::file_name(&title);
-                        if let Some(mut path) = rfd::FileDialog::new().set_file_name(&name).add_filter("PDF", &["pdf"]).save_file() {
+                        if let Some(mut path) = super::files::save_file(&name, "PDF", &["pdf"]) {
                             if path.extension().is_none_or(|e| !e.eq_ignore_ascii_case("pdf")) {
                                 path.set_extension("pdf");
                             }

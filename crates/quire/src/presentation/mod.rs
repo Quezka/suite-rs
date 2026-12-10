@@ -5,6 +5,7 @@ pub mod common;
 pub mod digest_text;
 pub mod event_dialog;
 pub mod focus;
+pub mod files;
 pub mod format;
 pub mod health;
 pub mod i18n;

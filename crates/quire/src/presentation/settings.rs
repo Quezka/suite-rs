@@ -287,7 +287,7 @@ impl SettingsPage {
                 ui.horizontal(|ui| {
                     if f::inline_button(ui, th, &t("Back up data…"), Kind::Tonal) {
                         let name = format!("quire-backup-{}.db", s.planner.today().format("%Y-%m-%d"));
-                        if let Some(path) = rfd::FileDialog::new().set_file_name(&name).add_filter(&t("Quire database"), &["db"]).save_file() {
+                        if let Some(path) = super::files::save_file(&name, &t("Quire database"), &["db"]) {
                             match s.storage.backup_to(&path) {
                                 Ok(()) => self.notice.say(tf("Saved a copy of your data to\n{path}", &[("path", &path.display().to_string())])),
                                 Err(e) => self.notice.fail(t(&e.to_string())),

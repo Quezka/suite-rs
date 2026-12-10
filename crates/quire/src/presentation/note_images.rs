@@ -62,13 +62,13 @@ pub fn picture_from_file(path: &Path) -> Option<(Vec<u8>, String)> {
 }
 
 pub fn picture_from_clipboard() -> Option<(Vec<u8>, String)> {
-    let img = arboard::Clipboard::new().ok()?.get_image().ok()?;
-    let rgba = image::RgbaImage::from_raw(img.width as u32, img.height as u32, img.bytes.into_owned())?;
+    let (w, h, bytes) = super::files::clipboard_picture()?;
+    let rgba = image::RgbaImage::from_raw(w as u32, h as u32, bytes)?;
     Some(fit_picture(DynamicImage::ImageRgba8(rgba)))
 }
 
 pub fn pick_file() -> Option<std::path::PathBuf> {
-    rfd::FileDialog::new().add_filter("Pictures", &["png", "jpg", "jpeg", "gif", "webp", "bmp"]).pick_file()
+    super::files::pick_picture()
 }
 
 /// textures by uid; `None` = not on this device | undecodable

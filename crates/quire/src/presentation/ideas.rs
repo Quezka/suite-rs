@@ -112,7 +112,7 @@ impl IdeasPage {
                     let all = text();
                     if all.is_empty() {
                         self.notice.fail(t("No ideas to export."));
-                    } else if let Some(path) = rfd::FileDialog::new().set_file_name(format!("{}.md", t("Ideas"))).save_file() {
+                    } else if let Some(path) = super::files::save_file(&format!("{}.md", t("Ideas")), "Markdown", &[]) {
                         if std::fs::write(&path, all).is_err() { self.notice.fail(t("Couldn't save the file there.")) }
                     }
                 }
