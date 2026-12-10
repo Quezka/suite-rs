@@ -471,6 +471,9 @@ impl NotesPage {
                     if w::icon_anchor(ui, th, "copy", &t("Paste picture")).clicked() {
                         picture = Some(super::note_images::picture_from_clipboard());
                     }
+                    if cfg!(target_os = "android") && w::icon_anchor(ui, th, "file-text", &t("Text from a photo…")).clicked() {
+                        super::files::read_text_from_photo();
+                    }
                 }
             });
             if let Some((wrap, prefix)) = action {
@@ -481,6 +484,17 @@ impl NotesPage {
                 state.cursor.set_char_range(Some(CCursorRange::two(CCursor::new(a), CCursor::new(b))));
                 state.store(ui.ctx(), editor_id);
                 ui.memory_mut(|m| m.request_focus(editor_id));
+            }
+            // android: text read from a photo (OcrActivity) -> at the cursor, as its own paragraph
+            if cfg!(target_os = "android") {
+                if let Some(text) = super::files::take_ocr() {
+                    let state = egui::TextEdit::load_state(ui.ctx(), editor_id).unwrap_or_default();
+                    let n = d.body.chars().count();
+                    let at = state.cursor.char_range().map(|r| r.primary.index.0).unwrap_or(n).min(n);
+                    let byte = d.body.char_indices().nth(at).map(|(i, _)| i).unwrap_or(d.body.len());
+                    let before = if byte == 0 || d.body[..byte].ends_with("\n\n") { "" } else if d.body[..byte].ends_with('\n') { "\n" } else { "\n\n" };
+                    d.body.insert_str(byte, &format!("{before}{}\n", text.trim()));
+                }
             }
             match picture {
                 Some(Some((data, mime))) => match s.notes.add_image(&data, &mime, "") {

@@ -1,5 +1,5 @@
 // The Android shell around a Rust app: GameActivity (for proper keyboard input) and the app's native library,
-// built by ../build.sh into src/main/jniLibs. No Java or Kotlin of our own.
+// built by ../build.sh into src/main/jniLibs, plus small Java helpers (share, picker, alarms, widget, bedside, text from photos).
 plugins {
     id("com.android.application")
 }
@@ -16,6 +16,8 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "0.1.0"
+        // only the ABIs the Rust lib is built for (tesseract4android brings x86 + armeabi-v7a too)
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
     signingConfigs {
@@ -45,4 +47,6 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.core:core:1.13.1")
     implementation("androidx.games:games-activity:4.4.0")
+    // text from photos, offline: ML Kit's bundled latin model (tesseract4android's own libjpeg.so hung the app at start)
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 }

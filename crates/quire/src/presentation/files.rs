@@ -50,6 +50,25 @@ pub fn take_picked() -> Option<PathBuf> {
     None
 }
 
+/// android: opens the picker + text reader (OcrActivity) ; text arrives later via `take_ocr`
+pub fn read_text_from_photo() {
+    #[cfg(target_os = "android")]
+    quezka_kit::android::start_activity("io.github.quezka.quirers.OcrActivity");
+}
+
+/// android: text read from a photo ; desktop: never
+pub fn take_ocr() -> Option<String> {
+    #[cfg(target_os = "android")]
+    {
+        let path = inbox("ocr-")?;
+        let text = std::fs::read_to_string(&path).ok();
+        let _ = std::fs::remove_file(&path);
+        return text;
+    }
+    #[cfg(not(target_os = "android"))]
+    None
+}
+
 /// android: text another app shared to Quire ; desktop: never
 pub fn take_shared() -> Option<String> {
     #[cfg(target_os = "android")]

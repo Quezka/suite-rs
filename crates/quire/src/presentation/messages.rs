@@ -832,6 +832,7 @@ pub const MESSAGES: Messages = &[
     ("Teacher", "Docente", "Учитель"),
     ("Test", "Verifica", "Контрольная"),
     ("Text", "Testo", "Текст"),
+    ("Text from a photo…", "Testo da una foto…", "Текст с фото…"),
     ("Textbooks", "Libri di testo", "Учебники"),
     ("That absence isn't in the register any more. Sync again.", "Questa assenza non è più nel registro. Sincronizza di nuovo.", "Этого пропуска больше нет в журнале. Синхронизируйте ещё раз."),
     ("That email address doesn't look right.", "Questo indirizzo email non sembra corretto.", "Похоже, адрес почты указан неверно."),
