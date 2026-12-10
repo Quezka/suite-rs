@@ -12,6 +12,13 @@ pub struct Phone {
 impl quezka_kit::App for Phone {
     fn ui(&mut self, ui: &mut egui::Ui, th: &quezka_kit::Tokens) {
         self.window.ui(ui, th);
+        // first frames can land before the surface is up (black screen when idle) => keep drawing ~3 s, then 1/s (clock, timers)
+        let t = ui.input(|i| i.time);
+        if t < 3.0 {
+            ui.ctx().request_repaint();
+        } else {
+            ui.ctx().request_repaint_after(std::time::Duration::from_secs(1));
+        }
     }
     fn dark(&self) -> Option<bool> {
         match self.window.services.startup.theme().as_str() {

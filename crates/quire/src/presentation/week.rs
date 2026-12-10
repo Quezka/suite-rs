@@ -260,7 +260,7 @@ impl WeekPage {
                         self.create(s, k, today);
                     }
                 }
-                let r = w::tool_button(ui, th, Some("settings"), &t("Timetable"), false);
+                let r = w::tool_button(ui, th, Some("settings"), &if wide || ui.available_width() > 520.0 { t("Timetable") } else { String::new() }, false);
                 f::menu(th, &r, |ui| {
                     if f::menu_item(ui, th, Some("school"), &t("Courses & class times…"), false) {
                         self.dialog = Some(Open::Courses(CoursesDialog::open(s, None)));

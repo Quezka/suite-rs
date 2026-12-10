@@ -342,6 +342,9 @@ impl MealsPage {
 
     /// week x slots table: fixed columns (header + cells line up), today's row tinted, meals as tiles, empty = dashed add slot
     fn grid(&mut self, ui: &mut Ui, th: &Tokens, week: &[Meal], start: NaiveDate, today: NaiveDate) {
+        if ui.available_width() < 600.0 {
+            return self.day_list(ui, th, week, start, today);
+        }
         w::card(ui, th, |ui| {
             const DAY_W: f32 = 112.0;
             const GAP: f32 = 8.0;
@@ -402,6 +405,46 @@ impl MealsPage {
                 ui.add_space(8.0);
             }
         });
+    }
+
+    /// phone: one card per day, a line per slot (table needs ~600 px)
+    fn day_list(&mut self, ui: &mut Ui, th: &Tokens, week: &[Meal], start: NaiveDate, today: NaiveDate) {
+        for i in 0..7 {
+            let day = start + Duration::days(i);
+            w::card(ui, th, |ui| {
+                let eaten = totals(&week.iter().filter(|m| m.day == day).cloned().collect::<Vec<_>>());
+                ui.horizontal(|ui| {
+                    ui.label(w::text(day_label(day), 17.0, if day == today { th.accent } else { th.text }, Weight::SemiBold));
+                    if eaten.kcal > 0.0 {
+                        ui.label(w::text(format!("{} kcal", shown(eaten.kcal)), 14.0, th.muted, Weight::Medium));
+                    }
+                });
+                ui.add_space(4.0);
+                let width = ui.available_width() - 110.0;
+                for slot in SLOTS {
+                    ui.horizontal_top(|ui| {
+                        ui.allocate_ui_with_layout(egui::vec2(100.0, 34.0), egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                            ui.set_width(100.0);
+                            ui.label(w::text(slot_name(slot), 14.0, th.muted, Weight::SemiBold));
+                        });
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing = egui::vec2(0.0, 4.0);
+                            let meals: Vec<&Meal> = week.iter().filter(|m| m.day == day && m.slot == slot).collect();
+                            for m in &meals {
+                                if meal_tile(ui, th, m, width) {
+                                    self.form = Some(MealForm::edit(m));
+                                }
+                            }
+                            if add_slot(ui, th, 36.0, false) { // phone: small "+" (dashed boxes = 7x4 noise)
+                                self.form = Some(MealForm::new(day, slot));
+                            }
+                        });
+                    });
+                    ui.add_space(2.0);
+                }
+            });
+            ui.add_space(8.0);
+        }
     }
 
     fn side(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, week: &[Meal], start: NaiveDate) {
