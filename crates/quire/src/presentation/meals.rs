@@ -470,7 +470,7 @@ impl MealsPage {
             }
         });
         w::card(ui, th, |ui| {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(w::text(t("Shopping list"), 18.0, th.text, Weight::SemiBold));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if f::inline_button(ui, th, &t("Copy"), Kind::Tonal) {

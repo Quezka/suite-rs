@@ -74,7 +74,7 @@ impl FocusPage {
                     p.text(c + Vec2::new(0.0, 30.0), Align2::CENTER_CENTER, sub, Weight::Medium.font(14.0), th.muted);
                 });
                 ui.add_space(8.0);
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     let label = if state.running { t("Pause") } else if state.started { t("Resume") } else { c("button", "Start") };
                     if f::inline_button(ui, th, &label, Kind::Filled) {
                         s.focus.toggle();
@@ -98,8 +98,8 @@ impl FocusPage {
                 let now_on = current.as_ref().map(|t| t.title.clone()).unwrap_or(project.clone());
                 // one row: dropdown of tasks + recent projects | type a new project (chips wrapped to 2 rows)
                 let shown = if now_on.is_empty() { t("Pick a task or type a project…") } else { now_on.clone() };
-                ui.horizontal(|ui| {
-                    f::select(ui, th, "focus-on", &shown, 340.0, |ui| {
+                ui.horizontal_wrapped(|ui| {
+                    f::select(ui, th, "focus-on", &shown, ui.available_width().min(340.0), |ui| {
                         for item in s.focus.candidate_tasks(7).unwrap_or_default().into_iter().take(12) {
                             let chosen = current.as_ref().is_some_and(|c| c.id == item.task.id);
                             if f::select_item(ui, th, &item.task.title, chosen) {
@@ -123,7 +123,7 @@ impl FocusPage {
             });
             w::card(ui, th, |ui| {
                 ui.label(w::text(t("Start a focus block"), 18.0, th.text, Weight::SemiBold));
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     ui.label(w::text(t("Focus for"), 15.0, th.muted, Weight::Medium));
                     for m in [60_i64, 90, 120, 180] {
                         if w::filter_chip(ui, th, &fmt_duration(m as i32), self.block_minutes == m) {
@@ -164,14 +164,14 @@ impl FocusPage {
                 for (label, value, lo, hi) in [(t("Focus"), &mut st.work_minutes, 5_i64, 120_i64),
                                                (t("Short break"), &mut st.short_break_minutes, 1, 30),
                                                (t("Long break"), &mut st.long_break_minutes, 5, 60)] {
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         ui.label(w::text(label, 15.0, th.muted, Weight::Medium));
                         if f::inline_button(ui, th, "−", Kind::Tonal) && *value > lo { *value -= 5.min(*value - lo).max(1); changed = true; }
                         ui.label(w::text(tf("{m} min", &[("m", &value.to_string())]), 15.0, th.text, Weight::SemiBold));
                         if f::inline_button(ui, th, "+", Kind::Tonal) && *value < hi { *value += 5.min(hi - *value).max(1); changed = true; }
                     });
                 }
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     ui.label(w::text(t("Rounds before a long break"), 15.0, th.muted, Weight::Medium));
                     if f::inline_button(ui, th, "−", Kind::Tonal) && st.rounds > 1 { st.rounds -= 1; changed = true; }
                     ui.label(w::text(st.rounds.to_string(), 15.0, th.text, Weight::SemiBold));

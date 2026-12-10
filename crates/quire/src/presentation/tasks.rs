@@ -111,7 +111,7 @@ impl TasksPage {
                                 if item.task.external_id.is_some() {
                                     parts.push(s.school_sync.status().register);
                                 }
-                                ui.horizontal(|ui| {
+                                ui.horizontal_wrapped(|ui| {
                                     ui.spacing_mut().item_spacing.x = 0.0;
                                     ui.label(w::text(parts.join(" · "), 14.0, th.muted, Weight::Regular));
                                     if let Some(d) = item.task.due {

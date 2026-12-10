@@ -294,7 +294,7 @@ impl NotesPage {
             });
             if let Some(name) = self.new_notebook.as_mut() {
                 let mut done = None;
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     let r = ui.add(egui::TextEdit::singleline(name).hint_text(t("Title")).desired_width((ui.available_width() - 80.0).max(80.0)));
                     if (r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))) || f::inline_button(ui, th, "OK", Kind::Tonal) {
                         done = Some(name.clone());
@@ -445,7 +445,7 @@ impl NotesPage {
                 }
             }
             // one row: preview toggle + icon buttons (were 10 text chips in 2 rows)
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if f::inline_button(ui, th, &if self.preview { t("Edit") } else { t("Preview") }, Kind::Tonal) {
                     self.preview = !self.preview;
                 }

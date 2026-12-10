@@ -68,7 +68,7 @@ impl Notice {
         if self.text.is_empty() {
             return;
         }
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             let ink = if self.error { th.danger } else { th.muted };
             ui.label(w::text(&self.text, 15.0, ink, Weight::Medium));
             if quezka_kit::forms::inline_button(ui, th, &super::i18n::t("OK"), w::Kind::Text) {

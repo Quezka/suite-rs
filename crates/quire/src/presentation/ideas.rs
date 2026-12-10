@@ -74,7 +74,7 @@ impl IdeasPage {
                 r.request_focus();
             }
             ui.label(w::text(t("Catch it now, look at it later: new ideas come back in the evening digest."), 14.0, th.muted, Weight::Regular));
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 self.notice.ui(ui, th);
                 if self.deleted.is_some() && f::inline_button(ui, th, &t("Undo"), Kind::Text) {
                     if let Some(idea) = self.deleted.take() {

@@ -101,7 +101,7 @@ impl QuickLog {
                 ui.label(w::text(tf("{name} {dose}, due at {time}", &[("name", &d.name), ("dose", &d.dose),
                     ("time", &fmt_min(d.planned.max(0)))]).trim().to_string(), 13.0, th.muted, Weight::Regular));
             }
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let text = if self.status.is_empty() { t("One click logs it; you can undo it here.") } else { self.status.clone() };
                 ui.label(w::text(text, 14.0, th.muted, Weight::Medium));
                 if self.undo.is_some() && f::inline_button(ui, th, &t("Undo"), Kind::Text) {
