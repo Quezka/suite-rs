@@ -37,10 +37,10 @@ fn python_db_copy() -> std::path::PathBuf {
     path
 }
 
-/// schema minus rust-only bits (meal nutrition columns, foods table) => python's layout
+/// schema minus rust-only bits (meal nutrition columns, event alerts, foods table) => python's layout
 fn python_view(schema: Vec<String>) -> Vec<String> {
     schema.into_iter().filter(|sql| !sql.contains(" foods")).map(|sql| {
-        ["kcal", "protein", "carbs", "fat"].iter().fold(sql, |s, c| s.replace(&format!(", {c} REAL"), ""))
+        ["kcal", "protein", "carbs", "fat"].iter().fold(sql, |s, c| s.replace(&format!(", {c} REAL"), "")).replace(", alerts TEXT", "")
     }).collect()
 }
 
