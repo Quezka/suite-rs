@@ -89,7 +89,8 @@ impl EventDialog {
                 let mut gone = None;
                 for (i, m) in list.iter().enumerate() {
                     ui.horizontal(|ui| {
-                        quezka_kit::icons::icon(ui.painter(), ui.allocate_exact_size(Vec2::splat(22.0), Sense::hover()).0, "bell", false, th.muted);
+                        let (bell, _) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::hover());
+                        quezka_kit::icons::icon(ui.painter(), bell, "bell", false, th.muted);
                         ui.label(w::text(alert_label(*m), 15.0, th.text, Weight::Medium));
                         if w::icon_anchor(ui, th, "x", &t("Remove")).clicked() {
                             gone = Some(i);
