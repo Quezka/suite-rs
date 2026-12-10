@@ -119,7 +119,7 @@ fn courses_events_and_routines_show_on_the_day() {
     let maths = timetable.save_course(None, &CourseInput { name: " Maths ".into(), teacher: "Okafor".into(), room: "B12".into(),
         color: "#4f7cff".into(), slots: vec![SlotInput { weekday: 2, start: 510, end: 560, room: String::new() }] }).unwrap();
     planner.save_event(None, &EventInput { day: day("2026-09-23"), start: 720, end: 765, title: "Lunch".into(), details: String::new(),
-        color: "#8a8f98".into(), all_day: false, milestone: false }).unwrap();
+        color: "#8a8f98".into(), all_day: false, milestone: false, alerts: None }).unwrap();
     planner.save_routine(None, &RoutineInput { title: "Wake up".into(), minute: 420, weekdays: vec![2, 2, 0], color: "#f5a524".into(), minutes: 0 }).unwrap();
     planner.save_journal(day("2026-09-23"), "bring the slip").unwrap();
     let a = planner.day_agenda(day("2026-09-23")).unwrap();
