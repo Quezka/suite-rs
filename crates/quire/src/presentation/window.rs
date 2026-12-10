@@ -59,6 +59,8 @@ pub struct QuireWindow {
     pub services: Services,
     /// phone: "More" page list open (bottom bar holds 4 pages + More)
     more: bool,
+    /// android share check: last time (s)
+    shared_checked: f64,
     changes: Changes,
     pub page: Page,
     alerts: super::alerts::Alerts,
@@ -89,7 +91,7 @@ impl QuireWindow {
         let changes = Changes::watch(&services.bus);
         let today = TodayPage::new(services.planner.today());
         let week = WeekPage::new(services.planner.today());
-        Self { services, more: false, changes, page: Page::Today, alerts: Default::default(), updates: Default::default(), alerts_on: true, today, week, tasks: TasksPage::default(), notes: NotesPage::default(), settings: SettingsPage::default(), school: SchoolPage::default(), work: WorkPage::default(), focus: FocusPage::default(), health: HealthPage::default(), meals: MealsPage::default(), passwords: PasswordsPage::default(), ideas: IdeasPage::default() }
+        Self { services, more: false, shared_checked: -10.0, changes, page: Page::Today, alerts: Default::default(), updates: Default::default(), alerts_on: true, today, week, tasks: TasksPage::default(), notes: NotesPage::default(), settings: SettingsPage::default(), school: SchoolPage::default(), work: WorkPage::default(), focus: FocusPage::default(), health: HealthPage::default(), meals: MealsPage::default(), passwords: PasswordsPage::default(), ideas: IdeasPage::default() }
     }
 
     /// desktop shortcut | `quire --water`: log a glass without opening the window (= python `drink_glass`)
@@ -105,6 +107,26 @@ impl QuireWindow {
                 None => tf("{drunk} ml today", &[("drunk", &drunk)]),
             };
             s.notifier.notify(&t("Glass of water logged"), &body);
+        }
+    }
+
+    /// android "Share" -> Quire: the text becomes an idea, shown on Ideas (checked ~1/s)
+    fn shared_in(&mut self, ctx: &egui::Context) {
+        if !cfg!(target_os = "android") {
+            return;
+        }
+        let now = ctx.input(|i| i.time);
+        if now - self.shared_checked < 1.0 {
+            return;
+        }
+        self.shared_checked = now;
+        if let Some(text) = super::files::take_shared() {
+            let added = self.services.ideas.add(text.trim());
+            eprintln!("quire: shared text -> idea: {}", if added.is_ok() { "ok".to_string() } else { format!("{added:?}") });
+            if !text.trim().is_empty() && added.is_ok() {
+                self.page = Page::Ideas;
+                self.more = false;
+            }
         }
     }
 
@@ -167,6 +189,7 @@ impl QuireWindow {
 
     pub fn ui(&mut self, ui: &mut Ui, th: &Tokens) {
         self.keys(ui.ctx());
+        self.shared_in(ui.ctx());
         // pomodoro, reminders, digest: whatever page is shown, also hidden in the tray
         if self.alerts_on {
             self.alerts.tick(ui.ctx(), &self.services);
