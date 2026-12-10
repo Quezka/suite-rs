@@ -122,7 +122,7 @@ impl QuireWindow {
         self.shared_checked = now;
         if let Some(text) = super::files::take_shared() {
             let added = self.services.ideas.add(text.trim());
-            eprintln!("quire: shared text -> idea: {}", if added.is_ok() { "ok".to_string() } else { format!("{added:?}") });
+            if let Err(e) = &added { eprintln!("quire: shared text not saved: {e:?}"); }
             if !text.trim().is_empty() && added.is_ok() {
                 self.page = Page::Ideas;
                 self.more = false;
