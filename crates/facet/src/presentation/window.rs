@@ -344,7 +344,7 @@ impl FacetWindow {
         ui.add_space(GAP);
         let s = self.models.settings();
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(760.0);
+            ui.set_max_width(ui.available_width().min(760.0)); // bare val widens narrow window
             w::settings_card(ui, th, Some(&t("Appearance")), |ui| {
                 let modes = ["system", "light", "dark"];
                 let current = s.get("ui.theme").unwrap_or_else(|| "system".into());

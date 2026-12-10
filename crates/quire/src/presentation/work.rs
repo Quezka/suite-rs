@@ -74,7 +74,7 @@ impl JobDetails {
                     ui.label(w::text(t("to"), 15.0, th.muted, Weight::Medium));
                     f::time_picker(ui, th, &mut r.end, 15);
                 });
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     ui.label(w::text(t("Break"), 15.0, th.muted, Weight::Medium));
                     for b in [0, 15, 30, 60] {
                         if w::filter_chip(ui, th, &tf("{m} min", &[("m", &b.to_string())]), r.break_minutes == b) {
@@ -96,13 +96,13 @@ impl JobDetails {
             }
             ui.add_space(10.0);
             ui.label(w::text(t("Pay"), 17.0, th.text, Weight::SemiBold));
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if w::filter_chip(ui, th, &t("Hourly"), self.job.pay_mode != "monthly") { self.job.pay_mode = "hourly".into(); }
                 if w::filter_chip(ui, th, &t("Monthly"), self.job.pay_mode == "monthly") { self.job.pay_mode = "monthly".into(); }
             });
             if self.job.pay_mode == "monthly" {
                 f::field(ui, th, &t("Gross per month"), &mut self.monthly, "1200");
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     ui.label(w::text(t("Monthly payments a year"), 15.0, th.muted, Weight::Medium));
                     for n in [12u8, 13, 14] {
                         if w::filter_chip(ui, th, &n.to_string(), self.job.mensilities == n) { self.job.mensilities = n; }
@@ -113,7 +113,7 @@ impl JobDetails {
             }
             ui.add_space(10.0);
             ui.label(w::text(t("Tax"), 17.0, th.text, Weight::SemiBold));
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if w::filter_chip(ui, th, &t("Flat percentage"), self.job.tax_model != "italy") { self.job.tax_model = "flat".into(); }
                 if w::filter_chip(ui, th, &t("Italian payslip (INPS + IRPEF)"), self.job.tax_model == "italy") { self.job.tax_model = "italy".into(); }
             });

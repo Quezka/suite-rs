@@ -153,7 +153,7 @@ impl HealthPage {
                 ui.label(w::text(tf("Last night: {time} ({start} to {end}).", &[("time", &fmt_duration(last.minutes())),
                     ("start", &fmt_min(last.asleep)), ("end", &fmt_min(last.woke))]), 16.0, th.text, Weight::SemiBold));
                 ui.label(w::text(t("How did you sleep?"), 14.0, th.muted, Weight::Medium));
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     for q in 1..=5u8 {
                         if w::filter_chip(ui, th, &q.to_string(), last.quality == Some(q)) {
                             if let Err(e) = s.sleep.rate(last.day, q) { self.fail(e) }
@@ -222,7 +222,7 @@ impl HealthPage {
             ui.label(w::text(t("Your goal"), 18.0, th.text, Weight::SemiBold));
             let (mut hours, mut wake) = s.sleep.goal();
             let mut changed = false;
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(w::text(t("Hours of sleep"), 15.0, th.muted, Weight::Medium));
                 if f::inline_button(ui, th, "−", Kind::Tonal) && hours > 5.0 { hours -= 0.5; changed = true; }
                 ui.label(w::text(format!("{hours:.1}"), 16.0, th.text, Weight::SemiBold));
@@ -259,7 +259,8 @@ impl HealthPage {
             ui.add_space(6.0);
             // two pickers side by side, each with its label above (labels never float beside a tall picker)
             ui.horizontal_top(|ui| {
-                ui.spacing_mut().item_spacing.x = 40.0;
+                // phone: 40 gap => 2 pickers past card edge
+                ui.spacing_mut().item_spacing.x = if ui.available_width() < 420.0 { 12.0 } else { 40.0 };
                 ui.vertical(|ui| {
                     ui.label(w::text(t("Fell asleep"), 15.0, th.muted, Weight::SemiBold));
                     f::time_picker(ui, th, &mut n.asleep, 5);
@@ -288,7 +289,7 @@ impl HealthPage {
                 }
             });
             f::field(ui, th, &t("Note"), &mut n.note, &t("How was it? (optional)"));
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if f::inline_button(ui, th, &t("Save night"), Kind::Filled) {
                     save = true;
                 }
@@ -338,7 +339,7 @@ impl HealthPage {
                 }
             }
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 let glass = o.profile.glass_ml;
                 if f::inline_button(ui, th, &format!("{} · {glass} ml", t("One glass")), Kind::Filled) {
                     if let Err(e) = s.water.add(glass, None) { self.fail(e) }
@@ -373,7 +374,7 @@ impl HealthPage {
             w::card(ui, th, |ui| {
                 ui.label(w::text(t("Today"), 18.0, th.text, Weight::SemiBold));
                 for (id, at, ml) in &o.entries {
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         ui.label(w::text(format!("{}  ·  {ml} ml", fmt_min(*at)), 15.0, th.text, Weight::Medium));
                         if f::inline_button(ui, th, &t("Remove this entry"), Kind::Text) {
                             if let Err(e) = s.water.delete(*id) { self.fail(e) }
@@ -459,7 +460,7 @@ impl HealthPage {
             }
         });
         w::card(ui, th, |ui| {
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.label(w::text(t("Your medicines"), 18.0, th.text, Weight::SemiBold));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if f::inline_button(ui, th, &t("Add medicine"), Kind::Filled) {

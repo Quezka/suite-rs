@@ -380,7 +380,7 @@ impl TodayPage {
                     });
                 });
             }
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if ideas.len() > SHOWN && f::inline_button(ui, th, &tf("{n} more in Ideas", &[("n", &(ideas.len() - SHOWN).to_string())]), Kind::Text) {
                     self.open_ideas = true;
                 }

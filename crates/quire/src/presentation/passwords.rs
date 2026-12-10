@@ -137,7 +137,7 @@ impl PasswordsPage {
         let wide = ui.available_width() > 760.0;
         let mut list = |ui: &mut Ui, this: &mut Self| {
             w::card(ui, th, |ui| {
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut this.search).hint_text(t("Search")).desired_width((ui.available_width() - 90.0).max(80.0)));
                     if f::inline_button(ui, th, &t("Add"), Kind::Filled) {
                         this.select(None);
@@ -173,7 +173,7 @@ impl PasswordsPage {
             f::field(ui, th, &t("Name"), &mut self.form.title, "");
             f::field(ui, th, &t("Username"), &mut self.form.username, "");
             ui.label(w::text(t("Password"), 14.0, th.muted, Weight::Medium));
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 ui.add(egui::TextEdit::singleline(&mut self.form.password).password(!self.show).desired_width((ui.available_width() - 190.0).max(120.0))
                     .min_size(egui::Vec2::new(0.0, 40.0)));
                 if f::inline_button(ui, th, &if self.show { t("Hide") } else { t("Show") }, Kind::Text) {
@@ -193,7 +193,7 @@ impl PasswordsPage {
             }
             f::field(ui, th, &t("Website"), &mut self.form.url, "https://…");
             f::area(ui, th, &t("Notes"), &mut self.form.notes, "", 3);
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if f::inline_button(ui, th, &t("Copy username"), Kind::Tonal) && !self.form.username.is_empty() {
                     ui.ctx().copy_text(self.form.username.clone());
                     s.vault.touch();
@@ -207,7 +207,7 @@ impl PasswordsPage {
                 }
             });
             ui.add_space(8.0);
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if f::inline_button(ui, th, &t("Save"), Kind::Filled) {
                     match s.vault.save(self.current.as_deref(), &self.form) {
                         Ok(saved) => {

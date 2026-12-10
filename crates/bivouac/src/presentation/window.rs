@@ -746,7 +746,7 @@ impl BivouacWindow {
     fn settings_page(&mut self, ui: &mut Ui, th: &Tokens) {
         title(ui, th, &t("Settings"), &format!("Bivouac {VERSION}"));
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(760.0);
+            ui.set_max_width(ui.available_width().min(760.0)); // bare val widens narrow window
             let s = &self.settings;
             w::settings_card(ui, th, Some(&t("Appearance")), |ui| {
                 let modes = ["system", "light", "dark"];

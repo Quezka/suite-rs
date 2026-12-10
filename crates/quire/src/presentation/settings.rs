@@ -125,7 +125,7 @@ impl SettingsPage {
         self.notice.ui(ui, th);
         ui.add_space(8.0);
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(760.0);
+            ui.set_max_width(ui.available_width().min(760.0)); // bare val widens narrow window
             let fail = |n: &mut Notice, r: AppResult| if let Err(e) = r { n.fail(t(&e.to_string())) };
 
             w::settings_card(ui, th, Some(&t("Look")), |ui| {
@@ -188,18 +188,21 @@ impl SettingsPage {
                 ui.label(w::text(tf("Shows as {amount} per hour", &[("amount", &super::format::money(12.5))]), 13.0, th.muted, Weight::Regular));
             });
 
-            w::settings_card(ui, th, Some(&t("Startup")), |ui| {
-                if s.startup.can_start_on_login() {
-                    let on = s.startup.start_on_login();
-                    if w::switch_row(ui, th, &t("Start Quire when I log in"), on) {
-                        fail(&mut self.notice, s.startup.set_start_on_login(!on));
+            // android: no login item, no window close => card hidden
+            if cfg!(not(target_os = "android")) {
+                w::settings_card(ui, th, Some(&t("Startup")), |ui| {
+                    if s.startup.can_start_on_login() {
+                        let on = s.startup.start_on_login();
+                        if w::switch_row(ui, th, &t("Start Quire when I log in"), on) {
+                            fail(&mut self.notice, s.startup.set_start_on_login(!on));
+                        }
                     }
-                }
-                let bg = s.startup.background_on_close();
-                if w::switch_row(ui, th, &t("Keep running in the background when the window is closed"), bg) {
-                    fail(&mut self.notice, s.startup.set_background_on_close(!bg));
-                }
-            });
+                    let bg = s.startup.background_on_close();
+                    if w::switch_row(ui, th, &t("Keep running in the background when the window is closed"), bg) {
+                        fail(&mut self.notice, s.startup.set_background_on_close(!bg));
+                    }
+                });
+            }
 
             w::settings_card(ui, th, Some(&t("Reminders")), |ui| {
                 ui.label(w::text(t("A desktop notification before things start, while Quire is open."), 13.0, th.muted, Weight::Regular));
@@ -284,7 +287,7 @@ impl SettingsPage {
             w::settings_card(ui, th, Some(&t("Your data")), |ui| {
                 let at = s.storage.location();
                 ui.label(w::text(format!("{}: {}", t("Stored in"), at.display()), 13.0, th.muted, Weight::Regular));
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     if f::inline_button(ui, th, &t("Back up data…"), Kind::Tonal) {
                         let name = format!("quire-backup-{}.db", s.planner.today().format("%Y-%m-%d"));
                         if let Some(path) = super::files::save_file(&name, &t("Quire database"), &["db"]) {
@@ -374,7 +377,7 @@ impl SettingsPage {
                 if !st.problem.is_empty() {
                     ui.label(w::text(t(&st.problem), 13.0, th.danger, Weight::Medium));
                 }
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     if f::inline_button(ui, th, &if busy { t("Syncing…") } else { t("Sync now") }, Kind::Filled) && !busy {
                         self.start_sync(s);
                     }
@@ -399,12 +402,12 @@ impl SettingsPage {
                 }
                 return;
             }
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if w::filter_chip(ui, th, &t("I already have one"), !self.create) { self.create = false; }
                 if w::filter_chip(ui, th, &t("New account"), self.create) { self.create = true; }
             });
             ui.label(w::text(t("Sync through"), 14.0, th.muted, Weight::Medium));
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if w::filter_chip(ui, th, &t("Quire server"), !self.firebase) { self.firebase = false; }
                 if w::filter_chip(ui, th, &t("Firebase"), self.firebase) { self.firebase = true; }
             });
@@ -425,7 +428,7 @@ impl SettingsPage {
                 if f::checkbox(ui, th, self.replace) { self.replace = !self.replace; }
                 ui.label(w::text(t("Replace this computer's data with the cloud copy"), 14.0, th.text, Weight::Medium));
             });
-            ui.horizontal(|ui| {
+            ui.horizontal_wrapped(|ui| {
                 if f::inline_button(ui, th, &if busy { t("Connecting…") } else { t("Connect") }, Kind::Filled) && !busy {
                     self.start_sign_in(s);
                 }

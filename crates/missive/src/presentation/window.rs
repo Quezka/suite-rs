@@ -907,7 +907,7 @@ impl MissiveWindow {
             });
         });
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(760.0);
+            ui.set_max_width(ui.available_width().min(760.0)); // bare val widens narrow window
             w::settings_card(ui, th, Some(&t("Accounts")), |ui| {
                 for a in self.accounts.clone() {
                     ui.horizontal(|ui| {
