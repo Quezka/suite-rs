@@ -437,6 +437,13 @@ impl NotesPage {
             if let Some(path) = ui.ctx().input(|i| i.raw.dropped_files.first().map(|f| f.path().to_path_buf())) {
                 picture = Some(super::note_images::picture_from_file(&path));
             }
+            // android: back from the photo picker
+            if cfg!(target_os = "android") {
+                if let Some(path) = super::files::take_picked() {
+                    picture = Some(super::note_images::picture_from_file(&path));
+                    let _ = std::fs::remove_file(&path);
+                }
+            }
             // one row: preview toggle + icon buttons (were 10 text chips in 2 rows)
             ui.horizontal(|ui| {
                 if f::inline_button(ui, th, &if self.preview { t("Edit") } else { t("Preview") }, Kind::Tonal) {

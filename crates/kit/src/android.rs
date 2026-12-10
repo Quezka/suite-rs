@@ -177,3 +177,27 @@ pub fn notify(channel: &str, title: &str, body: &str) -> bool {
     })
     .is_some()
 }
+
+/// Calls a no-argument method of the app's own activity (a `GameActivity` subclass with extra methods).
+pub fn activity_call(method: &str) -> bool {
+    with_activity(|env, activity| {
+        let name = jni::strings::JNIString::from(method);
+        env.call_method(activity, &name, jni_sig!("()V"), &[])?;
+        Ok(())
+    })
+    .is_some()
+}
+
+/// Calls a no-argument activity method that returns a String (`None` = null | no such method).
+pub fn activity_string(method: &str) -> Option<String> {
+    with_activity(|env, activity| {
+        let name = jni::strings::JNIString::from(method);
+        let value = env.call_method(activity, &name, jni_sig!("()Ljava/lang/String;"), &[])?.l()?;
+        if value.is_null() {
+            return Ok(None);
+        }
+        let s = jni::objects::JString::cast_local(env, value)?;
+        Ok(Some(s.try_to_string(env)?))
+    })
+    .flatten()
+}
