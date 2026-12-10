@@ -120,3 +120,4 @@ done 2026-12-10 (5): android reminders w/ app closed = rust `ReminderService::co
 done 2026-12-10 (6): vesper feed = rust `presentation/bedside.rs` -> `<files>/bedside.json` (today/tomorrow items ms, tasks, focus) -> java `BedsideProvider` (`${applicationId}.bedside`, perm `${applicationId}.permission.READ_BEDSIDE`) => preview != kotlin authority ; vesper sees it only after final id switch
 done 2026-12-10 (7): android focus phase end -> alarms.json too ; java `QuireApplication` FileObserver on alarms.json => alarms set while open ; in-app focus + event notif off @ android
 done 2026-12-10 (8): android home widget = java `NextWidget` (now|next today, tomorrow first, tasks due) <- `BedsideProvider.attachTo` row ; refresh on `bedside.json` change (FileObserver) + 30 min
+todo: text from photo = branch `quire-android-ocr` (tesseract4android) ! app never starts @ ci emulator w/ it (3/3 runs, cause ?) => not merged

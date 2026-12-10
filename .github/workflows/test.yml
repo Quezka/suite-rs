@@ -158,7 +158,7 @@ jobs:
             adb shell input tap 540 1200 ; sleep 4 ; adb exec-out screencap -p > phone/tap.png
             adb shell am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT Shared_from_CI -n io.github.quezka.quire.preview/io.github.quezka.quirers.ShareActivity ; sleep 8 ; adb exec-out screencap -p > phone/share.png
             adb shell run-as io.github.quezka.quire.preview cat files/alarms.json > phone/alarms.json || true ; adb shell dumpsys alarm | grep -c quire.preview > phone/alarms-set.txt || true
-            adb logcat -d -s quezka RustStdoutStderr AndroidRuntime DEBUG > phone/logcat.txt || true
+            adb logcat -d -s quezka RustStdoutStderr AndroidRuntime DEBUG > phone/logcat.txt || true ; adb logcat -d | grep -iE "quire|FATAL|linker|UnsatisfiedLink|dlopen|games" | tail -120 > phone/logcat-wide.txt || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
