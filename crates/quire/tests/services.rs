@@ -278,6 +278,10 @@ fn reminders_once_and_quiet_while_a_class_is_on() {
     clock.0.set(day("2026-09-23").and_hms_opt(15, 0, 0).unwrap());
     assert_eq!(reminders.due().unwrap()[0].minutes_left, 0);
     clock.0.set(day("2026-09-23").and_hms_opt(11, 52, 0).unwrap());
+    // android alarms: what comes in the next hours, with when ("Lab" has no own alerts + setting off => none)
+    let coming = reminders.coming(72).unwrap();
+    assert_eq!(coming.iter().map(|(at, r)| (at.format("%H:%M").to_string(), r.minutes_left)).collect::<Vec<_>>(),
+        vec![("14:00".to_string(), 60), ("15:00".to_string(), 0)]);
     let switch = Rc::new(Switch(RefCell::new(Vec::new())));
     let quiet = QuietService { planner, settings, clock: clock.clone(), switch: switch.clone() };
     assert!(!quiet.save_settings(QuietSettings { enabled: true, ..QuietSettings::default() }).unwrap());

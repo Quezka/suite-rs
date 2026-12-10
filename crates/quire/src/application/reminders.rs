@@ -74,6 +74,45 @@ impl ReminderService {
         }
     }
 
+    /// gcal-like: an event's own alerts win ; else the setting (if on for this kind) ; None = no reminder
+    fn alerts_for(item: &AgendaItem, s: &ReminderSettings) -> Option<Vec<i32>> {
+        match &item.alerts {
+            Some(own) => Some(own.clone()),
+            None => match s.minutes_before {
+                Some(b) if Self::wanted(item.kind, s) => Some(vec![b]),
+                _ => None,
+            },
+        }
+    }
+
+    /// Every reminder from now to `hours` ahead with the moment it should show (android alarms, app closed).
+    pub fn coming(&self, hours: i64) -> AppResult<Vec<(NaiveDateTime, Reminder)>> {
+        let s = self.settings();
+        let now = self.clock.now();
+        let until = now + Duration::hours(hours);
+        let mut found = Vec::new();
+        let last = until + Duration::minutes(crate::domain::model::ALERT_MAX as i64);
+        for item in self.planner.items_between(now.date(), last.date())? {
+            if item.is_all_day() {
+                continue;
+            }
+            let (day, minute) = item.origin.unwrap_or((item.day, item.time.start));
+            if (day, minute) != (item.day, item.time.start) {
+                continue;
+            }
+            let Some(alerts) = Self::alerts_for(&item, &s) else { continue };
+            let starts = day.and_hms_opt(0, 0, 0).unwrap() + Duration::minutes(minute as i64);
+            for m in alerts {
+                let at = starts - Duration::minutes(m as i64);
+                if now < at && at <= until {
+                    found.push((at, Reminder { item: item.clone(), starts, minutes_left: m as i64 }));
+                }
+            }
+        }
+        found.sort_by_key(|(at, _)| *at);
+        Ok(found)
+    }
+
     /// Things starting within the reminder time that haven't been announced yet.
     pub fn due(&self) -> AppResult<Vec<Reminder>> {
         let s = self.settings();
@@ -86,14 +125,7 @@ impl ReminderService {
             if item.is_all_day() {
                 continue; // an all-day event has no moment to be reminded of
             }
-            // gcal-like: an event's own alerts win ; else the setting (if on for this kind)
-            let alerts: Vec<i32> = match &item.alerts {
-                Some(own) => own.clone(),
-                None => match s.minutes_before {
-                    Some(b) if Self::wanted(item.kind, &s) => vec![b],
-                    _ => continue,
-                },
-            };
+            let Some(alerts) = Self::alerts_for(&item, &s) else { continue };
             let (day, minute) = item.origin.unwrap_or((item.day, item.time.start));
             if (day, minute) != (item.day, item.time.start) {
                 continue; // the after-midnight part of something that started yesterday
