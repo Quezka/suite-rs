@@ -122,11 +122,28 @@ pub struct Event {
     pub details: String,
     pub color: String,
     pub id: Option<i64>,
+    /// own notifications, minutes before the start (= gcal) ; None = the reminder setting ; Some([]) = none
+    pub alerts: Option<Vec<i32>>,
+}
+
+/// longest own alert = 1 week (reminders look that far ahead)
+pub const ALERT_MAX: i32 = 10_080;
+
+/// alerts as stored + synced: "0,60" ; "" = none
+pub fn alerts_text(a: &[i32]) -> String {
+    a.iter().map(i32::to_string).collect::<Vec<_>>().join(",")
+}
+
+pub fn alerts_parse(text: &str) -> Vec<i32> {
+    let mut v: Vec<i32> = text.split(',').filter_map(|p| p.trim().parse().ok()).filter(|m| (0..=ALERT_MAX).contains(m)).collect();
+    v.sort_unstable();
+    v.dedup();
+    v
 }
 
 impl Event {
     pub fn new(day: NaiveDate, time: TimeRange, title: &str) -> Self {
-        Self { day, time, title: title.to_string(), details: String::new(), color: "#8a8f98".into(), id: None }
+        Self { day, time, title: title.to_string(), details: String::new(), color: "#8a8f98".into(), id: None, alerts: None }
     }
 
     pub fn validate(&self) -> Checked {

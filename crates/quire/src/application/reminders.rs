@@ -42,7 +42,8 @@ pub struct ReminderService {
     pub planner: Rc<PlannerService>,
     pub settings: Rc<dyn KeyValueStore>,
     pub clock: Rc<dyn Clock>,
-    pub sent: RefCell<HashSet<(ItemKind, Option<i64>, NaiveDateTime)>>,
+    /// (kind, id, start, minutes before) once announced
+    pub sent: RefCell<HashSet<(ItemKind, Option<i64>, NaiveDateTime, i32)>>,
 }
 
 impl ReminderService {
@@ -76,22 +77,39 @@ impl ReminderService {
     /// Things starting within the reminder time that haven't been announced yet.
     pub fn due(&self) -> AppResult<Vec<Reminder>> {
         let s = self.settings();
-        let Some(before) = s.minutes_before else { return Ok(Vec::new()) };
         let now = self.clock.now();
-        let horizon = now + Duration::minutes(before as i64);
+        // own event alerts look up to a week ahead ; else only the reminder time
+        let horizon = now + Duration::minutes(crate::domain::model::ALERT_MAX as i64);
         let earliest = now - Duration::minutes(GRACE_MINUTES);
         let mut found = Vec::new();
         for item in self.planner.items_between(earliest.date(), horizon.date())? {
-            if item.is_all_day() || !Self::wanted(item.kind, &s) {
+            if item.is_all_day() {
                 continue; // an all-day event has no moment to be reminded of
             }
+            // gcal-like: an event's own alerts win ; else the setting (if on for this kind)
+            let alerts: Vec<i32> = match &item.alerts {
+                Some(own) => own.clone(),
+                None => match s.minutes_before {
+                    Some(b) if Self::wanted(item.kind, &s) => vec![b],
+                    _ => continue,
+                },
+            };
             let (day, minute) = item.origin.unwrap_or((item.day, item.time.start));
             if (day, minute) != (item.day, item.time.start) {
                 continue; // the after-midnight part of something that started yesterday
             }
             let starts = day.and_hms_opt(0, 0, 0).unwrap() + Duration::minutes(minute as i64);
-            let key = (item.kind, item.ref_id, starts);
-            if earliest < starts && starts <= horizon && self.sent.borrow_mut().insert(key) {
+            if starts <= earliest {
+                continue;
+            }
+            // every alert whose time came: marked sent ; one notification per tick (the latest alert)
+            let mut fresh = false;
+            for m in alerts {
+                if starts - Duration::minutes(m as i64) <= now && self.sent.borrow_mut().insert((item.kind, item.ref_id, starts, m)) {
+                    fresh = true;
+                }
+            }
+            if fresh {
                 let secs = (starts - now).num_seconds();
                 let left = (secs + 59).div_euclid(60).max(0); // rounded up
                 found.push(Reminder { item, starts, minutes_left: left });

@@ -257,6 +257,8 @@ const ADDED_COLUMNS: &[(&str, &str, &str)] = &[
     ("meals", "protein", "REAL"),
     ("meals", "carbs", "REAL"),
     ("meals", "fat", "REAL"),
+    // rust only (0.62): an event's own notifications, "0,60" (minutes before) ; null = reminder setting ; "" = none
+    ("events", "alerts", "TEXT"),
 ];
 
 /// rust-only tables (python ignores them) ; foods = this device's catalogue (typed, scanned, recent), not synced

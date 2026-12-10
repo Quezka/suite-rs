@@ -206,6 +206,7 @@ fn event(r: &Row) -> rusqlite::Result<Event> {
         day: day(r.get("day")?).unwrap_or_default(),
         time: TimeRange { start: r.get("start_min")?, end: r.get("end_min")? },
         title: r.get("title")?, details: r.get("details")?, color: r.get("color")?, id: Some(r.get("id")?),
+        alerts: r.get::<_, Option<String>>("alerts")?.map(|t| crate::domain::model::alerts_parse(&t)),
     })
 }
 
@@ -221,14 +222,16 @@ impl EventRepository for SqliteEvents {
     }
 
     fn add(&self, e: &Event) -> AppResult<i64> {
-        self.0.conn.execute("INSERT INTO events (day, start_min, end_min, title, details, color) VALUES (?, ?, ?, ?, ?, ?)",
-            params![e.day.to_string(), e.time.start, e.time.end, e.title, e.details, e.color]).map_err(store)?;
+        self.0.conn.execute("INSERT INTO events (day, start_min, end_min, title, details, color, alerts) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            params![e.day.to_string(), e.time.start, e.time.end, e.title, e.details, e.color,
+                e.alerts.as_deref().map(crate::domain::model::alerts_text)]).map_err(store)?;
         Ok(self.0.conn.last_insert_rowid())
     }
 
     fn update(&self, e: &Event) -> AppResult {
-        self.0.conn.execute("UPDATE events SET day = ?, start_min = ?, end_min = ?, title = ?, details = ?, color = ? WHERE id = ?",
-            params![e.day.to_string(), e.time.start, e.time.end, e.title, e.details, e.color, e.id]).map(|_| ()).map_err(store)
+        self.0.conn.execute("UPDATE events SET day = ?, start_min = ?, end_min = ?, title = ?, details = ?, color = ?, alerts = ? WHERE id = ?",
+            params![e.day.to_string(), e.time.start, e.time.end, e.title, e.details, e.color,
+                e.alerts.as_deref().map(crate::domain::model::alerts_text), e.id]).map(|_| ()).map_err(store)
     }
 
     fn delete(&self, id: i64) -> AppResult {

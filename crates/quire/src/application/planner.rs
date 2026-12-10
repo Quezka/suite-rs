@@ -51,6 +51,8 @@ pub struct AgendaItem {
     pub details: String,
     /// For items not stored on their own (weekly shifts) or spanning midnight: the day and minute the whole starts.
     pub origin: Option<(NaiveDate, i32)>,
+    /// events: own notifications (minutes before) ; None = the reminder setting
+    pub alerts: Option<Vec<i32>>,
 }
 
 impl AgendaItem {
@@ -64,7 +66,7 @@ impl AgendaItem {
 
     fn new(kind: ItemKind, ref_id: Option<i64>, day: NaiveDate, time: TimeRange, title: &str, color: &str) -> Self {
         Self { kind, ref_id, day, time, title: title.into(), color: color.into(), room: String::new(),
-               teacher: String::new(), details: String::new(), origin: None }
+               teacher: String::new(), details: String::new(), origin: None, alerts: None }
     }
 }
 
@@ -99,7 +101,7 @@ fn class_items(courses: &[Course], day: NaiveDate) -> Vec<AgendaItem> {
 }
 
 fn event_item(e: &Event) -> AgendaItem {
-    AgendaItem { details: e.details.clone(), ..AgendaItem::new(ItemKind::Event, e.id, e.day, e.time, &e.title, &e.color) }
+    AgendaItem { details: e.details.clone(), alerts: e.alerts.clone(), ..AgendaItem::new(ItemKind::Event, e.id, e.day, e.time, &e.title, &e.color) }
 }
 
 fn routine_items(routines: &[Routine], day: NaiveDate) -> Vec<AgendaItem> {
@@ -207,6 +209,8 @@ pub struct EventInput {
     pub color: String,
     pub all_day: bool,
     pub milestone: bool,
+    /// own notifications (minutes before) ; None = the reminder setting
+    pub alerts: Option<Vec<i32>>,
 }
 
 #[derive(Clone, Debug)]
@@ -235,6 +239,7 @@ impl PlannerService {
         event.title = data.title.trim().into();
         event.details = data.details.clone();
         event.color = data.color.clone();
+        event.alerts = data.alerts.as_ref().map(|a| crate::domain::model::alerts_parse(&crate::domain::model::alerts_text(a)));
         event.validate()?;
         let id = match event.id {
             None => self.events.add(&event)?,

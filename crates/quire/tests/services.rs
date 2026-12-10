@@ -259,12 +259,25 @@ fn reminders_once_and_quiet_while_a_class_is_on() {
         shifts: Rc::new(SqliteShifts(db.clone())), routines: Rc::new(SqliteRoutines(db.clone())),
     });
     planner.save_event(None, &EventInput { day: day("2026-09-23"), start: 720, end: 780, title: "Lab".into(), details: String::new(),
-        color: "#000000".into(), all_day: false, milestone: false }).unwrap();
+        color: "#000000".into(), all_day: false, milestone: false, alerts: None }).unwrap();
     let settings = Rc::new(SqliteSettings(db));
     let reminders = ReminderService { planner: planner.clone(), settings: settings.clone(), clock: clock.clone(), sent: Default::default() };
     let due = reminders.due().unwrap();
     assert_eq!((due.len(), due[0].minutes_left), (1, 8));
     assert!(reminders.due().unwrap().is_empty()); // once
+    // gcal-like own alerts: 1 h + at start, even with the reminder setting off
+    planner.save_event(None, &EventInput { day: day("2026-09-23"), start: 900, end: 960, title: "Exam".into(), details: String::new(),
+        color: "#000000".into(), all_day: false, milestone: false, alerts: Some(vec![0, 60]) }).unwrap();
+    reminders.save_settings(quire::application::reminders::ReminderSettings { minutes_before: None, ..Default::default() }).unwrap();
+    clock.0.set(day("2026-09-23").and_hms_opt(13, 59, 0).unwrap());
+    assert!(reminders.due().unwrap().is_empty());
+    clock.0.set(day("2026-09-23").and_hms_opt(14, 0, 0).unwrap());
+    let due = reminders.due().unwrap();
+    assert_eq!((due.len(), due[0].item.title.as_str(), due[0].minutes_left), (1, "Exam", 60));
+    assert!(reminders.due().unwrap().is_empty());
+    clock.0.set(day("2026-09-23").and_hms_opt(15, 0, 0).unwrap());
+    assert_eq!(reminders.due().unwrap()[0].minutes_left, 0);
+    clock.0.set(day("2026-09-23").and_hms_opt(11, 52, 0).unwrap());
     let switch = Rc::new(Switch(RefCell::new(Vec::new())));
     let quiet = QuietService { planner, settings, clock: clock.clone(), switch: switch.clone() };
     assert!(!quiet.save_settings(QuietSettings { enabled: true, ..QuietSettings::default() }).unwrap());

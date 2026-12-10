@@ -1,5 +1,22 @@
 """Words only the Rust Quire says (en, it, ru); merged into messages.rs by tools/quire_messages.py."""
 MESSAGES = {
+    "Notifications": ("Notifiche", "Уведомления"),
+    "Remove": ("Rimuovi", "Убрать"),
+    "Default: {when}": ("Predefinita: {when}", "По умолчанию: {when}"),
+    "Default: reminders are off": ("Predefinita: promemoria spenti", "По умолчанию: напоминания выключены"),
+    "No notifications": ("Nessuna notifica", "Без уведомлений"),
+    "Add notification": ("Aggiungi notifica", "Добавить уведомление"),
+    "Use default": ("Usa predefinita", "По умолчанию"),
+    "At the start": ("All'inizio", "В начале"),
+    "5 minutes before": ("5 minuti prima", "За 5 минут"),
+    "10 minutes before": ("10 minuti prima", "За 10 минут"),
+    "15 minutes before": ("15 minuti prima", "За 15 минут"),
+    "30 minutes before": ("30 minuti prima", "За 30 минут"),
+    "1 hour before": ("1 ora prima", "За 1 час"),
+    "2 hours before": ("2 ore prima", "За 2 часа"),
+    "1 day before": ("1 giorno prima", "За 1 день"),
+    "1 week before": ("1 settimana prima", "За 1 неделю"),
+    "{n} min before": ("{n} min prima", "За {n} мин"),
     "Type the master password of your old Quire vault: your saved logins come over.": (
         "Scrivi la password principale della vecchia cassaforte di Quire: i tuoi accessi salvati vengono portati qui.",
         "Введи мастер-пароль старого хранилища Quire: сохранённые входы перенесутся сюда."),
