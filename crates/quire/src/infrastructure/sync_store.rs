@@ -293,7 +293,14 @@ impl<'a> SyncStore<'a> {
                 "patterns": self.rows("SELECT weekday, start_min, duration_min, break_min, since, until FROM shift_patterns WHERE job_id = ? ORDER BY weekday, start_min", id.unwrap_or(-1))?,
                 "skips": self.rows("SELECT day, start_min FROM shift_skips WHERE job_id = ?", id.unwrap_or(-1))?,
             }),
-            "event" => json!({"day": c("day"), "start": c("start_min"), "end": c("end_min"), "title": c("title"), "details": c("details"), "color": c("color")}),
+            "event" => {
+                let mut v = json!({"day": c("day"), "start": c("start_min"), "end": c("end_min"), "title": c("title"), "details": c("details"), "color": c("color")});
+                // own notifications only when set => same records as python otherwise ; kotlin keeps unknown keys
+                if let Some(text) = c("alerts").as_str() {
+                    v["alerts"] = number_list(text);
+                }
+                v
+            }
             "routine" => json!({"title": c("title"), "start": c("start_min"), "color": c("color"),
                 "minutes": c("minutes").as_i64().unwrap_or(0), "weekdays": number_list(c("weekdays").as_str().unwrap_or(""))}),
             "task" => json!({"title": c("title"), "kind": c("kind"), "course": self.uid("courses", fk("course_id")), "due": c("due"),
@@ -417,7 +424,8 @@ impl<'a> SyncStore<'a> {
                 ("pays_previous_month", json!(i64::from(d.get("pays_previous_month").is_none_or(|v| truthy(Some(v)))))),
                 ("payday_since", get("payday_since"))],
             "event" => vec![("day", get("day")), ("start_min", get("start")), ("end_min", get("end")), ("title", get("title")),
-                ("details", or("details", json!(""))), ("color", or("color", json!("#8a8f98")))],
+                ("details", or("details", json!(""))), ("color", or("color", json!("#8a8f98"))),
+                ("alerts", match d.get("alerts").and_then(Value::as_array) { Some(_) => json!(joined(d.get("alerts"), &[])), None => Value::Null })],
             "routine" => vec![("title", get("title")), ("start_min", get("start")),
                 ("minutes", json!(d.get("minutes").and_then(Value::as_i64).unwrap_or(0))),
                 ("weekdays", json!(joined(d.get("weekdays"), &[0, 1, 2, 3, 4, 5, 6]))), ("color", or("color", json!("#f5a524")))],

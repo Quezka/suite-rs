@@ -11,6 +11,25 @@ use super::i18n::t;
 use crate::application::planner::EventInput;
 use crate::application::services::Services;
 use crate::domain::model::COURSE_COLORS;
+use super::i18n::tf;
+
+const ALERT_CHOICES: [i32; 9] = [0, 5, 10, 15, 30, 60, 120, 1440, 10_080];
+
+/// "10 minutes before" ; odd values (other device) -> "{n} min before"
+pub fn alert_label(m: i32) -> String {
+    match m {
+        0 => t("At the start"),
+        5 => t("5 minutes before"),
+        10 => t("10 minutes before"),
+        15 => t("15 minutes before"),
+        30 => t("30 minutes before"),
+        60 => t("1 hour before"),
+        120 => t("2 hours before"),
+        1440 => t("1 day before"),
+        10_080 => t("1 week before"),
+        n => tf("{n} min before", &[("n", &n.to_string())]),
+    }
+}
 
 pub struct EventDialog {
     id: Option<i64>,
@@ -23,6 +42,8 @@ pub struct EventDialog {
     color: String,
     details: String,
     quiet: bool,
+    /// own notifications (minutes before) ; None = reminder setting
+    alerts: Option<Vec<i32>>,
     picking_day: bool,
     error: String,
 }
@@ -37,7 +58,7 @@ pub enum Outcome {
 impl EventDialog {
     pub fn new_at(day: NaiveDate, start: i32) -> Self {
         Self { id: None, title: String::new(), day, start, end: (start + 60).min(24 * 60 - 1), all_day: false, milestone: false,
-            color: "#8a8f98".into(), details: String::new(), quiet: false, picking_day: false, error: String::new() }
+            color: "#8a8f98".into(), details: String::new(), quiet: false, alerts: None, picking_day: false, error: String::new() }
     }
 
     pub fn edit(s: &Services, id: i64) -> Option<Self> {
@@ -45,8 +66,66 @@ impl EventDialog {
         let all_day = e.time.start == 0 && e.time.end == 24 * 60;
         let milestone = e.time.end - e.time.start == crate::domain::model::MILESTONE_MINUTES;
         let quiet = crate::application::quiet::marked_quiet(&e.title, &e.details);
-        Some(Self { id: Some(id), title: e.title, day: e.day, start: e.time.start, end: e.time.end, all_day, milestone, quiet,
+        Some(Self { id: Some(id), alerts: e.alerts, title: e.title, day: e.day, start: e.time.start, end: e.time.end, all_day, milestone, quiet,
             color: e.color, details: crate::application::quiet::with_quiet_mark(&e.details, false), picking_day: false, error: String::new() })
+    }
+
+    /// gcal-like: this event's notifications ; untouched = the reminder setting
+    fn alerts_ui(&mut self, ui: &mut egui::Ui, th: &Tokens, s: &Services) {
+        ui.add_space(6.0);
+        ui.label(w::text(t("Notifications"), 15.0, th.muted, Weight::Medium));
+        match &self.alerts {
+            None => {
+                let line = match s.reminders.settings().minutes_before {
+                    Some(m) => tf("Default: {when}", &[("when", &alert_label(m))]),
+                    None => t("Default: reminders are off"),
+                };
+                ui.label(w::text(line, 15.0, th.text, Weight::Regular));
+            }
+            Some(list) if list.is_empty() => {
+                ui.label(w::text(t("No notifications"), 15.0, th.text, Weight::Regular));
+            }
+            Some(list) => {
+                let mut gone = None;
+                for (i, m) in list.iter().enumerate() {
+                    ui.horizontal(|ui| {
+                        let (bell, _) = ui.allocate_exact_size(Vec2::splat(22.0), Sense::hover());
+                        quezka_kit::icons::icon(ui.painter(), bell, "bell", false, th.muted);
+                        ui.label(w::text(alert_label(*m), 15.0, th.text, Weight::Medium));
+                        if w::icon_anchor(ui, th, "x", &t("Remove")).clicked() {
+                            gone = Some(i);
+                        }
+                    });
+                }
+                if let Some(i) = gone {
+                    if let Some(l) = self.alerts.as_mut() {
+                        l.remove(i);
+                    }
+                }
+            }
+        }
+        ui.horizontal(|ui| {
+            let mut add = None;
+            let r = f::select(ui, th, "event-alert-add", &t("Add notification"), 230.0, |ui| {
+                for m in ALERT_CHOICES {
+                    if f::select_item(ui, th, &alert_label(m), false) {
+                        add = Some(m);
+                    }
+                }
+            });
+            let _ = r;
+            if let Some(m) = add {
+                let mut list = self.alerts.clone().unwrap_or_else(|| s.reminders.settings().minutes_before.into_iter().collect());
+                if !list.contains(&m) {
+                    list.push(m);
+                    list.sort_unstable();
+                }
+                self.alerts = Some(list);
+            }
+            if self.alerts.is_some() && f::inline_button(ui, th, &t("Use default"), Kind::Text) {
+                self.alerts = None;
+            }
+        });
     }
 
     pub fn ui(&mut self, ctx: &egui::Context, th: &Tokens, s: &Services) -> Outcome {
@@ -119,6 +198,9 @@ impl EventDialog {
             });
             ui.add_space(6.0);
             f::area(ui, th, &t("Details"), &mut self.details, &t("Details (optional)"), 3);
+            if !self.all_day {
+                self.alerts_ui(ui, th, s);
+            }
             ui.horizontal(|ui| {
                 if f::checkbox(ui, th, self.quiet) {
                     self.quiet = !self.quiet;
@@ -145,7 +227,8 @@ impl EventDialog {
             Some(1) => return Outcome::Closed,
             Some(_) => {
                 let data = EventInput { day: self.day, start: self.start, end: self.end, title: self.title.clone(),
-                    details: crate::application::quiet::with_quiet_mark(&self.details, self.quiet), color: self.color.clone(), all_day: self.all_day, milestone: self.milestone };
+                    details: crate::application::quiet::with_quiet_mark(&self.details, self.quiet), color: self.color.clone(), all_day: self.all_day, milestone: self.milestone,
+                    alerts: self.alerts.clone() };
                 match s.planner.save_event(self.id, &data) {
                     Ok(_) => return Outcome::Closed,
                     Err(e) => self.error = t(&e.to_string()),
