@@ -17,6 +17,8 @@ pub struct Alerts {
     last_second: f64,
     /// android: alarms.json as last written (rewrite only on change)
     alarms_written: String,
+    /// android: bedside.json (vesper clock feed) as last written
+    bedside_written: String,
 }
 
 fn kind_name(k: ItemKind) -> String {
@@ -62,8 +64,13 @@ impl Alerts {
         }).collect();
         let text = serde_json::Value::Array(list).to_string();
         if text != self.alarms_written {
-            super::files::write_alarms(&text);
+            super::files::write_android_file("alarms.json", &text);
             self.alarms_written = text;
+        }
+        let feed = super::bedside::snapshot(s);
+        if feed != self.bedside_written {
+            super::files::write_android_file("bedside.json", &feed);
+            self.bedside_written = feed;
         }
     }
 
