@@ -16,6 +16,8 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "0.1.0"
+        // only the ABIs the Rust lib is built for (tesseract4android brings x86 + armeabi-v7a too)
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
     }
 
     signingConfigs {
