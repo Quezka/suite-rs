@@ -109,7 +109,12 @@ fn applying_the_phones_records_gives_the_same_tables() {
     let want = &all["applied"];
     for s in SYNCED {
         // meals: python columns only (rust adds nutrition, null here)
-        let columns = if s.table == "meals" { "id, day, slot, title, ingredients, prep_day" } else { "*" };
+        // events: python columns only (rust adds own alerts, null here)
+        let columns = match s.table {
+            "meals" => "id, day, slot, title, ingredients, prep_day",
+            "events" => "id, day, start_min, end_min, title, details, color, uid, modified, dirty",
+            _ => "*",
+        };
         let ours = table(&db, &format!("SELECT {columns} FROM {} ORDER BY rowid", s.table));
         assert_eq!(Value::Array(ours), want[s.table], "table {}", s.table);
     }
