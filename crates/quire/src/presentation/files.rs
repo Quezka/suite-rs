@@ -27,7 +27,7 @@ pub fn pick_picture() -> Option<PathBuf> {
 /// android: opens the system picker ; the file arrives later through `take_picked`
 #[cfg(target_os = "android")]
 pub fn pick_picture() -> Option<PathBuf> {
-    quezka_kit::android::activity_call("pickPicture");
+    quezka_kit::android::start_activity("io.github.quezka.quirers.PickActivity");
     None
 }
 

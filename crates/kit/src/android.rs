@@ -178,26 +178,15 @@ pub fn notify(channel: &str, title: &str, body: &str) -> bool {
     .is_some()
 }
 
-/// Calls a no-argument method of the app's own activity (a `GameActivity` subclass with extra methods).
-pub fn activity_call(method: &str) -> bool {
+/// Starts one of the app's own activities by class name (e.g. a small Java helper activity in the shell).
+pub fn start_activity(class: &str) -> bool {
     with_activity(|env, activity| {
-        let name = jni::strings::JNIString::from(method);
-        env.call_method(activity, &name, jni_sig!("()V"), &[])?;
+        let intent = env.new_object(jni_str!("android/content/Intent"), jni_sig!("()V"), &[])?;
+        let name = env.new_string(class)?;
+        env.call_method(&intent, jni_str!("setClassName"), jni_sig!("(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;"),
+            &[JValue::Object(activity), JValue::Object(&name)])?;
+        env.call_method(activity, jni_str!("startActivity"), jni_sig!("(Landroid/content/Intent;)V"), &[JValue::Object(&intent)])?;
         Ok(())
     })
     .is_some()
-}
-
-/// Calls a no-argument activity method that returns a String (`None` = null | no such method).
-pub fn activity_string(method: &str) -> Option<String> {
-    with_activity(|env, activity| {
-        let name = jni::strings::JNIString::from(method);
-        let value = env.call_method(activity, &name, jni_sig!("()Ljava/lang/String;"), &[])?.l()?;
-        if value.is_null() {
-            return Ok(None);
-        }
-        let s = jni::objects::JString::cast_local(env, value)?;
-        Ok(Some(s.try_to_string(env)?))
-    })
-    .flatten()
 }
