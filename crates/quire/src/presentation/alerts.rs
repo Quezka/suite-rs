@@ -15,6 +15,8 @@ const EVERY: f64 = 30.0;
 pub struct Alerts {
     next: f64,
     last_second: f64,
+    /// android: alarms.json as last written (rewrite only on change)
+    alarms_written: String,
 }
 
 fn kind_name(k: ItemKind) -> String {
@@ -50,6 +52,21 @@ pub fn reminder_body(r: &Reminder) -> String {
 }
 
 impl Alerts {
+    /// android: next 3 days of reminders -> `alarms.json` ; java `Alarms` sets AlarmManager from it when the app pauses
+    fn write_alarms(&mut self, s: &Services) {
+        let Ok(coming) = s.reminders.coming(72) else { return };
+        let list: Vec<serde_json::Value> = coming.iter().take(60).filter_map(|(at, r)| {
+            use chrono::TimeZone;
+            let ms = chrono::Local.from_local_datetime(at).earliest()?.timestamp_millis();
+            Some(serde_json::json!({"at": ms, "title": reminder_title(r), "body": reminder_body(r)}))
+        }).collect();
+        let text = serde_json::Value::Array(list).to_string();
+        if text != self.alarms_written {
+            super::files::write_alarms(&text);
+            self.alarms_written = text;
+        }
+    }
+
     pub fn tick(&mut self, ctx: &egui::Context, s: &Services) {
         let now = ctx.input(|i| i.time);
         let notify = |title: &str, body: &str| s.notifier.notify(title, body);
@@ -72,7 +89,13 @@ impl Alerts {
         self.next = now + EVERY;
         let _ = s.quiet.tick();
         for r in s.reminders.due().unwrap_or_default() {
-            notify(&reminder_title(&r), &reminder_body(&r));
+            // android: system alarms show them (also with the app closed) => not twice
+            if !cfg!(target_os = "android") {
+                notify(&reminder_title(&r), &reminder_body(&r));
+            }
+        }
+        if cfg!(target_os = "android") {
+            self.write_alarms(s);
         }
         if let Ok(Some(line)) = s.water.reminder() {
             let (drunk, goal) = line.split_once('/').unwrap_or((&line, ""));
