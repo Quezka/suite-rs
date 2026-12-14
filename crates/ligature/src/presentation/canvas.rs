@@ -45,8 +45,8 @@ pub const MAX_ZOOM: f32 = 4.0;
 /// screen px per scene px @ zoom 100% ; scene fonts = python (13/12/11 px) -> too small on screen <- user low vision
 /// export + file geometry same ; only screen bigger
 pub const SCREEN_SCALE: f32 = 1.25;
-/// fit never below this zoom <- text unreadable ; rest = pan/scroll
-pub const FIT_MIN_ZOOM: f32 = 0.9;
+/// fit = whole diagram in view (user expects it) ; floor only stops dot-size text
+pub const FIT_MIN_ZOOM: f32 = 0.6;
 
 pub struct Canvas {
     pub zoom: f32,
