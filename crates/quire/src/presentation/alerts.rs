@@ -114,7 +114,7 @@ impl Alerts {
         for r in s.reminders.due().unwrap_or_default() {
             // android: system alarms show them (also with the app closed) => not twice
             if !cfg!(target_os = "android") {
-                notify(&reminder_title(&r), &reminder_body(&r));
+                s.notifier.alert(&reminder_title(&r), &reminder_body(&r));
             }
         }
         if cfg!(target_os = "android") {

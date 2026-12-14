@@ -445,6 +445,10 @@ pub trait MealRepository {
 /// a desktop notification (the system's own)
 pub trait Notifier {
     fn notify(&self, title: &str, body: &str);
+    /// an event reminder: must get through (sound, stays up, passes do not disturb)
+    fn alert(&self, title: &str, body: &str) {
+        self.notify(title, body);
+    }
 }
 
 /// the diagram app (ligature) that edits diagram pictures in place (= python `infrastructure/ligature.LigatureApp`)

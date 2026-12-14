@@ -39,6 +39,17 @@ pub fn play_chime() {
 
 impl Notifier for SystemNotifier {
     fn notify(&self, title: &str, body: &str) {
+        self.post(title, body, false);
+    }
+
+    fn alert(&self, title: &str, body: &str) {
+        self.post(title, body, true);
+    }
+}
+
+impl SystemNotifier {
+    /// `urgent` = event reminder: windows reminder toast (stays up), linux critical (shown under do not disturb)
+    fn post(&self, title: &str, body: &str, urgent: bool) {
         let sound = self.settings.get(CHIME_SETTING).as_deref() != Some("0");
         #[cfg(windows)]
         {
@@ -46,16 +57,20 @@ impl Notifier for SystemNotifier {
             if !sound {
                 toast = toast.sound(None);
             }
+            if urgent {
+                toast = toast.scenario(tauri_winrt_notification::Scenario::Reminder);
+            }
             let _ = toast.show();
         }
         #[cfg(target_os = "android")]
         {
-            let _ = sound; // channel's own sound
+            let _ = (sound, urgent); // channel's own sound ; reminders = kotlin shell alarms
             quezka_kit::android::notify("Quire", title, body);
         }
         #[cfg(all(not(windows), not(target_os = "android")))]
         {
-            let _ = Command::new("notify-send").args(["--app-name=Quire", "--icon=io.github.quezka.Quire", "--hint=boolean:suppress-sound:true", title, body])
+            let urgency = if urgent { "--urgency=critical" } else { "--urgency=normal" };
+            let _ = Command::new("notify-send").args(["--app-name=Quire", "--icon=io.github.quezka.Quire", "--hint=boolean:suppress-sound:true", urgency, title, body])
                 .stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null()).spawn();
             if sound {
                 play_chime();
