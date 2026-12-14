@@ -1,6 +1,6 @@
 [package]
 name = "quay"
-version = "0.9.4"
+version = "0.10.0"
 description = "Installs and updates the Quezka suite from its GitHub releases."
 edition.workspace = true
 license.workspace = true

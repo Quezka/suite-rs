@@ -1,6 +1,6 @@
 [package]
 name = "stagno"
-version = "0.10.0"
+version = "0.11.0"
 description = "Stagno: the DuckNet browser (DUCK/1, not HTTP). Rust rewrite of the Python app."
 edition.workspace = true
 license.workspace = true
