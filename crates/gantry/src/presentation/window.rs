@@ -469,7 +469,7 @@ impl GantryWindow {
             let zooms = [("day", "Days"), ("week", "Weeks"), ("month", "Months"), ("quarter", "Quarters")];
             let font = egui::FontId::new(15.0, quezka_kit::fonts::Weight::Medium.family());
             let group_w: f32 = zooms.iter().map(|(_, l)| ui.painter().layout_no_wrap(t(l), font.clone(), th.text).size().x + 30.0 + ui.spacing().item_spacing.x).sum::<f32>() + 16.0;
-            if ui.available_width() < group_w {
+            if ui.available_size_before_wrap().x < group_w {
                 ui.end_row();
             }
             for (key, label) in zooms {
