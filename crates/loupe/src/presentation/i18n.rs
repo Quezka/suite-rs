@@ -19,6 +19,7 @@ const MESSAGES: &[(&str, &str, &str)] = &[
     ("On the laptop, open Loupe, pick this computer and type this code:", "Sul portatile apri Loupe, scegli questo computer e scrivi questo codice:", "На ноутбуке открой Loupe, выбери этот компьютер и введи код:"),
     ("Be the second screen of", "Fai da secondo schermo a", "Стать вторым экраном для"),
     ("Code", "Codice", "Код"),
+    ("Couldn't do that", "Non è stato possibile", "Не получилось"),
     ("Connect", "Collega", "Подключить"),
     ("Showing the other screen. Leave full screen with Ctrl+Alt+Enter.", "Stai mostrando l'altro schermo. Esci dallo schermo intero con Ctrl+Alt+Invio.", "Показывается другой экран. Выйти из полноэкранного режима: Ctrl+Alt+Enter."),
     ("No computer is sharing its screen yet.", "Nessun computer condivide ancora lo schermo.", "Пока никто не делится экраном."),
