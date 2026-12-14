@@ -7,8 +7,8 @@ use super::i18n;
 use super::shapes::{hex, p, px, r, Align, Measure, Rgba, Shape, Stroke, P, R};
 use crate::application::records::{DepKind, ProjectRecord, TaskRecord};
 
-pub const ROW: f32 = 34.0;
-pub const HEADER: f32 = 46.0;
+pub const ROW: f32 = 38.0;
+pub const HEADER: f32 = 52.0;
 pub const BAR: f32 = 18.0;
 pub const LABEL_PAD: f32 = 8.0;
 pub const MIN_PPD: f32 = 1.0;
@@ -76,6 +76,12 @@ pub struct Palette {
 
 fn alpha(c: Rgba, a: f32) -> Rgba {
     [c[0], c[1], c[2], (a * 255.0).round() as u8]
+}
+
+/// opaque blend: `t` = share of `b`
+fn mix(a: Rgba, b: Rgba, t: f32) -> Rgba {
+    let m = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
+    [m(a[0], b[0]), m(a[1], b[1]), m(a[2], b[2]), 255]
 }
 
 fn darker(c: Rgba) -> Rgba {
@@ -236,7 +242,8 @@ pub fn body(record: &ProjectRecord, rows: &[&TaskRecord], tl: &Timeline, pal: &P
                 out.push(Shape::Poly { points: vec![p(x, body.top()), p(x + sign * 7.0, body.top()), p(x, body.bottom() + 6.0)], fill: Some(color), stroke: None });
             }
         } else {
-            let fill = alpha(base, if pal.dark { 0.45 } else { 0.38 });
+            // dark: opaque mix toward surface <- 45% alpha read muddy brown
+            let fill = if pal.dark { mix(base, pal.surface, 0.55) } else { alpha(base, 0.38) };
             out.push(Shape::Rect { rect, radius: 6.0, fill: Some(fill), stroke: None });
             if shown > 0 {
                 let w = rect.w * shown as f32 / 100.0;
@@ -265,10 +272,14 @@ pub fn body(record: &ProjectRecord, rows: &[&TaskRecord], tl: &Timeline, pal: &P
             out.push(Shape::Circle { c: h.center(), r: 4.0, fill: Some(pal.surface), stroke: Some(Stroke { color: pal.accent, width: 1.5, dashed: false }) });
         }
         if labels {
-            let lx = b.x1.max(b.x0) + dx + dw + LABEL_PAD + if t.milestone { 14.0 } else { 22.0 };
-            let w = m.width(px(12.0, false), &t.name) + 4.0;
-            out.push(Shape::Text { rect: r(lx, b.cy - 9.0, w, 18.0), text: t.name.clone(), font: px(12.0, false),
-                                   color: if t.summary { pal.muted } else { pal.text }, align: Align::Left, underline: false });
+            let font = px(14.0, false);
+            let w = m.width(font, &t.name) + 4.0;
+            let after = b.x1.max(b.x0) + dx + dw + LABEL_PAD + if t.milestone { 14.0 } else { 22.0 };
+            // past right edge -> label left of bar <- was clipped ("Te…")
+            let before = b.x0.min(b.x1) + dx - LABEL_PAD - w - if t.milestone { 10.0 } else { 0.0 };
+            let (lx, align) = if after + w > view.right() && before >= view.left() { (before, Align::Right) } else { (after, Align::Left) };
+            out.push(Shape::Text { rect: r(lx, b.cy - 10.0, w, 20.0), text: t.name.clone(), font,
+                                   color: if t.summary { pal.muted } else { pal.text }, align, underline: false });
         }
     }
     out
@@ -283,7 +294,7 @@ pub fn header(tl: &Timeline, rect: R, scroll: f32, pal: &Palette, today: NaiveDa
     out.push(Shape::Lines { points: vec![p(rect.left(), rect.top() + half), p(rect.right(), rect.top() + half)], stroke: line });
     let first = tl.day_at(scroll);
     let count = (rect.w / tl.ppd) as i64 + 3;
-    let (top_font, low_font) = (px(12.0, true), px(11.0, false));
+    let (top_font, low_font) = (px(14.0, true), px(13.0, false));
     let big = tl.ppd < 5.0;
     let mut prev: Option<(i32, u32)> = None;
     for i in -1..count {
