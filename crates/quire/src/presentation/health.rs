@@ -484,7 +484,9 @@ impl HealthPage {
 fn medicine_dialog(ctx: &egui::Context, th: &Tokens, s: &Services, form: &mut MedicineForm) -> bool {
     let heading = if form.id.is_some() { t("Edit medicine") } else { t("New medicine") };
     let mut action = None;
-    let out = f::dialog(ctx, th, egui::Id::new("quire-medicine-dialog"), &heading, |ui| {
+    let editing = form.id.is_some();
+    let error = form.error.clone();
+    let out = f::Dialog::new(egui::Id::new("quire-medicine-dialog"), &heading).show_with_footer(ctx, th, |ui| {
         f::field(ui, th, &t("Name"), &mut form.name, &t("e.g. Vitamin D"));
         f::field(ui, th, &t("Dose"), &mut form.dose, &t("e.g. 1 tablet"));
         f::field(ui, th, &t("Times"), &mut form.times, &t("e.g. 8:00, 20:00"));
@@ -499,15 +501,16 @@ fn medicine_dialog(ctx: &egui::Context, th: &Tokens, s: &Services, form: &mut Me
             }
         });
         f::area(ui, th, &t("Notes"), &mut form.notes, &t("Notes (optional)"), 2);
-        if !form.error.is_empty() {
-            ui.label(w::text(&form.error, 15.0, th.danger, Weight::Medium));
+    }, |ui| {
+        if !error.is_empty() {
+            ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
         }
         let mut buttons = vec![(t("Cancel"), Kind::Text), (t("Save"), Kind::Filled)];
-        if form.id.is_some() {
+        if editing {
             buttons.insert(0, (t("Delete"), Kind::Text));
         }
         let refs: Vec<(&str, Kind)> = buttons.iter().map(|(l, k)| (l.as_str(), *k)).collect();
-        action = f::dialog_buttons(ui, th, &refs).map(|i| if form.id.is_some() { i } else { i + 1 });
+        action = f::dialog_buttons(ui, th, &refs).map(|i| if editing { i } else { i + 1 });
     });
     match action {
         Some(0) => {

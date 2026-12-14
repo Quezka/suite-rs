@@ -58,7 +58,8 @@ impl JobDetails {
     fn ui(&mut self, ctx: &egui::Context, th: &Tokens, s: &Services) -> bool {
         let mut action = None;
         let heading = self.job.name.clone();
-        let out = f::dialog(ctx, th, egui::Id::new("quire-job-details"), &heading, |ui| {
+        let error = self.error.clone();
+        let out = f::Dialog::new(egui::Id::new("quire-job-details"), &heading).show_with_footer(ctx, th, |ui| {
             ui.label(w::text(t("Weekly schedule"), 17.0, th.text, Weight::SemiBold));
             let mut remove = None;
             for (i, r) in self.rows.iter_mut().enumerate() {
@@ -137,8 +138,9 @@ impl JobDetails {
             } else {
                 percent(ui, &t("Withheld"), &mut self.job.deductions);
             }
-            if !self.error.is_empty() {
-                ui.label(w::text(&self.error, 15.0, th.danger, Weight::Medium));
+        }, |ui| {
+            if !error.is_empty() {
+                ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
             }
             action = f::dialog_buttons(ui, th, &[(&t("Cancel"), Kind::Text), (&t("Save"), Kind::Filled)]);
         });

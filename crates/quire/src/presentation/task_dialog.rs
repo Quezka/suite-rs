@@ -51,7 +51,9 @@ impl TaskDialog {
         let today = s.planner.today();
         let courses = s.timetable.courses().unwrap_or_default();
         let mut action = None;
-        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-task-dialog"), &heading, |ui| {
+        let editing = self.id.is_some();
+        let error = self.error.clone();
+        let out = f::Dialog::new(egui::Id::NULL.with("quire-task-dialog"), &heading).show_with_footer(ctx, th, |ui| {
             f::field(ui, th, &t("Title"), &mut self.input.title, &t("What needs doing?"));
             ui.add_space(8.0);
             ui.label(w::text(t("Type"), 15.0, th.muted, Weight::Medium));
@@ -103,15 +105,16 @@ impl TaskDialog {
                     ui.label(w::text(t("Done"), 15.0, th.text, Weight::Medium));
                 });
             }
-            if !self.error.is_empty() {
-                ui.label(w::text(&self.error, 15.0, th.danger, Weight::Medium));
+        }, |ui| {
+            if !error.is_empty() {
+                ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
             }
             let mut buttons = vec![(t("Cancel"), Kind::Text), (t("Save"), Kind::Filled)];
-            if self.id.is_some() {
+            if editing {
                 buttons.insert(0, (t("Delete"), Kind::Text));
             }
             let refs: Vec<(&str, Kind)> = buttons.iter().map(|(l, k)| (l.as_str(), *k)).collect();
-            action = f::dialog_buttons(ui, th, &refs).map(|i| if self.id.is_some() { i } else { i + 1 });
+            action = f::dialog_buttons(ui, th, &refs).map(|i| if editing { i } else { i + 1 });
         });
         match action {
             Some(0) => {

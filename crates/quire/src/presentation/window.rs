@@ -143,7 +143,7 @@ impl QuireWindow {
         let pressed = |m: Modifiers, k: Key| ctx.input_mut(|i| i.consume_key(m, k));
         for (key, which) in [(Key::W, "shift"), (Key::E, "event"), (Key::C, "courses")] {
             if pressed(shift, key) {
-                self.page = Page::Week;
+                self.go(Page::Week);
                 self.week.open_editor(&self.services, which);
             }
         }
@@ -154,22 +154,22 @@ impl QuireWindow {
             }
         }
         if pressed(Modifiers::COMMAND, Key::Comma) {
-            self.page = Page::Settings;
+            self.go(Page::Settings);
         }
         if pressed(Modifiers::COMMAND, Key::D) {
-            self.page = Page::Today;
+            self.go(Page::Today);
             self.today.jump_today(&self.services);
         }
         if pressed(Modifiers::COMMAND, Key::R) {
-            self.page = Page::School;
+            self.go(Page::School);
             self.school.start_sync(&self.services);
         }
         if pressed(Modifiers::COMMAND, Key::F) {
-            self.page = Page::Notes;
+            self.go(Page::Notes);
             self.notes.focus_search = true;
         }
         if self.page != Page::Notes && pressed(Modifiers::COMMAND, Key::N) {
-            self.page = Page::Notes; // notes page itself makes the note on Ctrl+N
+            self.go(Page::Notes); // notes page itself makes the note on Ctrl+N
             self.notes.new_note(&self.services);
         }
         if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::I)) {
@@ -177,12 +177,12 @@ impl QuireWindow {
             self.ideas.focus_entry = true;
         }
         if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::T)) {
-            self.page = Page::Tasks;
+            self.go(Page::Tasks);
             self.tasks.new_task(self.services.planner.today());
         }
         for (i, key) in [Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8, Key::Num9].into_iter().enumerate() {
             if ctx.input_mut(|inp| inp.consume_key(Modifiers::COMMAND, key)) {
-                self.page = PAGES[i].0;
+                self.go(PAGES[i].0);
             }
         }
     }
@@ -253,7 +253,7 @@ impl QuireWindow {
                 quezka_kit::fonts::Weight::SemiBold.font(12.5), if on { th.text } else { th.muted });
             if r.clicked() {
                 match page {
-                    Some(pg) => { self.page = pg; self.more = false; }
+                    Some(pg) => { self.go(pg); self.more = false; }
                     None => self.more = !self.more,
                 }
             }
@@ -276,7 +276,7 @@ impl QuireWindow {
                 p.text(egui::pos2(rect.left() + 56.0, rect.center().y), egui::Align2::LEFT_CENTER, t(name),
                     quezka_kit::fonts::Weight::SemiBold.font(17.0), th.text);
                 if r.clicked() {
-                    self.page = *page;
+                    self.go(*page);
                     self.more = false;
                 }
             }
@@ -307,13 +307,7 @@ impl QuireWindow {
                 w::nav_item(ui, th, glyph, &t(name), chosen)
             };
             if tapped {
-                if self.page == Page::Today {
-                    self.today.flush_journal(&self.services);
-                }
-                if self.page == Page::Notes {
-                    self.notes.flush(&self.services);
-                }
-                self.page = page;
+                self.go(page);
             }
         }
         });
@@ -351,6 +345,17 @@ impl QuireWindow {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| self.ideas.ui(ui, th, &self.services, count));
             }
         }
+    }
+
+    /// page switch: leaving page flushes unsaved journal | note first (sidebar, bottom bar, more, keys)
+    fn go(&mut self, page: Page) {
+        if self.page == Page::Today && page != Page::Today {
+            self.today.flush_journal(&self.services);
+        }
+        if self.page == Page::Notes && page != Page::Notes {
+            self.notes.flush(&self.services);
+        }
+        self.page = page;
     }
 
     /// before quit: unsaved day notes

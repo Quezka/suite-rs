@@ -186,7 +186,9 @@ impl MealForm {
     fn ui(&mut self, ctx: &egui::Context, th: &Tokens, s: &Services) -> bool {
         let heading = if self.id.is_some() { t("Edit meal") } else { t("New meal") };
         let mut action = None;
-        let out = f::dialog(ctx, th, egui::Id::new("quire-meal-dialog"), &heading, |ui| {
+        let editing = self.id.is_some();
+        let error = self.error.clone();
+        let out = f::Dialog::new(egui::Id::new("quire-meal-dialog"), &heading).show_with_footer(ctx, th, |ui| {
             ui.label(w::text(day_label(self.day), 15.0, th.muted, Weight::SemiBold));
             f::field(ui, th, &t("Meal"), &mut self.title, &t("e.g. Pasta with tomatoes"));
             ui.horizontal_wrapped(|ui| {
@@ -232,15 +234,16 @@ impl MealForm {
                     }
                 });
             }
-            if !self.error.is_empty() {
-                ui.label(w::text(&self.error, 15.0, th.danger, Weight::Medium));
+        }, |ui| {
+            if !error.is_empty() {
+                ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
             }
             let mut buttons = vec![(t("Cancel"), Kind::Text), (t("Save"), Kind::Filled)];
-            if self.id.is_some() {
+            if editing {
                 buttons.insert(0, (t("Delete"), Kind::Text));
             }
             let refs: Vec<(&str, Kind)> = buttons.iter().map(|(l, k)| (l.as_str(), *k)).collect();
-            action = f::dialog_buttons(ui, th, &refs).map(|i| if self.id.is_some() { i } else { i + 1 });
+            action = f::dialog_buttons(ui, th, &refs).map(|i| if editing { i } else { i + 1 });
         });
         match action {
             Some(0) => {
@@ -638,7 +641,8 @@ impl GoalForm {
     /// true = closed
     fn ui(&mut self, ctx: &egui::Context, th: &Tokens, s: &Services) -> bool {
         let mut action = None;
-        let out = f::dialog(ctx, th, egui::Id::new("quire-goal-dialog"), &t("Daily goal"), |ui| {
+        let error = self.error.clone();
+        let out = f::Dialog::new(egui::Id::new("quire-goal-dialog"), &t("Daily goal")).show_with_footer(ctx, th, |ui| {
             ui.label(w::text(t("Work it out"), 16.0, th.text, Weight::SemiBold));
             ui.horizontal(|ui| {
                 for (label, v) in [(t("Weight kg"), &mut self.weight), (t("Height cm"), &mut self.height), (t("Age"), &mut self.age)] {
@@ -696,8 +700,9 @@ impl GoalForm {
                 }
             });
             ui.label(w::text(t("A rough guide, not medical advice."), 13.0, th.muted, Weight::Regular));
-            if !self.error.is_empty() {
-                ui.label(w::text(&self.error, 15.0, th.danger, Weight::Medium));
+        }, |ui| {
+            if !error.is_empty() {
+                ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
             }
             action = f::dialog_buttons(ui, th, &[(&t("Remove goal"), Kind::Text), (&t("Cancel"), Kind::Text), (&t("Save"), Kind::Filled)]);
         });

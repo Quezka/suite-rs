@@ -90,7 +90,9 @@ impl CoursesDialog {
         let courses = s.timetable.courses().unwrap_or_default();
         let mut action = None;
         let mut pick = None;
-        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-courses"), &t("Courses & class times"), |ui| {
+        let editing = self.chosen.is_some();
+        let error = self.error.clone();
+        let out = f::Dialog::new(egui::Id::NULL.with("quire-courses"), &t("Courses & class times")).show_with_footer(ctx, th, |ui| {
             ui.horizontal_wrapped(|ui| {
                 for c in &courses {
                     if w::filter_chip(ui, th, &c.name, self.chosen == c.id) {
@@ -139,10 +141,11 @@ impl CoursesDialog {
                 let (d, a, b) = last.map(|(d, a, b)| ((d + 1) % 7, a, b)).unwrap_or((0, 8 * 60, 9 * 60));
                 self.input.slots.push(SlotInput { weekday: d, start: a, end: b, room: String::new() });
             }
-            if !self.error.is_empty() {
-                ui.label(w::text(&self.error, 15.0, th.danger, Weight::Medium));
+        }, |ui| {
+            if !error.is_empty() {
+                ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
             }
-            action = buttons(ui, th, self.chosen.is_some());
+            action = buttons(ui, th, editing);
         });
         if let Some(id) = pick {
             self.pick(s, id);
@@ -193,7 +196,9 @@ impl RoutineDialog {
     pub fn ui(&mut self, ctx: &egui::Context, th: &Tokens, s: &Services) -> Outcome {
         let heading = if self.id.is_some() { t("Edit routine") } else { t("New routine") };
         let mut action = None;
-        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-routine"), &heading, |ui| {
+        let editing = self.id.is_some();
+        let error = self.error.clone();
+        let out = f::Dialog::new(egui::Id::NULL.with("quire-routine"), &heading).show_with_footer(ctx, th, |ui| {
             f::field(ui, th, &t("Title"), &mut self.input.title, &t("e.g. Wake up"));
             ui.horizontal(|ui| {
                 ui.label(w::text(t("Time"), 15.0, th.muted, Weight::Medium));
@@ -221,10 +226,11 @@ impl RoutineDialog {
             });
             ui.label(w::text(t("Colour"), 15.0, th.muted, Weight::Medium));
             colour_row(ui, th, &mut self.input.color);
-            if !self.error.is_empty() {
-                ui.label(w::text(&self.error, 15.0, th.danger, Weight::Medium));
+        }, |ui| {
+            if !error.is_empty() {
+                ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
             }
-            action = buttons(ui, th, self.id.is_some());
+            action = buttons(ui, th, editing);
         });
         match action {
             Some(0) => {
@@ -276,7 +282,9 @@ impl JobsDialog {
         let jobs = s.work.jobs().unwrap_or_default();
         let mut action = None;
         let mut pick = None;
-        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-jobs"), &t("Jobs & work schedule"), |ui| {
+        let editing = self.chosen.is_some();
+        let error = self.error.clone();
+        let out = f::Dialog::new(egui::Id::NULL.with("quire-jobs"), &t("Jobs & work schedule")).show_with_footer(ctx, th, |ui| {
             ui.horizontal_wrapped(|ui| {
                 for j in &jobs {
                     if w::filter_chip(ui, th, &j.name, self.chosen == j.id) {
@@ -295,10 +303,11 @@ impl JobsDialog {
             ui.label(w::text(t("Colour"), 15.0, th.muted, Weight::Medium));
             colour_row(ui, th, &mut self.job.color);
             ui.label(w::text(t("Weekly schedule, contract and taxes are on the Work page (coming to this version)."), 13.0, th.muted, Weight::Regular));
-            if !self.error.is_empty() {
-                ui.label(w::text(&self.error, 15.0, th.danger, Weight::Medium));
+        }, |ui| {
+            if !error.is_empty() {
+                ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
             }
-            action = buttons(ui, th, self.chosen.is_some());
+            action = buttons(ui, th, editing);
         });
         if let Some(id) = pick {
             self.pick(s, id);
@@ -363,7 +372,9 @@ impl ShiftDialog {
         let jobs = s.work.jobs().unwrap_or_default();
         let today = s.planner.today();
         let mut action = None;
-        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-shift"), &heading, |ui| {
+        let editing = self.id.is_some();
+        let error = self.error.clone();
+        let out = f::Dialog::new(egui::Id::NULL.with("quire-shift"), &heading).show_with_footer(ctx, th, |ui| {
             ui.horizontal_wrapped(|ui| {
                 for j in &jobs {
                     if w::filter_chip(ui, th, &j.name, Some(self.input.job_id) == j.id) {
@@ -394,10 +405,11 @@ impl ShiftDialog {
                 }
             });
             f::area(ui, th, &t("Notes"), &mut self.input.notes, "", 2);
-            if !self.error.is_empty() {
-                ui.label(w::text(&self.error, 15.0, th.danger, Weight::Medium));
+        }, |ui| {
+            if !error.is_empty() {
+                ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
             }
-            action = buttons(ui, th, self.id.is_some());
+            action = buttons(ui, th, editing);
         });
         match action {
             Some(0) => {

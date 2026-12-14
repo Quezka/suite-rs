@@ -336,10 +336,14 @@ impl NotesPage {
                 });
                 for n in &g.notes {
                     let glyph = if n.pinned { "pin" } else { "notes" };
-                    if w::list_row_marked(ui, th, glyph, &n.title, &n.snippet, false, open == Some(n.id)) && open != Some(n.id) {
-                        self.flush(s);
-                        self.load(s, n.id);
-                        self.preview = false;
+                    if w::list_row_marked(ui, th, glyph, &n.title, &n.snippet, false, open == Some(n.id)) {
+                        if open != Some(n.id) {
+                            self.flush(s);
+                            self.load(s, n.id);
+                            self.preview = false;
+                        }
+                        // phone: list -> editor ; same note tapped again = reopen
+                        self.phone_editor = true;
                     }
                 }
             }
