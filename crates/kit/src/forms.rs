@@ -56,16 +56,95 @@ fn caption(ui: &mut Ui, th: &Tokens, label: &str) {
 
 /// labelled 1-line field; label "" -> none
 pub fn field(ui: &mut Ui, th: &Tokens, label: &str, value: &mut String, hint: &str) -> Response {
+    line_field(ui, th, label, value, hint, Line::Plain)
+}
+
+/// `field` masked (dots) + eye button to show ; shown state kept per field
+pub fn password(ui: &mut Ui, th: &Tokens, label: &str, value: &mut String, hint: &str) -> Response {
+    line_field(ui, th, label, value, hint, Line::Password)
+}
+
+/// search field: same look as `field`, rounded pill, search icon in front, clear `x` when not empty ; no label
+pub fn search(ui: &mut Ui, th: &Tokens, value: &mut String, hint: &str) -> Response {
+    line_field(ui, th, "", value, hint, Line::Search)
+}
+
+/// kit-own tooltips (en, it, ru)
+const WORDS: crate::i18n::Messages = &[("Show", "Mostra", "Показать"), ("Hide", "Nascondi", "Скрыть"), ("Clear", "Cancella", "Очистить")];
+
+fn tr(english: &str) -> String {
+    crate::i18n::translate(WORDS, crate::i18n::language(), english)
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Line {
+    Plain,
+    Password,
+    Search,
+}
+
+/// small round icon button inside a field (clear, show password)
+fn field_icon(ui: &mut Ui, th: &Tokens, glyph: &'static str, filled: bool, tip: &str) -> bool {
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(36.0), Sense::click());
+    crate::widgets::state_layer(ui, &response, rect, CornerRadius::same(18), th.text);
+    icon(&ui.painter_at(rect), Rect::from_center_size(rect.center(), Vec2::splat(20.0)), glyph, filled, th.muted);
+    response.on_hover_text(tip).clicked()
+}
+
+fn line_field(ui: &mut Ui, th: &Tokens, label: &str, value: &mut String, hint: &str, kind: Line) -> Response {
     caption(ui, th, label);
     let id = ui.next_auto_id();
-    let focused = ui.memory(|m| m.has_focus(id.with("edit")));
-    let inner = field_frame(th, focused, Margin::symmetric(14, 2)).show(ui, |ui| {
-        let output = egui::TextEdit::singleline(value).id(id.with("edit")).hint_text(hint).frame(egui::Frame::NONE).margin(Margin::ZERO)
-            .font(FontId::new(16.0, Weight::Regular.family())).text_color(th.text).desired_width(f32::INFINITY)
-            .min_size(Vec2::new(0.0, FIELD_HEIGHT - 4.0)).align(egui::Align2::LEFT_CENTER).show(ui);
-        crate::typing::record(ui, &output, value);
-        output.response.response
+    let edit_id = id.with("edit");
+    let focused = ui.memory(|m| m.has_focus(edit_id));
+    let shown_id = id.with("shown");
+    let mut shown: bool = ui.data(|d| d.get_temp(shown_id)).unwrap_or(false);
+    let mut frame = field_frame(th, focused, Margin { left: 14, right: 6, top: 2, bottom: 2 });
+    if kind == Line::Search {
+        // pill <- search = toolbar control, not form row
+        frame = frame.corner_radius(CornerRadius::same((FIELD_HEIGHT / 2.0) as u8)).inner_margin(Margin { left: 12, right: 6, top: 2, bottom: 2 });
+    }
+    let inner = frame.show(ui, |ui| {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 6.0;
+            if kind == Line::Search {
+                let (rect, _) = ui.allocate_exact_size(Vec2::new(22.0, FIELD_HEIGHT - 4.0), Sense::hover());
+                icon(&ui.painter_at(rect), Rect::from_center_size(rect.center(), Vec2::splat(20.0)), "search", false, th.muted);
+            }
+            let trailing = match kind {
+                Line::Plain => 0.0,
+                Line::Password => 42.0,
+                Line::Search if !value.is_empty() => 42.0,
+                Line::Search => 8.0,
+            };
+            let width = (ui.available_width() - trailing).max(40.0);
+            let output = egui::TextEdit::singleline(value).id(edit_id).hint_text(hint).frame(egui::Frame::NONE).margin(Margin::ZERO)
+                .font(FontId::new(16.0, Weight::Regular.family())).text_color(th.text).desired_width(width)
+                .password(kind == Line::Password && !shown)
+                .min_size(Vec2::new(0.0, FIELD_HEIGHT - 4.0)).align(egui::Align2::LEFT_CENTER).show(ui);
+            crate::typing::record(ui, &output, value);
+            let mut response = output.response.response;
+            match kind {
+                Line::Password => {
+                    if field_icon(ui, th, "eye", shown, &tr(if shown { "Hide" } else { "Show" })) {
+                        shown = !shown;
+                    }
+                }
+                Line::Search if !value.is_empty() => {
+                    if field_icon(ui, th, "x", false, &tr("Clear")) {
+                        value.clear();
+                        response.mark_changed();
+                        ui.memory_mut(|m| m.request_focus(edit_id));
+                    }
+                }
+                _ => {}
+            }
+            response
+        })
+        .inner
     });
+    if kind == Line::Password {
+        ui.data_mut(|d| d.insert_temp(shown_id, shown));
+    }
     ui.add_space(8.0);
     inner.inner
 }
@@ -95,8 +174,10 @@ pub fn inline_button(ui: &mut Ui, th: &Tokens, label: &str, kind: crate::widgets
         Kind::Outlined | Kind::Text => (Color32::TRANSPARENT, th.accent),
         Kind::Danger => (th.danger, if th.dark { th.bg } else { th.surface }),
     };
-    let galley = ui.painter().layout_no_wrap(label.to_string(), FontId::new(15.0, Weight::SemiBold.family()), ink);
-    let size = Vec2::new((galley.size().x + 40.0).max(72.0), FIELD_HEIGHT);
+    // shrink to 13 then wrap centred <- long it/ru labels overflowed phone width
+    let room = (ui.available_width().min(560.0) - 40.0).max(80.0);
+    let galley = crate::widgets::fit_wrap(ui, label, 15.0, 13.0, Weight::SemiBold, ink, room);
+    let size = Vec2::new((galley.size().x + 40.0).max(72.0), (galley.size().y + 22.0).max(FIELD_HEIGHT));
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     let round = CornerRadius::same(24);
     let painter = ui.painter_at(rect);
@@ -105,7 +186,7 @@ pub fn inline_button(ui: &mut Ui, th: &Tokens, label: &str, kind: crate::widgets
         painter.rect_stroke(rect.shrink(2.0), round, Stroke::new(1.2, th.border), StrokeKind::Inside);
     }
     crate::widgets::state_layer(ui, &response, rect.shrink(2.0), round, ink);
-    painter.galley(rect.center() - galley.size() / 2.0, galley, ink);
+    painter.galley(Pos2::new(rect.center().x, rect.center().y - galley.size().y / 2.0), galley, ink);
     response.clicked()
 }
 
@@ -116,22 +197,66 @@ pub struct DialogOutcome {
     pub dismissed: bool,
 }
 
-/// modal dialog: title + body; width <= `520`, fits small screens (scrolls)
+/// modal dialog: title + body; width <= `520`, fits small screens (scrolls) ; = `Dialog::new(id, title).show(..)`
 pub fn dialog(ctx: &egui::Context, th: &Tokens, id: Id, title: &str, body: impl FnOnce(&mut Ui)) -> DialogOutcome {
-    let screen = ctx.content_rect();
-    let width = (screen.width() - 32.0).clamp(240.0, 520.0);
-    let frame = Frame::new().fill(th.surface).corner_radius(CornerRadius::same(28)).inner_margin(Margin::same(24))
-        .stroke(if th.high_contrast { Stroke::new(2.0, th.border) } else { Stroke::NONE });
-    let response = egui::Modal::new(id).frame(frame).backdrop_color(Color32::from_black_alpha(if th.dark { 150 } else { 100 }))
-        .show(ctx, |ui| {
-            ui.set_width(width);
-            ui.label(text(title, 22.0, th.text, Weight::Bold));
-            ui.add_space(12.0);
-            // min_scrolled_height: centred area's available height = screen bottom - its own top => it settled at ~half
-            let tall = (screen.height() - 160.0).max(120.0);
-            egui::ScrollArea::vertical().max_height(tall).min_scrolled_height(tall).auto_shrink([false, true]).show(ui, body);
-        });
-    DialogOutcome { dismissed: response.should_close() }
+    Dialog::new(id, title).show(ctx, th, body)
+}
+
+/// modal dialog builder: `Dialog::new(id, title).max_width(960.0).show_with_footer(ctx, th, body, footer)`
+/// footer (buttons) pinned under scroll body => never scrolled off
+pub struct Dialog<'a> {
+    id: Id,
+    title: &'a str,
+    max_width: f32,
+}
+
+impl<'a> Dialog<'a> {
+    pub fn new(id: Id, title: &'a str) -> Self {
+        Self { id, title, max_width: 520.0 }
+    }
+
+    /// widest the dialog gets (default `520`) ; screen - `32` still caps it
+    pub fn max_width(mut self, max_width: f32) -> Self {
+        self.max_width = max_width;
+        self
+    }
+
+    pub fn show(self, ctx: &egui::Context, th: &Tokens, body: impl FnOnce(&mut Ui)) -> DialogOutcome {
+        self.show_inner(ctx, th, body, None::<fn(&mut Ui)>)
+    }
+
+    pub fn show_with_footer(self, ctx: &egui::Context, th: &Tokens, body: impl FnOnce(&mut Ui), footer: impl FnOnce(&mut Ui)) -> DialogOutcome {
+        self.show_inner(ctx, th, body, Some(footer))
+    }
+
+    fn show_inner(self, ctx: &egui::Context, th: &Tokens, body: impl FnOnce(&mut Ui), footer: Option<impl FnOnce(&mut Ui)>) -> DialogOutcome {
+        let screen = ctx.content_rect();
+        let width = (screen.width() - 32.0).min(self.max_width).max(240.0_f32.min(self.max_width));
+        let frame = Frame::new().fill(th.surface).corner_radius(CornerRadius::same(28)).inner_margin(Margin::same(24))
+            .stroke(if th.high_contrast { Stroke::new(2.0, th.border) } else { Stroke::NONE });
+        let content_key = self.id.with("content_h");
+        let footer_key = self.id.with("footer_h");
+        let response = egui::Modal::new(self.id).frame(frame).backdrop_color(Color32::from_black_alpha(if th.dark { 150 } else { 100 }))
+            .show(ctx, |ui| {
+                ui.set_width(width);
+                ui.label(text(self.title, 22.0, th.text, Weight::Bold));
+                ui.add_space(12.0);
+                let footer_h: f32 = if footer.is_some() { ctx.data(|d| d.get_temp(footer_key)).unwrap_or(72.0) } else { 0.0 };
+                let tall = (screen.height() - 160.0 - footer_h).max(120.0);
+                // min_scrolled_height = last content h (<= tall) <- centred area's available h ~ half screen ;
+                // old fixed `tall` left blank gap under short bodies
+                let last: f32 = ctx.data(|d| d.get_temp(content_key)).unwrap_or(tall);
+                let out = egui::ScrollArea::vertical().max_height(tall).min_scrolled_height(last.min(tall)).auto_shrink([false, true]).show(ui, body);
+                ctx.data_mut(|d| d.insert_temp(content_key, out.content_size.y));
+                if let Some(footer) = footer {
+                    let top = ui.cursor().top();
+                    footer(ui);
+                    let used = ui.min_rect().bottom() - top;
+                    ctx.data_mut(|d| d.insert_temp(footer_key, used.max(0.0)));
+                }
+            });
+        DialogOutcome { dismissed: response.should_close() }
+    }
 }
 
 /// right-aligned row of dialog buttons; last = main action -> index tapped
@@ -189,9 +314,9 @@ pub fn menu_item(ui: &mut Ui, th: &Tokens, glyph: Option<&'static str>, label: &
     clicked
 }
 
-/// square check box, `44` hit; true = tapped (caller flips)
+/// square check box, `44` hit (`48` android); true = tapped (caller flips)
 pub fn checkbox(ui: &mut Ui, th: &Tokens, on: bool) -> bool {
-    let (rect, response) = ui.allocate_exact_size(Vec2::splat(44.0), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(crate::widgets::TOUCH.max(44.0)), Sense::click());
     let painter = ui.painter_at(rect);
     if response.hovered() {
         painter.circle_filled(rect.center(), 20.0, th.hover);

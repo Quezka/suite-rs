@@ -16,6 +16,8 @@ use crate::theme::Tokens;
 const PRESS_SECONDS: f32 = 0.09;
 const MOVE_SECONDS: f32 = 0.18;
 pub const CARD_RADIUS: u8 = 20;
+/// min hit target: `40` desktop ; `48` android <- touch
+pub const TOUCH: f32 = if cfg!(target_os = "android") { 48.0 } else { 40.0 };
 
 static TAPPED: AtomicBool = AtomicBool::new(false);
 
@@ -76,6 +78,27 @@ pub fn fit(ui: &Ui, value: &str, size: f32, min_size: f32, weight: Weight, ink: 
     ui.painter().layout_job(job)
 }
 
+/// words in `width`: shrink to `min_size` first, then wrap centred (more lines, never cut)
+/// galley x centred on 0 => paint @ `Pos2::new(centre_x, top)`
+pub fn fit_wrap(ui: &Ui, value: &str, size: f32, min_size: f32, weight: Weight, ink: Color32, width: f32) -> std::sync::Arc<egui::Galley> {
+    let width = width.max(24.0);
+    let mut font_size = size;
+    loop {
+        let one = ui.painter().layout_no_wrap(value.to_string(), FontId::new(font_size, weight.family()), ink);
+        if one.size().x <= width || font_size - 0.5 < min_size {
+            break;
+        }
+        font_size -= 0.5;
+    }
+    let mut job = egui::text::LayoutJob::single_section(
+        value.to_string(),
+        egui::TextFormat::simple(FontId::new(font_size, weight.family()), ink),
+    );
+    job.wrap.max_width = width;
+    job.halign = egui::Align::Center;
+    ui.painter().layout_job(job)
+}
+
 pub fn text(value: impl Into<String>, size: f32, color: Color32, weight: Weight) -> RichText {
     RichText::new(value.into()).size(size).color(color).family(weight.family())
 }
@@ -85,23 +108,27 @@ pub fn headline(ui: &mut Ui, th: &Tokens, value: &str) {
 }
 
 pub fn title(ui: &mut Ui, th: &Tokens, value: &str) {
-    ui.label(text(value, 15.5, th.text, Weight::SemiBold));
+    ui.label(text(value, 17.0, th.text, Weight::SemiBold));
 }
 
 pub fn body(ui: &mut Ui, th: &Tokens, value: &str) {
-    ui.label(text(value, 14.0, th.muted, Weight::Regular));
+    ui.label(text(value, 16.0, th.muted, Weight::Regular));
 }
 
 pub fn small(ui: &mut Ui, th: &Tokens, value: &str) {
-    ui.label(text(value, 12.0, th.faint, Weight::Regular));
+    ui.label(text(value, 14.0, th.faint, Weight::Regular));
 }
 
 pub fn label(ui: &mut Ui, th: &Tokens, value: &str) {
-    ui.label(text(value, 13.0, th.accent, Weight::SemiBold));
+    ui.label(text(value, 14.0, th.accent, Weight::SemiBold));
     ui.add_space(6.0);
 }
 
 fn card_frame(th: &Tokens, fill: Color32) -> Frame {
+    outlined_frame(th, fill, CARD_RADIUS)
+}
+
+fn outlined_frame(th: &Tokens, fill: Color32, radius: u8) -> Frame {
     // hairline outline: card edge visible on light bg (white on near-white was ~invisible)
     let stroke = if th.high_contrast {
         Stroke::new(1.5, th.border)
@@ -111,7 +138,7 @@ fn card_frame(th: &Tokens, fill: Color32) -> Frame {
     Frame::new()
         .fill(fill)
         .stroke(stroke)
-        .corner_radius(CornerRadius::same(CARD_RADIUS))
+        .corner_radius(CornerRadius::same(radius))
         .inner_margin(Margin::same(16))
 }
 
@@ -254,7 +281,7 @@ pub fn segmented(ui: &mut Ui, th: &Tokens, options: &[&str], selected: usize) ->
         let chosen = i == selected;
         let ink = if chosen { th.on_accent_soft } else { th.muted };
         let weight = if chosen { Weight::SemiBold } else { Weight::Medium };
-        let galley = fit(ui, option, 13.5, 11.0, weight, ink, width - 10.0);
+        let galley = fit(ui, option, 15.0, 12.0, weight, ink, width - 10.0);
         const TICK: f32 = 16.0;
         // A tick only when there's room for it next to the words.
         let ticked = chosen && galley.size().x + TICK + 12.0 < width;
@@ -285,12 +312,13 @@ pub fn status_chip(ui: &mut Ui, value: &str, color: Color32, max_width: f32) {
 
 /// A choice chip, with a tick when it's chosen. Returns whether it was tapped.
 pub fn filter_chip(ui: &mut Ui, th: &Tokens, value: &str, chosen: bool) -> bool {
-    let font = FontId::new(13.0, Weight::Medium.family());
+    // 15 pt + chip 40 tall ; hit 44 desktop | 48 android <- user sight + touch
+    let font = FontId::new(15.0, Weight::Medium.family());
     let ink = if chosen { th.on_accent_soft } else { th.muted };
     let galley = ui.painter().layout_no_wrap(value.to_string(), font, ink);
-    let extra = if chosen { 44.0 } else { 28.0 };
-    let (rect, response) = ui.allocate_exact_size(Vec2::new(galley.size().x + extra, 38.0), Sense::click());
-    let chip = Rect::from_center_size(rect.center(), Vec2::new(rect.width(), 32.0));
+    let extra = if chosen { 46.0 } else { 30.0 };
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(galley.size().x + extra, (TOUCH + 4.0).min(48.0)), Sense::click());
+    let chip = Rect::from_center_size(rect.center(), Vec2::new(rect.width(), 40.0));
     let painter = ui.painter_at(rect);
     let round = CornerRadius::same(8);
     if chosen {
@@ -322,7 +350,7 @@ pub fn tile(ui: &mut Ui, th: &Tokens, glyph: &'static str, value: &str, caption:
                 let (rect, _) = ui.allocate_exact_size(Vec2::splat(20.0), Sense::hover());
                 icon(&ui.painter_at(rect), rect, glyph, false, th.accent);
                 ui.add_space(2.0);
-                ui.label(text(caption, 12.5, th.muted, Weight::Medium));
+                ui.label(text(caption, 14.0, th.muted, Weight::Medium));
             });
             ui.add_space(2.0);
             ui.label(text(value, 21.0, th.text, Weight::Bold));
@@ -335,7 +363,7 @@ pub fn action_tile(ui: &mut Ui, th: &Tokens, glyph: &'static str, caption: &str,
     let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 78.0), if enabled { Sense::click() } else { Sense::hover() });
     let painter = ui.painter_at(rect);
     let round = CornerRadius::same(16);
-    let (fill, ink) = if enabled { (th.accent_soft, th.on_accent_soft) } else { (th.raised, th.faint) };
+    let (fill, ink) = if enabled { (th.accent_soft, th.on_accent_soft) } else { (th.raised, th.muted) };
     painter.rect_filled(rect, round, fill);
     if th.high_contrast {
         painter.rect_stroke(rect, round, Stroke::new(1.5, th.border), StrokeKind::Inside);
@@ -347,7 +375,7 @@ pub fn action_tile(ui: &mut Ui, th: &Tokens, glyph: &'static str, caption: &str,
     icon(&painter, Rect::from_min_size(Pos2::new(left, rect.top() + 12.0), Vec2::splat(20.0)), glyph, enabled, ink);
     let cap = fit(ui, caption, 14.0, 11.0, Weight::SemiBold, ink, width - 48.0);
     painter.galley(Pos2::new(left + 26.0, rect.top() + 22.0 - cap.size().y / 2.0), cap, ink);
-    let val = fit(ui, value, 18.0, 12.0, Weight::Bold, if enabled { th.text } else { th.faint }, width - 28.0);
+    let val = fit(ui, value, 18.0, 12.0, Weight::Bold, th.text, width - 28.0);
     painter.galley(Pos2::new(left, rect.bottom() - 14.0 - val.size().y), val, th.text);
     enabled && tap(&response)
 }
@@ -367,7 +395,7 @@ pub fn stat_row(ui: &mut Ui, th: &Tokens, stats: &[(String, &str)]) {
     ui.columns(stats.len(), |columns| {
         for (column, (value, caption)) in columns.iter_mut().zip(stats) {
             column.label(text(value.as_str(), 17.0, th.text, Weight::Bold));
-            column.label(text(*caption, 12.5, th.muted, Weight::Medium));
+            column.label(text(*caption, 14.0, th.muted, Weight::Medium));
         }
     });
 }
@@ -410,7 +438,7 @@ pub fn list_row_marked(ui: &mut Ui, th: &Tokens, glyph: &'static str, heading: &
     let width = ui.available_width();
     let wrap = width - 56.0 - if chevron { 28.0 } else { 0.0 };
     let title_font = FontId::new(15.5, Weight::SemiBold.family());
-    let detail_font = FontId::new(13.0, Weight::Regular.family());
+    let detail_font = FontId::new(14.0, Weight::Regular.family());
     let title_galley = ui.painter().layout(heading.to_string(), title_font, th.text, wrap);
     let detail_galley = ui.painter().layout(detail.to_string(), detail_font, th.muted, wrap);
     let detail_height = if detail.is_empty() { 0.0 } else { detail_galley.size().y + 2.0 };
@@ -422,8 +450,9 @@ pub fn list_row_marked(ui: &mut Ui, th: &Tokens, glyph: &'static str, heading: &
     }
     state_layer(ui, &response, rect, CornerRadius::same(12), th.text);
     let circle = Pos2::new(rect.left() + 20.0, rect.center().y);
-    painter.circle_filled(circle, 20.0, if selected { th.surface } else { th.accent_soft });
-    icon(&painter, Rect::from_center_size(circle, Vec2::splat(22.0)), glyph, false, th.on_accent_soft);
+    // selected -> accent disc <- surface disc on tint read as hole
+    painter.circle_filled(circle, 20.0, if selected { th.accent } else { th.accent_soft });
+    icon(&painter, Rect::from_center_size(circle, Vec2::splat(22.0)), glyph, false, if selected { th.on_accent } else { th.on_accent_soft });
     let x = rect.left() + 52.0;
     let top = rect.center().y - (title_galley.size().y + detail_height) / 2.0;
     let title_height = title_galley.size().y;
@@ -449,7 +478,7 @@ pub fn banner(ui: &mut Ui, th: &Tokens, glyph: &'static str, heading: &str, deta
             ui.label(text(heading, 15.5, th.text, Weight::Bold));
         });
         ui.add_space(4.0);
-        ui.label(text(detail, 13.5, th.muted, Weight::Regular));
+        ui.label(text(detail, 15.0, th.muted, Weight::Regular));
         if let Some(action) = action {
             ui.add_space(10.0);
             clicked = button(ui, th, action, None, Kind::Tonal, 44.0);
@@ -511,7 +540,7 @@ pub fn snackbar(ui: &Ui, th: &Tokens, area: Rect, message: &str, opacity: f32) {
     let painter = ui.painter().clone();
     let (background, ink) = if th.dark { (th.text, th.bg) } else { (th.text, th.surface) };
     let wrap = area.width() - 32.0;
-    let galley = painter.layout(message.to_string(), FontId::new(14.0, Weight::Medium.family()), ink, wrap);
+    let galley = painter.layout(message.to_string(), FontId::new(15.0, Weight::Medium.family()), ink, wrap);
     let height = galley.size().y + 26.0;
     let rect = Rect::from_min_size(Pos2::new(area.left(), area.bottom() - height), Vec2::new(area.width(), height));
     painter.rect_filled(rect, CornerRadius::same(10), background.gamma_multiply(opacity));
@@ -546,9 +575,9 @@ pub fn sidebar_item(ui: &mut Ui, th: &Tokens, glyph: &'static str, name: &str, s
 /// Small label over a group of sidebar items.
 pub fn sidebar_group(ui: &mut Ui, th: &Tokens, label: &str) {
     ui.add_space(4.0);
-    let galley = fit(ui, &label.to_uppercase(), 12.0, 10.0, Weight::Bold, th.faint, ui.available_width() - 16.0);
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 20.0), Sense::hover());
-    ui.painter().galley(Pos2::new(rect.left() + 14.0, rect.center().y - galley.size().y / 2.0), galley, th.faint);
+    let galley = fit(ui, &label.to_uppercase(), 13.0, 10.5, Weight::Bold, th.muted, ui.available_width() - 16.0);
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 22.0), Sense::hover());
+    ui.painter().galley(Pos2::new(rect.left() + 14.0, rect.center().y - galley.size().y / 2.0), galley, th.muted);
 }
 
 /// One line of chips that scrolls sideways instead of wrapping into rows.
@@ -561,11 +590,8 @@ pub fn chip_row(ui: &mut Ui, id_salt: impl std::hash::Hash + std::fmt::Debug, ad
 
 /// A card of settings rows, with an optional heading in the accent colour.
 pub fn settings_card(ui: &mut Ui, th: &Tokens, heading: Option<&str>, add: impl FnOnce(&mut Ui)) {
-    Frame::new()
-        .fill(th.surface)
-        .stroke(if th.high_contrast { Stroke::new(1.5, th.border) } else { Stroke::NONE })
-        .corner_radius(CornerRadius::same(crate::theme::OUTER_RADIUS as u8))
-        .inner_margin(Margin::same(16))
+    // hairline = card ; dark: surface ~ bg => edge lost w/o it
+    outlined_frame(th, th.surface, crate::theme::OUTER_RADIUS as u8)
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             if let Some(h) = heading {
@@ -627,14 +653,14 @@ pub fn row_fill(ui: &Ui, th: &Tokens, rect: Rect, response: &Response, selected:
 /// one radius for every selectable row * apps
 pub const ROW_RADIUS: u8 = 10;
 
-/// round 40 px icon button that can anchor a menu ; greyed when `ui` disabled
+/// round `TOUCH` icon button that can anchor a menu ; greyed when `ui` disabled
 pub fn icon_anchor(ui: &mut Ui, th: &Tokens, glyph: &'static str, tip: &str) -> Response {
-    let (rect, response) = ui.allocate_exact_size(Vec2::splat(40.0), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(Vec2::splat(TOUCH), Sense::click());
     let enabled = ui.is_enabled();
     if enabled {
-        state_layer(ui, &response, rect.shrink(1.0), CornerRadius::same(20), th.text);
+        state_layer(ui, &response, rect.shrink(1.0), CornerRadius::same((TOUCH / 2.0) as u8), th.text);
     }
-    let ink = if enabled { th.muted } else { th.muted.gamma_multiply(0.4) };
+    let ink = if enabled { th.muted } else { th.muted.gamma_multiply(0.6) };
     icon(&ui.painter_at(rect), Rect::from_center_size(rect.center(), Vec2::splat(22.0)), glyph, false, ink);
     if tip.is_empty() { response } else { response.on_hover_text(tip) }
 }
@@ -650,14 +676,14 @@ pub fn tool_button(ui: &mut Ui, th: &Tokens, glyph: Option<&'static str>, label:
     let ink = match (chosen, enabled) {
         (true, _) => th.on_accent_soft,
         (false, true) => th.text,
-        (false, false) => th.muted.gamma_multiply(0.45),
+        (false, false) => th.muted.gamma_multiply(0.6),
     };
-    let galley = ui.painter().layout_no_wrap(label.to_string(), FontId::new(14.5, Weight::Medium.family()), ink);
+    let galley = ui.painter().layout_no_wrap(label.to_string(), FontId::new(15.0, Weight::Medium.family()), ink);
     let icon_room = if glyph.is_some() { 28.0 } else { 0.0 };
     let words = if label.is_empty() { 0.0 } else { galley.size().x + 8.0 };
-    let width = (12.0 + icon_room + words + if label.is_empty() { 0.0 } else { 6.0 }).max(40.0);
-    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 40.0), Sense::click());
-    let round = CornerRadius::same(20);
+    let width = (12.0 + icon_room + words + if label.is_empty() { 0.0 } else { 6.0 }).max(TOUCH);
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(width, TOUCH), Sense::click());
+    let round = CornerRadius::same((TOUCH / 2.0) as u8);
     let painter = ui.painter_at(rect);
     if chosen {
         painter.rect_filled(rect, round, th.accent_soft);
@@ -679,19 +705,46 @@ pub fn tool_button(ui: &mut Ui, th: &Tokens, glyph: Option<&'static str>, label:
 }
 
 /// start screen tile (new | open | sample): raised card, accent icon, title + detail
+/// height grows w/ words <- it/ru titles wrap to 2 lines ; lines centred
 pub fn start_tile(ui: &mut Ui, th: &Tokens, glyph: &'static str, title: &str, detail: &str) -> bool {
-    let (rect, response) = ui.allocate_exact_size(Vec2::new(230.0, 120.0), Sense::click());
+    const WIDTH: f32 = 240.0;
+    let head = fit_wrap(ui, title, 16.0, 14.0, Weight::SemiBold, th.text, WIDTH - 24.0);
+    let sub = if detail.is_empty() { None } else { Some(fit_wrap(ui, detail, 15.0, 13.0, Weight::Regular, th.muted, WIDTH - 24.0)) };
+    let sub_height = sub.as_ref().map_or(0.0, |g| g.size().y + 2.0);
+    let height = (56.0 + head.size().y + sub_height + 14.0).max(120.0);
+    let (rect, response) = ui.allocate_exact_size(Vec2::new(WIDTH, height), Sense::click());
     let round = CornerRadius::same(16);
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, round, th.raised);
     painter.rect_stroke(rect, round, Stroke::new(if th.high_contrast { 1.5 } else { 1.0 }, th.border), StrokeKind::Inside);
     state_layer(ui, &response, rect, round, th.accent);
     icon(&painter, Rect::from_center_size(Pos2::new(rect.center().x, rect.top() + 32.0), Vec2::splat(30.0)), glyph, false, th.accent);
-    let head = painter.layout(title.to_string(), FontId::new(16.0, Weight::SemiBold.family()), th.text, rect.width() - 20.0);
-    let sub = painter.layout(detail.to_string(), FontId::new(13.0, Weight::Regular.family()), th.muted, rect.width() - 20.0);
     let top = rect.top() + 56.0;
     let head_height = head.size().y;
-    painter.galley(Pos2::new(rect.center().x - head.size().x / 2.0, top), head, th.text);
-    painter.galley(Pos2::new(rect.center().x - sub.size().x / 2.0, top + head_height + 2.0), sub, th.muted);
+    painter.galley(Pos2::new(rect.center().x, top), head, th.text);
+    if let Some(sub) = sub {
+        painter.galley(Pos2::new(rect.center().x, top + head_height + 2.0), sub, th.muted);
+    }
     tap(&response)
+}
+
+/// empty list | page: big muted icon + one line + optional filled button ; true = button tapped
+pub fn empty_state(ui: &mut Ui, th: &Tokens, glyph: &'static str, line: &str, action: Option<&str>) -> bool {
+    let mut clicked = false;
+    ui.vertical_centered(|ui| {
+        ui.add_space(24.0);
+        let (rect, _) = ui.allocate_exact_size(Vec2::splat(48.0), Sense::hover());
+        icon(&ui.painter_at(rect), rect, glyph, false, th.muted);
+        ui.add_space(8.0);
+        let width = ui.available_width().min(420.0);
+        let words = fit_wrap(ui, line, crate::tokens::TYPE_BODY.0, crate::tokens::TYPE_BODY.0, Weight::Regular, th.muted, width);
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(width, words.size().y), Sense::hover());
+        ui.painter().galley(Pos2::new(rect.center().x, rect.top()), words, th.muted);
+        if let Some(action) = action {
+            ui.add_space(12.0);
+            clicked = crate::forms::inline_button(ui, th, action, Kind::Filled);
+        }
+        ui.add_space(24.0);
+    });
+    clicked
 }
