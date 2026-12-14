@@ -58,17 +58,19 @@ impl TasksPage {
         super::common::header_row(ui, |ui| {
             ui.vertical(|ui| page_title(ui, th, &t("Coursework"), ""));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if f::inline_button(ui, th, &t("Task"), Kind::Filled) {
+                if f::inline_button(ui, th, &t("New task"), Kind::Filled) {
                     self.new_task(today);
-                }
-                if w::filter_chip(ui, th, &t("Show completed"), self.show_done) {
-                    self.show_done = !self.show_done;
                 }
             });
         });
         let courses = s.timetable.courses().unwrap_or_default();
-        if !courses.is_empty() {
-            w::chip_row(ui, "course-chips", |ui| {
+        // show completed = filter => in chip row, not beside main button
+        // wrapped <- scroll row cut last chip ("PE" half) with no hint
+        ui.horizontal_wrapped(|ui| {
+            if w::filter_chip(ui, th, &t("Show completed"), self.show_done) {
+                self.show_done = !self.show_done;
+            }
+            if !courses.is_empty() {
                 if w::filter_chip(ui, th, &t("All courses"), self.course.is_none()) {
                     self.course = None;
                 }
@@ -77,13 +79,16 @@ impl TasksPage {
                         self.course = c.id;
                     }
                 }
-            });
-        }
+            }
+        });
         self.notice.ui(ui, th);
         ui.add_space(8.0);
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             if groups.iter().all(|g| g.items.is_empty()) {
-                ui.label(w::text(t("Nothing to do. Add a task with the button above or Ctrl+T."), 16.0, th.muted, Weight::Medium));
+                let line = if cfg!(target_os = "android") { t("Nothing to do.") } else { t("Nothing to do. Add a task with the button above or Ctrl+T.") };
+                if w::empty_state(ui, th, "coursework", &line, Some(&t("New task"))) {
+                    self.new_task(today);
+                }
             }
             for group in groups.iter().filter(|g| !g.items.is_empty()) {
                 w::card(ui, th, |ui| {
@@ -111,17 +116,18 @@ impl TasksPage {
                                 if item.task.external_id.is_some() {
                                     parts.push(s.school_sync.status().register);
                                 }
-                                ui.horizontal_wrapped(|ui| {
-                                    ui.spacing_mut().item_spacing.x = 0.0;
-                                    ui.label(w::text(parts.join(" · "), 14.0, th.muted, Weight::Regular));
-                                    if let Some(d) = item.task.due {
-                                        let ink = if item.overdue { th.danger } else { th.muted };
-                                        ui.label(w::text(format!(" · {}", relative_date(d, today)), 14.0, ink, Weight::SemiBold));
-                                    }
-                                });
+                                // one wrapped label <- 2 labels in horizontal_wrapped: date alone on row + big gap
+                                let mut job = egui::text::LayoutJob::default();
+                                job.append(&parts.join(" · "), 0.0, egui::TextFormat::simple(egui::FontId::new(15.0, Weight::Regular.family()), th.muted));
+                                if let Some(d) = item.task.due {
+                                    let ink = if item.overdue { th.danger } else { th.muted };
+                                    job.append(&format!(" · {}", relative_date(d, today)), 0.0,
+                                        egui::TextFormat::simple(egui::FontId::new(15.0, Weight::SemiBold.family()), ink));
+                                }
+                                ui.add(egui::Label::new(job).wrap());
                                 // first line of details, unless it only repeats the title (classeviva copies it)
                                 if let Some(first) = item.task.details.trim().lines().next().filter(|l| l.trim() != item.task.title.trim()) {
-                                    ui.label(w::text(first, 14.0, th.muted, Weight::Regular));
+                                    ui.label(w::text(first, 15.0, th.muted, Weight::Regular));
                                 }
                             }).response;
                             let r = ui.interact(r.rect, ui.scope_id().with(("task-row", item.task.id)), egui::Sense::click());

@@ -42,6 +42,11 @@ struct Drag {
 
 pub const MIN_ZOOM: f32 = 0.2;
 pub const MAX_ZOOM: f32 = 4.0;
+/// screen px per scene px @ zoom 100% ; scene fonts = python (13/12/11 px) -> too small on screen <- user low vision
+/// export + file geometry same ; only screen bigger
+pub const SCREEN_SCALE: f32 = 1.25;
+/// fit = whole diagram in view (user expects it) ; floor only stops dot-size text
+pub const FIT_MIN_ZOOM: f32 = 0.6;
 
 pub struct Canvas {
     pub zoom: f32,
@@ -103,7 +108,13 @@ impl Canvas {
 
     fn view(&self) -> View {
         let c = self.rect.center();
-        View { origin: c - Vec2::new(self.centre.x, self.centre.y) * self.zoom, zoom: self.zoom }
+        let scale = self.scale();
+        View { origin: c - Vec2::new(self.centre.x, self.centre.y) * scale, zoom: scale }
+    }
+
+    /// screen px per scene px
+    fn scale(&self) -> f32 {
+        self.zoom * SCREEN_SCALE
     }
 
     pub fn set_zoom(&mut self, z: f32) {
@@ -120,10 +131,15 @@ impl Canvas {
             Some(c) => {
                 let c = c.adjusted(-40.0, -40.0, 40.0, 40.0);
                 let (w, h) = (self.rect.width().max(1.0), self.rect.height().max(1.0));
-                self.set_zoom((w / c.w).min(h / c.h).min(1.5));
+                self.set_zoom(((w / c.w).min(h / c.h) / SCREEN_SCALE).clamp(FIT_MIN_ZOOM, 1.5));
                 self.centre = c.center();
             }
         }
+    }
+
+    /// nothing drawn yet (last frame)
+    pub fn is_empty(&self) -> bool {
+        self.last_scene.as_ref().is_some_and(|s| s.content_rect().is_none())
     }
 
     pub fn select_only(&mut self, ids: Vec<String>) {
@@ -186,11 +202,12 @@ impl Canvas {
         }
         let view = self.view();
         let painter = ui.painter_at(rect);
-        painter.rect_filled(rect, 0.0, color(style.paper));
+        // bottom corners round <- card r 20 ; square paper showed seams
+        painter.rect_filled(rect, egui::CornerRadius { nw: 0, ne: 0, sw: 19, se: 19 }, color(style.paper));
         if grid {
             dots(&painter, &view, rect, color(style.grid));
         }
-        let reach = 5.0 / self.zoom;
+        let reach = 5.0 / self.scale();
 
         // ---- zoom + pan ----
         if response.hovered() {
@@ -204,7 +221,7 @@ impl Canvas {
                     self.centre = self.centre + (before - after);
                 }
             } else if scroll != Vec2::ZERO {
-                self.centre = self.centre - p(scroll.x, scroll.y) * (1.0 / self.zoom);
+                self.centre = self.centre - p(scroll.x, scroll.y) * (1.0 / self.scale());
             }
         }
         let space = ui.input(|i| i.key_down(egui::Key::Space)) && !ui.ctx().egui_wants_keyboard_input();
@@ -214,7 +231,7 @@ impl Canvas {
         }
         if self.pan {
             let delta = response.drag_delta();
-            self.centre = self.centre - p(delta.x, delta.y) * (1.0 / self.zoom);
+            self.centre = self.centre - p(delta.x, delta.y) * (1.0 / self.scale());
             if response.drag_stopped() || !(ui.input(|i| i.pointer.any_down())) {
                 self.pan = false;
             }
@@ -270,12 +287,13 @@ impl Canvas {
             }
         }
         if let Some(q) = pointer.filter(|_| response.dragged() && !self.pan) {
+            let scale = self.scale();
             if let Some(drag) = &mut self.drag {
                 drag.delta = q - drag.start;
                 if drag.ids.len() == 1 {
                     let base = Scene::build(d, &m, &[]);
                     if let Some(n) = base.node(&drag.ids[0]) {
-                        let (aligned, guides) = align(&base, n, n.pos + drag.delta, 7.0 / self.zoom);
+                        let (aligned, guides) = align(&base, n, n.pos + drag.delta, 7.0 / scale);
                         drag.aligned = aligned;
                         drag.guides = guides;
                     }

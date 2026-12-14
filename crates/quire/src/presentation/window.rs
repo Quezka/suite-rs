@@ -143,7 +143,7 @@ impl QuireWindow {
         let pressed = |m: Modifiers, k: Key| ctx.input_mut(|i| i.consume_key(m, k));
         for (key, which) in [(Key::W, "shift"), (Key::E, "event"), (Key::C, "courses")] {
             if pressed(shift, key) {
-                self.page = Page::Week;
+                self.go(Page::Week);
                 self.week.open_editor(&self.services, which);
             }
         }
@@ -154,22 +154,22 @@ impl QuireWindow {
             }
         }
         if pressed(Modifiers::COMMAND, Key::Comma) {
-            self.page = Page::Settings;
+            self.go(Page::Settings);
         }
         if pressed(Modifiers::COMMAND, Key::D) {
-            self.page = Page::Today;
+            self.go(Page::Today);
             self.today.jump_today(&self.services);
         }
         if pressed(Modifiers::COMMAND, Key::R) {
-            self.page = Page::School;
+            self.go(Page::School);
             self.school.start_sync(&self.services);
         }
         if pressed(Modifiers::COMMAND, Key::F) {
-            self.page = Page::Notes;
+            self.go(Page::Notes);
             self.notes.focus_search = true;
         }
         if self.page != Page::Notes && pressed(Modifiers::COMMAND, Key::N) {
-            self.page = Page::Notes; // notes page itself makes the note on Ctrl+N
+            self.go(Page::Notes); // notes page itself makes the note on Ctrl+N
             self.notes.new_note(&self.services);
         }
         if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::I)) {
@@ -177,12 +177,12 @@ impl QuireWindow {
             self.ideas.focus_entry = true;
         }
         if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::T)) {
-            self.page = Page::Tasks;
+            self.go(Page::Tasks);
             self.tasks.new_task(self.services.planner.today());
         }
         for (i, key) in [Key::Num1, Key::Num2, Key::Num3, Key::Num4, Key::Num5, Key::Num6, Key::Num7, Key::Num8, Key::Num9].into_iter().enumerate() {
             if ctx.input_mut(|inp| inp.consume_key(Modifiers::COMMAND, key)) {
-                self.page = PAGES[i].0;
+                self.go(PAGES[i].0);
             }
         }
     }
@@ -223,7 +223,9 @@ impl QuireWindow {
         let full = ui.available_rect_before_wrap();
         let bar = egui::Rect::from_min_max(egui::pos2(full.left() - GAP, full.bottom() + GAP - BAR - f32::from(safe.bottom)),
             egui::pos2(full.right() + GAP, full.bottom() + GAP));
-        let body = egui::Rect::from_min_max(full.min + egui::vec2(0.0, f32::from(safe.top)), egui::pos2(full.right(), bar.top() - 4.0));
+        // landscape: cutout | gesture inset left/right
+        let (inset_l, inset_r) = (f32::from(safe.left), f32::from(safe.right));
+        let body = egui::Rect::from_min_max(full.min + egui::vec2(inset_l, f32::from(safe.top)), egui::pos2(full.right() - inset_r, bar.top() - 4.0));
         ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
             ui.set_clip_rect(body);
             if self.more {
@@ -238,22 +240,24 @@ impl QuireWindow {
         let items: Vec<(Option<Page>, &str, String)> = MAIN.iter()
             .map(|pg| { let (_, glyph, name) = PAGES.iter().find(|(x, _, _)| x == pg).copied().unwrap_or(PAGES[0]); (Some(*pg), glyph, t(name)) })
             .chain([(None, "menu", t("More"))]).collect();
-        let w = bar.width() / items.len() as f32;
+        let cw = (bar.width() - inset_l - inset_r) / items.len() as f32;
         for (i, (page, glyph, name)) in items.into_iter().enumerate() {
-            let cell = egui::Rect::from_min_size(egui::pos2(bar.left() + i as f32 * w, bar.top()), egui::vec2(w, BAR));
+            let cell = egui::Rect::from_min_size(egui::pos2(bar.left() + inset_l + i as f32 * cw, bar.top()), egui::vec2(cw, BAR));
             let on = match page { Some(pg) => !self.more && self.page == pg, None => self.more || !MAIN.contains(&self.page) };
-            let r = ui.interact(cell, ui.id().with(("phone-tab", i)), egui::Sense::click());
+            let r = ui.interact(cell, ui.scope_id().with(("phone-tab", i)), egui::Sense::click());
             let pill = egui::Rect::from_center_size(egui::pos2(cell.center().x, cell.top() + 22.0), egui::vec2(56.0, 30.0));
             if on {
                 p.rect_filled(pill, egui::CornerRadius::same(15), th.accent_soft);
             }
             let ink = if on { th.accent } else { th.muted };
             quezka_kit::icons::icon(p, egui::Rect::from_center_size(pill.center(), egui::Vec2::splat(22.0)), glyph, on, ink);
-            p.text(egui::pos2(cell.center().x, cell.top() + 50.0), egui::Align2::CENTER_CENTER, name,
-                quezka_kit::fonts::Weight::SemiBold.font(12.5), if on { th.text } else { th.muted });
+            // fit <- ru "Календарь" @ 64 px cell overflowed
+            let label_ink = if on { th.text } else { th.muted };
+            let g = w::fit(ui, &name, 13.0, 11.0, Weight::SemiBold, label_ink, cw - 6.0);
+            p.galley(egui::pos2(cell.center().x - g.size().x / 2.0, cell.top() + 50.0 - g.size().y / 2.0), g, label_ink);
             if r.clicked() {
                 match page {
-                    Some(pg) => { self.page = pg; self.more = false; }
+                    Some(pg) => { self.go(pg); self.more = false; }
                     None => self.more = !self.more,
                 }
             }
@@ -276,7 +280,7 @@ impl QuireWindow {
                 p.text(egui::pos2(rect.left() + 56.0, rect.center().y), egui::Align2::LEFT_CENTER, t(name),
                     quezka_kit::fonts::Weight::SemiBold.font(17.0), th.text);
                 if r.clicked() {
-                    self.page = *page;
+                    self.go(*page);
                     self.more = false;
                 }
             }
@@ -293,30 +297,46 @@ impl QuireWindow {
                 ui.label(w::text("Quire", 24.0, th.text, Weight::Bold));
             });
         }
-        egui::ScrollArea::vertical().id_salt("sidebar").auto_shrink([false, false]).show(ui, |ui| {
-        for (page, glyph, name) in PAGES {
+        // settings pinned under scroll <- cut off @ 768 high (13 rows + groups > screen)
+        let row = if labels { 46.0 } else { 72.0 };
+        let mut go = None;
+        let chosen = self.page;
+        let item = |ui: &mut Ui, page: Page, glyph: &'static str, name: &str| {
+            if labels { w::sidebar_item(ui, th, glyph, &t(name), chosen == page) } else { w::nav_item(ui, th, glyph, &t(name), chosen == page) }
+        };
+        let room = (ui.available_height() - row).max(80.0);
+        egui::ScrollArea::vertical().id_salt("sidebar").auto_shrink([false, true]).max_height(room).show(ui, |ui| {
             if labels {
-                if let Some(group) = group_before(page) {
-                    w::sidebar_group(ui, th, &t(group));
+                // tight @ 768 high -> shrink gaps first <- last row half hidden under pinned settings
+                let rows = PAGES.iter().filter(|(p, _, _)| *p != Page::Settings).count() as f32;
+                let groups = PAGES.iter().filter(|(p, _, _)| group_before(*p).is_some()).count() as f32;
+                let fixed = rows * 42.0 + groups * 26.0;
+                let gap = ((room - fixed) / (rows + groups)).clamp(0.0, ui.spacing().item_spacing.y);
+                ui.spacing_mut().item_spacing.y = gap;
+            }
+            for (page, glyph, name) in PAGES {
+                if page == Page::Settings {
+                    continue;
+                }
+                if labels {
+                    if let Some(group) = group_before(page) {
+                        w::sidebar_group(ui, th, &t(group));
+                    }
+                }
+                if item(ui, page, glyph, name) {
+                    go = Some(page);
                 }
             }
-            let chosen = self.page == page;
-            let tapped = if labels {
-                w::sidebar_item(ui, th, glyph, &t(name), chosen)
-            } else {
-                w::nav_item(ui, th, glyph, &t(name), chosen)
-            };
-            if tapped {
-                if self.page == Page::Today {
-                    self.today.flush_journal(&self.services);
-                }
-                if self.page == Page::Notes {
-                    self.notes.flush(&self.services);
-                }
-                self.page = page;
-            }
-        }
         });
+        ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
+            let (page, glyph, name) = PAGES[PAGES.len() - 1];
+            if item(ui, page, glyph, name) {
+                go = Some(page);
+            }
+        });
+        if let Some(page) = go {
+            self.go(page);
+        }
     }
 
     fn page_ui(&mut self, ui: &mut Ui, th: &Tokens, width: WidthClass) {
@@ -351,6 +371,17 @@ impl QuireWindow {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| self.ideas.ui(ui, th, &self.services, count));
             }
         }
+    }
+
+    /// page switch: leaving page flushes unsaved journal | note first (sidebar, bottom bar, more, keys)
+    fn go(&mut self, page: Page) {
+        if self.page == Page::Today && page != Page::Today {
+            self.today.flush_journal(&self.services);
+        }
+        if self.page == Page::Notes && page != Page::Notes {
+            self.notes.flush(&self.services);
+        }
+        self.page = page;
     }
 
     /// before quit: unsaved day notes

@@ -1,6 +1,6 @@
 //! main window: overview | chapters | digest | practice | glossary | cheatsheet | manual (= python `main_window.py` + `views/*` + `dialogs.py`)
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use chrono::{Duration, NaiveDate, Timelike};
 use egui::{Rect, Sense, Ui, Vec2};
@@ -86,6 +86,8 @@ pub struct BivouacWindow {
     manual_page: u32,
     manual_pages: u32,
     pictures: HashMap<(String, u32), egui::TextureHandle>,
+    /// chapter quiz answers shown: (chapter, question)
+    answers: HashSet<(String, usize)>,
     render: PageRenderer,
     count: PageCounter,
 }
@@ -102,7 +104,7 @@ impl BivouacWindow {
     pub fn new(study: StudyService, library: LibraryService, settings: Box<dyn KeyValueStore>, render: PageRenderer, count: PageCounter) -> Self {
         let pack = library.active(&*settings).map(|p| p.id);
         BivouacWindow { study, library, settings, page: Page::Overview, pack, chapter: None, query: String::new(), practice: Practice::default(), problem: None,
-                        note: None, pack_form: None, card_form: None, confirm: None, manual_page: 0, manual_pages: 0, pictures: HashMap::new(), render, count }
+                        note: None, pack_form: None, card_form: None, confirm: None, manual_page: 0, manual_pages: 0, pictures: HashMap::new(), answers: HashSet::new(), render, count }
     }
 
     pub fn setting(&self, key: &str) -> Option<String> {
@@ -171,7 +173,7 @@ impl BivouacWindow {
     fn sidebar(&mut self, ui: &mut Ui, th: &Tokens, labels: bool) {
         if labels {
             ui.label(w::text("Bivouac", 26.0, th.text, Weight::Bold));
-            ui.label(w::text(self.library.branding(&*self.settings).school, 12.0, th.muted, Weight::Medium));
+            ui.label(w::text(self.library.branding(&*self.settings).school, 14.0, th.muted, Weight::Medium));
             ui.add_space(GAP);
         }
         let packs = self.library.packs();
@@ -248,16 +250,13 @@ impl BivouacWindow {
 
     fn welcome(&mut self, ui: &mut Ui, th: &Tokens) {
         title(ui, th, &t("Pitch your first camp"), &t("Base camp for CTF study"));
-        card(ui, th, |ui| {
-            ui.label(w::text(t("Import a manual or a study pack"), 16.0, th.text, Weight::SemiBold));
-            ui.horizontal(|ui| {
-                if f::inline_button(ui, th, &t("Import manual or pack…"), Kind::Filled) {
-                    self.choose_import();
-                }
-                if f::inline_button(ui, th, &t("New empty pack…"), Kind::Tonal) {
-                    self.pack_form = Some((None, PackInput::default(), String::new()));
-                }
-            });
+        if w::empty_state(ui, th, "download", &t("Import a manual or a study pack"), Some(&t("Import manual or pack…"))) {
+            self.choose_import();
+        }
+        ui.vertical_centered(|ui| {
+            if f::inline_button(ui, th, &t("New empty pack…"), Kind::Text) {
+                self.pack_form = Some((None, PackInput::default(), String::new()));
+            }
         });
     }
 
@@ -286,7 +285,7 @@ impl BivouacWindow {
         };
         title(ui, th, &format!("{greet}!"), &sub);
         if let Some(n) = self.note.take() {
-            ui.label(w::text(n, 14.0, th.accent, Weight::Medium));
+            ui.label(w::text(n, 16.0, th.accent, Weight::Medium));
         }
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             card(ui, th, |ui| {
@@ -295,7 +294,7 @@ impl BivouacWindow {
                            else { tf("{due} to review, {new} new", &[("due", &o.due.to_string()), ("new", &o.new.to_string())]) };
                 ui.label(w::text(line, 22.0, th.text, Weight::Bold));
                 ui.label(w::text(tf("{known} of {total} cards solid, {seen} seen", &[("known", &o.known.to_string()), ("total", &o.total.to_string()),
-                                                                                    ("seen", &o.seen.to_string())]), 14.0, th.muted, Weight::Regular));
+                                                                                    ("seen", &o.seen.to_string())]), 16.0, th.muted, Weight::Regular));
                 if f::inline_button(ui, th, &t("Practice"), Kind::Filled) {
                     self.page = Page::Practice;
                     self.practice = Practice::default();
@@ -304,8 +303,16 @@ impl BivouacWindow {
             ui.add_space(GAP);
             card(ui, th, |ui| {
                 ui.label(w::text(t("Last two weeks"), 18.0, th.text, Weight::SemiBold));
+                // no answers -> empty state <- row of grey dashes read as broken chart
+                if o.history.iter().all(|(_, n)| *n == 0) {
+                    if w::empty_state(ui, th, "history", &t("No answers yet"), Some(&t("Practice"))) {
+                        self.page = Page::Practice;
+                        self.practice = Practice::default();
+                    }
+                    return;
+                }
                 let max = o.history.iter().map(|(_, n)| *n).max().unwrap_or(0).max(1);
-                let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width().min(560.0), 90.0), Sense::hover());
+                let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 90.0), Sense::hover());
                 let bw = rect.width() / o.history.len() as f32;
                 for (i, (_, n)) in o.history.iter().enumerate() {
                     let h = (*n as f32 / max as f32) * 80.0;
@@ -313,13 +320,13 @@ impl BivouacWindow {
                     ui.painter().rect_filled(r, 4.0, if *n > 0 { th.accent } else { th.border });
                 }
                 ui.label(w::text(format!("{} · {}", tf("{answers} in 14 days", &[("answers", &o.history.iter().map(|(_, n)| n).sum::<i64>().to_string())]),
-                                         plural(o.streak as usize, "day", None)), 13.0, th.muted, Weight::Regular));
+                                         plural(o.streak as usize, "day", None)), 15.0, th.muted, Weight::Regular));
             });
             ui.add_space(GAP);
             card(ui, th, |ui| {
                 ui.label(w::text(t("Chapters"), 18.0, th.text, Weight::SemiBold));
                 ui.label(w::text(tf("{read} of {total} chapters read", &[("read", &o.chapters_read.to_string()), ("total", &o.chapters.len().to_string())]),
-                                 14.0, th.muted, Weight::Regular));
+                                 16.0, th.muted, Weight::Regular));
                 for c in &o.chapters {
                     let mut detail = tf("{known}/{cards} cards known", &[("known", &c.known.to_string()), ("cards", &c.cards.to_string())]);
                     if c.read {
@@ -342,8 +349,9 @@ impl BivouacWindow {
             Ok(c) => c,
             Err(e) => return self.fail(e),
         };
+        title(ui, th, &t("Chapters"), "");
         if chapters.is_empty() {
-            title(ui, th, &t("Chapters"), &t("No chapters"));
+            w::empty_state(ui, th, "book-open", &t("No chapters"), None);
             return;
         }
         let area = ui.available_rect_before_wrap();
@@ -353,9 +361,10 @@ impl BivouacWindow {
         let right = Rect::from_min_max(egui::pos2(left.right() + GAP, area.top()), area.max);
         for r in [left, right] {
             ui.painter().rect_filled(r, 20.0, th.surface);
+            ui.painter().rect_stroke(r, 20.0, egui::Stroke::new(1.0, th.border.gamma_multiply(0.4)), egui::StrokeKind::Inside);
         }
         let chosen = self.chapter.clone().filter(|c| chapters.iter().any(|x| x.id == *c)).unwrap_or_else(|| chapters[0].id.clone());
-        place(ui, left.shrink(12.0), |ui| {
+        place(ui, left.shrink(16.0), |ui| {
             egui::ScrollArea::vertical().id_salt("chapter-list").auto_shrink([false, false]).show(ui, |ui| {
                 for c in &chapters {
                     let detail = format!("{}{}", if c.part.is_empty() { String::new() } else { format!("{} · ", c.part) },
@@ -368,12 +377,12 @@ impl BivouacWindow {
             });
         });
         let c = chapters.iter().find(|x| x.id == chosen).unwrap().clone();
-        place(ui, right.shrink(18.0), |ui| {
+        place(ui, right.shrink(16.0), |ui| {
             egui::ScrollArea::vertical().id_salt("chapter").auto_shrink([false, false]).show(ui, |ui| {
-                ui.label(w::text(tf("Chapter {id}", &[("id", &c.id)]), 13.0, th.muted, Weight::SemiBold));
+                ui.label(w::text(tf("Chapter {id}", &[("id", &c.id)]), 14.0, th.muted, Weight::SemiBold));
                 ui.label(w::text(&c.title, 24.0, th.text, Weight::Bold));
                 if !c.blurb.is_empty() {
-                    ui.label(w::text(&c.blurb, 15.0, th.muted, Weight::Regular));
+                    ui.label(w::text(&c.blurb, 16.0, th.muted, Weight::Regular));
                 }
                 ui.horizontal_wrapped(|ui| {
                     if f::inline_button(ui, th, &if c.read { t("Mark as unread") } else { t("Mark as read") }, Kind::Tonal) {
@@ -395,16 +404,16 @@ impl BivouacWindow {
                 if !c.summary.is_empty() {
                     heading(ui, th, &t("Digest"));
                     for s in &c.summary {
-                        ui.label(w::text(format!("• {s}"), 15.0, th.text, Weight::Regular));
+                        ui.label(w::text(format!("• {s}"), 16.0, th.text, Weight::Regular));
                     }
                 }
                 if !c.concepts.is_empty() {
                     heading(ui, th, &t("Key concepts"));
                     for k in &c.concepts {
-                        ui.label(w::text(&k.term, 15.0, th.text, Weight::SemiBold));
-                        ui.label(w::text(&k.meaning, 14.0, th.text, Weight::Regular));
+                        ui.label(w::text(&k.term, 17.0, th.text, Weight::SemiBold));
+                        ui.label(w::text(&k.meaning, 16.0, th.text, Weight::Regular));
                         if !k.example.is_empty() {
-                            ui.label(w::text(tf("e.g. {example}", &[("example", &k.example)]), 13.0, th.muted, Weight::Regular));
+                            ui.label(w::text(tf("e.g. {example}", &[("example", &k.example)]), 15.0, th.muted, Weight::Regular));
                         }
                         ui.add_space(4.0);
                     }
@@ -412,19 +421,29 @@ impl BivouacWindow {
                 if !c.quiz.is_empty() {
                     heading(ui, th, &t("Check yourself"));
                     for (i, q) in c.quiz.iter().enumerate() {
-                        ui.label(w::text(format!("{}. {}", i + 1, q.question), 15.0, th.text, Weight::Medium));
-                        egui::CollapsingHeader::new(t("Answer")).id_salt(("q", &c.id, i)).show(ui, |ui| {
-                            ui.label(w::text(&q.answer, 14.0, th.text, Weight::Regular));
-                        });
+                        ui.label(w::text(format!("{}. {}", i + 1, q.question), 16.0, th.text, Weight::Medium));
+                        let key = (c.id.clone(), i);
+                        let open = self.answers.contains(&key);
+                        if f::inline_button(ui, th, &if open { t("Hide answer") } else { t("Show answer") }, Kind::Tonal) {
+                            if open {
+                                self.answers.remove(&key);
+                            } else {
+                                self.answers.insert(key);
+                            }
+                        }
+                        if open {
+                            ui.label(w::text(&q.answer, 16.0, th.text, Weight::Regular));
+                        }
+                        ui.add_space(6.0);
                     }
                 }
                 if !c.sections.is_empty() {
                     heading(ui, th, &t("In the manual"));
                     for s in &c.sections {
                         ui.horizontal(|ui| {
-                            ui.label(w::text(&s.title, 14.0, th.text, Weight::Regular));
+                            ui.label(w::text(&s.title, 16.0, th.text, Weight::Regular));
                             if let (Some(p), true) = (s.page, self.library.source_path(&id).is_some()) {
-                                if ui.small_button(tf("Page {number}", &[("number", &(p + 1).to_string())])).clicked() {
+                                if w::tool_button(ui, th, Some("file-text"), &tf("Page {number}", &[("number", &(p + 1).to_string())]), false).clicked() {
                                     self.manual_page = p;
                                     self.page = Page::Manual;
                                 }
@@ -435,7 +454,7 @@ impl BivouacWindow {
                 if !c.resources.is_empty() {
                     heading(ui, th, &t("Note"));
                     for r in &c.resources {
-                        ui.label(w::text(format!("• {r}"), 14.0, th.muted, Weight::Regular));
+                        ui.label(w::text(format!("• {r}"), 16.0, th.muted, Weight::Regular));
                     }
                 }
             });
@@ -447,7 +466,8 @@ impl BivouacWindow {
     fn digest(&mut self, ui: &mut Ui, th: &Tokens) {
         let id = self.pack_id();
         title(ui, th, &t("Digest"), "");
-        ui.add(egui::TextEdit::singleline(&mut self.query).hint_text(t("Search the whole manual")).desired_width(420.0));
+        ui.set_max_width(ui.available_width().min(820.0));
+        f::search(ui, th, &mut self.query, &t("Search the whole manual"));
         let d = match self.study.digest(&id, &self.query) {
             Ok(d) => d,
             Err(e) => return self.fail(e),
@@ -455,20 +475,25 @@ impl BivouacWindow {
         if !self.query.trim().is_empty() {
             ui.label(w::text(tf("{matching} of {total} chapters match · {terms}", &[("matching", &d.chapters.len().to_string()), ("total", &d.total_chapters.to_string()),
                                                                                   ("terms", &plural(d.chapters.iter().map(|c| c.concepts.len()).sum(), "term", None))]),
-                             13.0, th.muted, Weight::Regular));
+                             15.0, th.muted, Weight::Regular));
         }
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             if d.chapters.is_empty() {
-                ui.label(w::text(if self.query.trim().is_empty() { t("Nothing to skim") } else { t("Nothing matches. Try fewer words.") }, 15.0, th.muted, Weight::Regular));
+                let (glyph, line) = if self.query.trim().is_empty() { ("list", t("Nothing to skim")) } else { ("search", t("Nothing matches. Try fewer words.")) };
+                w::empty_state(ui, th, glyph, &line, None);
             }
             for c in &d.chapters {
                 card(ui, th, |ui| {
                     ui.label(w::text(format!("{} · {}", c.id, c.title), 17.0, th.text, Weight::SemiBold));
                     for s in &c.takeaways {
-                        ui.label(w::text(format!("• {s}"), 14.0, th.text, Weight::Regular));
+                        ui.label(w::text(format!("• {s}"), 16.0, th.text, Weight::Regular));
                     }
                     for k in &c.concepts {
-                        ui.label(egui::RichText::new(format!("{} — {}", k.term, k.meaning)).size(14.0).color(th.muted));
+                        ui.horizontal_wrapped(|ui| {
+                            ui.spacing_mut().item_spacing.x = 0.0;
+                            ui.label(w::text(&k.term, 16.0, th.text, Weight::SemiBold));
+                            ui.label(w::text(format!(" — {}", k.meaning), 16.0, th.text, Weight::Regular));
+                        });
                     }
                 });
             }
@@ -480,6 +505,7 @@ impl BivouacWindow {
     fn practice(&mut self, ui: &mut Ui, th: &Tokens) {
         let id = self.pack_id();
         title(ui, th, &t("Practice"), &t("Flashcards come back just before you'd forget them"));
+        ui.set_max_width(ui.available_width().min(820.0));
         let scopes = self.study.scopes(&id).unwrap_or_default();
         if self.practice.scope.is_empty() {
             self.practice.scope = SCOPE_ALL.into();
@@ -494,12 +520,16 @@ impl BivouacWindow {
                     }
                 }
             });
-            if w::filter_chip(ui, th, &t("Flashcards"), !self.practice.choice_mode) {
-                self.practice = Practice { scope: self.practice.scope.clone(), ..Default::default() };
-            }
-            if w::filter_chip(ui, th, &t("Multiple choice"), self.practice.choice_mode) {
-                self.practice = Practice { scope: self.practice.scope.clone(), choice_mode: true, ..Default::default() };
-            }
+            // modes = segmented (one of two) ; cram stays chip (on/off)
+            let modes = [t("Flashcards"), t("Multiple choice")];
+            let refs: Vec<&str> = modes.iter().map(String::as_str).collect();
+            ui.allocate_ui(Vec2::new(ui.available_width().min(380.0), 48.0), |ui| {
+                if let Some(i) = w::segmented(ui, th, &refs, usize::from(self.practice.choice_mode)) {
+                    if (i == 1) != self.practice.choice_mode {
+                        self.practice = Practice { scope: self.practice.scope.clone(), choice_mode: i == 1, ..Default::default() };
+                    }
+                }
+            });
             if !self.practice.choice_mode && w::filter_chip(ui, th, &t("Cram"), self.practice.cram) {
                 self.practice = Practice { scope: self.practice.scope.clone(), cram: !self.practice.cram, ..Default::default() };
             }
@@ -525,18 +555,21 @@ impl BivouacWindow {
             });
             return;
         };
-        ui.label(w::text(tf("{left} left · {done} done", &[("left", &(self.practice.queue.len() - self.practice.at).to_string()),
-                                                           ("done", &self.practice.done.to_string())]), 13.0, th.muted, Weight::Medium));
+        let left = self.practice.queue.len() - self.practice.at;
+        ui.label(w::text(tf("{left} left · {done} done", &[("left", &left.to_string()), ("done", &self.practice.done.to_string())]), 15.0, th.muted, Weight::Medium));
+        let fraction = self.practice.done as f32 / (left + self.practice.done).max(1) as f32;
+        w::progress(ui, th, egui::Id::new("practice-progress"), fraction, th.accent, 8.0);
+        ui.add_space(GAP);
         card(ui, th, |ui| {
             ui.label(w::text(format!("{}{}", kind_label(cardr.kind), if cardr.chapter_title.is_empty() { String::new() } else { format!(" · {}", cardr.chapter_title) }),
-                             13.0, th.accent, Weight::SemiBold));
+                             15.0, th.accent, Weight::SemiBold));
             ui.label(w::text(&cardr.front, 22.0, th.text, Weight::Bold));
             ui.add_space(8.0);
             if self.practice.shown {
                 ui.separator();
                 ui.label(w::text(&cardr.back, 17.0, th.text, Weight::Regular));
                 if !cardr.detail.is_empty() {
-                    ui.label(w::text(tf("e.g. {example}", &[("example", &cardr.detail)]), 14.0, th.muted, Weight::Regular));
+                    ui.label(w::text(tf("e.g. {example}", &[("example", &cardr.detail)]), 16.0, th.muted, Weight::Regular));
                 }
                 ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
@@ -548,9 +581,8 @@ impl BivouacWindow {
                         let _ = tip;
                     }
                 });
-                ui.label(w::text(t("Again · Hard · Good · Easy"), 12.0, th.muted, Weight::Regular));
             } else {
-                ui.label(w::text(t("Answer in your head (or out loud) before you peek."), 14.0, th.muted, Weight::Regular));
+                ui.label(w::text(t("Answer in your head (or out loud) before you peek."), 16.0, th.muted, Weight::Regular));
                 if f::inline_button(ui, th, &format!("{} (Space)", t("Answer")), Kind::Filled) {
                     self.practice.shown = true;
                 }
@@ -579,7 +611,7 @@ impl BivouacWindow {
             match self.study.choice(id, &self.practice.scope) {
                 Ok(Some(c)) => self.practice.choice = Some(c),
                 Ok(None) => {
-                    ui.label(w::text(t("Nothing to drill"), 18.0, th.muted, Weight::Medium));
+                    w::empty_state(ui, th, "checklist", &t("Nothing to drill"), None);
                     return;
                 }
                 Err(e) => return self.fail(e),
@@ -588,9 +620,9 @@ impl BivouacWindow {
         }
         let q = self.practice.choice.clone().unwrap();
         ui.label(w::text(tf("{right} of {total} right this round", &[("right", &self.practice.right.to_string()), ("total", &self.practice.asked.to_string())]),
-                         13.0, th.muted, Weight::Medium));
+                         15.0, th.muted, Weight::Medium));
         card(ui, th, |ui| {
-            ui.label(w::text(format!("{} · {}", t("Pick the term the definition describes"), q.chapter_title), 13.0, th.accent, Weight::SemiBold));
+            ui.label(w::text(format!("{} · {}", t("Pick the term the definition describes"), q.chapter_title), 15.0, th.accent, Weight::SemiBold));
             ui.label(w::text(&q.prompt, 19.0, th.text, Weight::SemiBold));
             ui.add_space(8.0);
             for (i, opt) in q.options.iter().enumerate() {
@@ -626,16 +658,25 @@ impl BivouacWindow {
     fn glossary(&mut self, ui: &mut Ui, th: &Tokens) {
         let id = self.pack_id();
         title(ui, th, &t("Glossary"), "");
-        ui.add(egui::TextEdit::singleline(&mut self.query).hint_text(t("Search terms and definitions")).desired_width(420.0));
+        ui.set_max_width(ui.available_width().min(820.0));
+        f::search(ui, th, &mut self.query, &t("Search terms and definitions"));
         let terms = self.study.glossary(&id, &self.query).unwrap_or_default();
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            card(ui, th, |ui| {
-                if terms.is_empty() {
-                    ui.label(w::text(t("Nothing matches your search."), 15.0, th.muted, Weight::Regular));
+            if terms.is_empty() {
+                // empty pack != no match
+                if self.query.trim().is_empty() {
+                    if w::empty_state(ui, th, "book", &t("No terms in this pack"), Some(&t("Add a card…"))) {
+                        self.card_form = Some(CardInput::default());
+                    }
+                } else {
+                    w::empty_state(ui, th, "search", &t("Nothing matches your search."), None);
                 }
+                return;
+            }
+            card(ui, th, |ui| {
                 for term in &terms {
-                    ui.label(w::text(&term.term, 16.0, th.text, Weight::SemiBold));
-                    ui.label(w::text(&term.definition, 14.0, th.text, Weight::Regular));
+                    ui.label(w::text(&term.term, 17.0, th.text, Weight::SemiBold));
+                    ui.label(w::text(&term.definition, 16.0, th.text, Weight::Regular));
                     ui.add_space(6.0);
                 }
             });
@@ -645,13 +686,12 @@ impl BivouacWindow {
     fn cheatsheet(&mut self, ui: &mut Ui, th: &Tokens) {
         let id = self.pack_id();
         title(ui, th, &t("Cheatsheet"), "");
-        ui.horizontal(|ui| {
-            ui.add(egui::TextEdit::singleline(&mut self.query).hint_text(t("Search commands, tools, flags")).desired_width(420.0));
-        });
+        ui.set_max_width(ui.available_width().min(820.0));
+        f::search(ui, th, &mut self.query, &t("Search commands, tools, flags"));
         let groups = self.study.cheatsheet(&id, &self.query).unwrap_or_default();
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             if groups.is_empty() {
-                ui.label(w::text(t("Nothing matches"), 15.0, th.muted, Weight::Regular));
+                w::empty_state(ui, th, "search", &t("Nothing matches"), None);
             }
             let mut section = String::new();
             for g in &groups {
@@ -662,12 +702,12 @@ impl BivouacWindow {
                 card(ui, th, |ui| {
                     ui.horizontal(|ui| {
                         ui.label(w::text(&g.title, 16.0, th.text, Weight::SemiBold));
-                        if ui.small_button(t("Copy all")).clicked() {
+                        if w::tool_button(ui, th, Some("copy"), &t("Copy all"), false).clicked() {
                             ui.ctx().copy_text(g.lines.join("\n"));
                         }
                     });
                     for l in &g.lines {
-                        ui.label(egui::RichText::new(l).monospace().size(14.0).color(th.text));
+                        ui.label(egui::RichText::new(l).monospace().size(15.0).color(th.text));
                     }
                 });
             }
@@ -697,11 +737,8 @@ impl BivouacWindow {
             if w::tool_button(ui, th, Some("chevron-left"), "", false).clicked() && self.manual_page > 0 {
                 self.manual_page -= 1;
             }
-            let mut shown = self.manual_page + 1;
-            if ui.add(egui::DragValue::new(&mut shown).range(1..=total)).changed() {
-                self.manual_page = shown - 1;
-            }
-            ui.label(tf("of {total}", &[("total", &total.to_string())]));
+            // page n of total as text ; chevrons + PageUp/Down move <- raw DragValue tiny
+            ui.label(w::text(format!("{} {}", self.manual_page + 1, tf("of {total}", &[("total", &total.to_string())])), 16.0, th.text, Weight::Medium));
             if w::tool_button(ui, th, Some("chevron-right"), "", false).clicked() && self.manual_page + 1 < total {
                 self.manual_page += 1;
             }
@@ -736,7 +773,7 @@ impl BivouacWindow {
                 ui.image((tex.id(), Vec2::new(w_, w_ * size.y / size.x)));
             }
             None => {
-                ui.label(w::text(t("Reading PDFs needs pdftotext (install the poppler-utils package)."), 14.0, th.muted, Weight::Regular));
+                ui.label(w::text(t("Reading PDFs needs pdftotext (install the poppler-utils package)."), 16.0, th.muted, Weight::Regular));
             }
         });
     }
@@ -763,11 +800,16 @@ impl BivouacWindow {
             });
             ui.add_space(GAP);
             w::settings_card(ui, th, Some(&t("Flashcards")), |ui| {
-                let mut n = self.study.new_per_day();
+                let n = self.study.new_per_day();
                 ui.horizontal(|ui| {
-                    ui.label(w::text(t("New cards a day"), 15.0, th.text, Weight::Medium));
-                    if ui.add(egui::DragValue::new(&mut n).range(0..=500)).changed() {
-                        self.study.set_new_per_day(n);
+                    ui.label(w::text(t("New cards a day"), 16.0, th.text, Weight::Medium));
+                    ui.add_space(8.0);
+                    if w::icon_button(ui, th, "minus", th.text) && n > 0 {
+                        self.study.set_new_per_day(n.saturating_sub(5));
+                    }
+                    ui.label(w::text(n.to_string(), 17.0, th.text, Weight::SemiBold));
+                    if w::icon_button(ui, th, "plus", th.text) && n < 500 {
+                        self.study.set_new_per_day((n + 5).min(500));
                     }
                 });
             });
@@ -810,8 +852,8 @@ impl BivouacWindow {
 
     fn dialogs(&mut self, ctx: &egui::Context, th: &Tokens) {
         if let Some(text) = self.problem.clone() {
-            let out = f::dialog(ctx, th, egui::Id::new("bivouac-problem"), "Bivouac", |ui| {
-                ui.label(w::text(&text, 15.0, th.text, Weight::Regular));
+            let out = f::dialog(ctx, th, egui::Id::new("bivouac-problem"), &t("Something went wrong"), |ui| {
+                ui.label(w::text(&text, 16.0, th.text, Weight::Regular));
                 if f::dialog_buttons(ui, th, &[("OK", Kind::Filled)]).is_some() {
                     self.problem = None;
                 }
@@ -826,10 +868,10 @@ impl BivouacWindow {
                 f::field(ui, th, &t("Name"), &mut input.title, &t("Pack name, e.g. OliCyber 2027"));
                 f::field(ui, th, &t("Competition"), &mut input.event, &t("Competition, e.g. Cybearly 2027 finals"));
                 f::field(ui, th, &t("Competition day"), &mut date, "2027-03-14");
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     let today = chrono::Local::now().date_naive();
                     for (label, days) in [(t("In 2 weeks"), 14), (t("In a month"), 30), (t("In 3 months"), 91)] {
-                        if ui.small_button(label).clicked() {
+                        if w::filter_chip(ui, th, &label, date == (today + Duration::days(days)).to_string()) {
                             date = (today + Duration::days(days)).to_string();
                         }
                     }
@@ -892,9 +934,10 @@ impl BivouacWindow {
         }
         if let Some(what) = self.confirm {
             let id = self.pack_id();
-            let (head, body) = if what == "reset" { (t("Reset progress"), t("Reset progress…")) } else { (t("Delete pack"), t("Delete pack…")) };
+            let (head, body) = if what == "reset" { (t("Reset progress"), t("Every answer for this pack is forgotten. Cards stay."))
+                                 } else { (t("Delete pack"), t("The pack and its progress leave this computer. This can't be undone.")) };
             let out = f::dialog(ctx, th, egui::Id::new("bivouac-confirm"), &head, |ui| {
-                ui.label(w::text(body, 15.0, th.text, Weight::Regular));
+                ui.label(w::text(body, 16.0, th.text, Weight::Regular));
                 if let Some(i) = f::dialog_buttons(ui, th, &[(&t("Close"), Kind::Text), (&head, Kind::Danger)]) {
                     if i == 1 {
                         let r = if what == "reset" { self.study.reset_progress(&id) } else { self.library.delete(&*self.study.progress, &id) };

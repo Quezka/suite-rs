@@ -51,6 +51,10 @@ pub struct FacetWindow {
     picture: Option<PictureAsk>,
     about: bool,
     ctx: Option<egui::Context>,
+    /// (path, models in its folder) <- dir listing once per model, not per frame
+    siblings: (String, usize),
+    /// narrow window: details float over view
+    panel_open: bool,
 }
 
 impl FacetWindow {
@@ -58,7 +62,8 @@ impl FacetWindow {
         let s = models.settings();
         let measures = Measures::new(s.get("unit"), s.get("decimals").and_then(|d| d.parse().ok()));
         let (tx, rx) = channel();
-        FacetWindow { models, viewer: Viewer::default(), measures, page: Page::Home, tx, rx, problem: None, picture: None, about: false, ctx: None }
+        FacetWindow { models, viewer: Viewer::default(), measures, page: Page::Home, tx, rx, problem: None, picture: None, about: false, ctx: None,
+                      siblings: (String::new(), 0), panel_open: false }
     }
 
     pub fn setting(&self, key: &str) -> Option<String> {
@@ -262,12 +267,16 @@ impl FacetWindow {
                     }
                 });
                 ui.label(w::text(t("Drag a file onto the window to open it. In the view: drag to turn, right-drag or Shift-drag to move, wheel to zoom."),
-                                 13.0, th.muted, Weight::Regular));
+                                 15.0, th.muted, Weight::Regular));
             });
             ui.add_space(GAP);
             card(ui, th, |ui| {
                 ui.label(w::text(t("Recent"), 18.0, th.text, Weight::SemiBold));
-                for path in self.models.recent() {
+                let recent = self.models.recent();
+                if recent.is_empty() && w::empty_state(ui, th, "history", &t("Models you open show up here."), Some(&t("Open a model…"))) {
+                    self.choose_file();
+                }
+                for path in recent {
                     let p = Path::new(&path);
                     let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
                     let dir = p.parent().map(|d| d.display().to_string()).unwrap_or_default();
@@ -290,6 +299,7 @@ impl FacetWindow {
             }
             _ => (t("Viewer"), t("No model open.")),
         };
+        let narrow = ui.available_width() < 900.0;
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.label(w::text(&title, 26.0, th.text, Weight::Bold));
@@ -308,18 +318,23 @@ impl FacetWindow {
                         self.picture = Some(PictureAsk::Save);
                     }
                 });
-                if w::tool_button(ui, th, Some("chevron-right"), "", false).on_hover_text(t("Next model in the folder  (Alt+Right)")).clicked() {
-                    self.neighbour(1);
+                if narrow && w::tool_button(ui, th, Some("side-panel"), "", self.panel_open).on_hover_text(t("Details")).clicked() {
+                    self.panel_open = !self.panel_open;
                 }
-                if w::tool_button(ui, th, Some("chevron-left"), "", false).on_hover_text(t("Previous model in the folder  (Alt+Left)")).clicked() {
-                    self.neighbour(-1);
-                }
+                let others = self.sibling_count() > 1;
+                ui.add_enabled_ui(others, |ui| {
+                    if w::tool_button(ui, th, Some("chevron-right"), "", false).on_hover_text(t("Next model in the folder  (Alt+Right)")).clicked() {
+                        self.neighbour(1);
+                    }
+                    if w::tool_button(ui, th, Some("chevron-left"), "", false).on_hover_text(t("Previous model in the folder  (Alt+Left)")).clicked() {
+                        self.neighbour(-1);
+                    }
+                });
             });
         });
         ui.add_space(GAP);
         let area = ui.available_rect_before_wrap();
         ui.allocate_rect(area, Sense::hover());
-        let narrow = area.width() < 900.0;
         let panel_w = if narrow { 0.0 } else { 380f32.min(area.width() * 0.4) };
         let left = Rect::from_min_size(area.min, Vec2::new(area.width() - panel_w - if narrow { 0.0 } else { GAP }, area.height()));
         ui.painter().rect_filled(left, 20.0, th.surface);
@@ -335,7 +350,29 @@ impl FacetWindow {
             ui.painter().rect_filled(panel, 20.0, th.surface);
             let (models, measures) = (&self.models, &mut self.measures);
             place(ui, panel.shrink(16.0), |ui| self.viewer.inspector(ui, th, models, measures));
+        } else if self.panel_open {
+            // narrow: details float over view's right side (= ligature)
+            let width = 340f32.min(view.width());
+            let rect = Rect::from_min_size(egui::pos2(view.right() - width, view.top()), Vec2::new(width, view.height()));
+            let (models, measures) = (&self.models, &mut self.measures);
+            let viewer = &mut self.viewer;
+            egui::Area::new(egui::Id::new("facet-floating-panel")).fixed_pos(rect.min).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
+                egui::Frame::new().fill(th.surface).corner_radius(16).inner_margin(egui::Margin::same(14)).stroke(egui::Stroke::new(1.0, th.border))
+                    .show(ui, |ui| {
+                        ui.set_width(rect.width() - 28.0);
+                        ui.set_height(rect.height() - 28.0);
+                        viewer.inspector(ui, th, models, measures);
+                    });
+            });
         }
+    }
+
+    fn sibling_count(&mut self) -> usize {
+        let Some(r) = &self.viewer.record else { return 0 };
+        if self.siblings.0 != r.path {
+            self.siblings = (r.path.clone(), self.models.siblings(&r.path).len());
+        }
+        self.siblings.1
     }
 
     fn settings_page(&mut self, ui: &mut Ui, th: &Tokens) {
@@ -344,7 +381,7 @@ impl FacetWindow {
         ui.add_space(GAP);
         let s = self.models.settings();
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(ui.available_width().min(760.0)); // bare val widens narrow window
+            ui.set_max_width(ui.available_width().min(900.0)); // bare val widens narrow window
             w::settings_card(ui, th, Some(&t("Appearance")), |ui| {
                 let modes = ["system", "light", "dark"];
                 let current = s.get("ui.theme").unwrap_or_else(|| "system".into());
@@ -360,19 +397,19 @@ impl FacetWindow {
             });
             ui.add_space(GAP);
             w::settings_card(ui, th, Some(&t("Numbers")), |ui| {
-                ui.label(w::text(t("Decimal places in measurements"), 14.0, th.text, Weight::Medium));
+                ui.label(w::text(t("Decimal places in measurements"), 16.0, th.text, Weight::Medium));
                 let labels: Vec<String> = DECIMAL_CHOICES.iter().map(|d| d.to_string()).collect();
                 let refs: Vec<&str> = labels.iter().map(String::as_str).collect();
                 let chosen = DECIMAL_CHOICES.iter().position(|d| *d == self.measures.decimals).unwrap_or(1);
                 if let Some(i) = w::segmented(ui, th, &refs, chosen) {
                     self.measures.set_decimals(DECIMAL_CHOICES[i]);
                 }
-                ui.label(w::text(t("The units (mm, cm, m, inches) are chosen next to the model."), 13.0, th.muted, Weight::Regular));
+                ui.label(w::text(t("The units (mm, cm, m, inches) are chosen next to the model."), 15.0, th.muted, Weight::Regular));
             });
             ui.add_space(GAP);
             w::settings_card(ui, th, Some(&t("Interface language")), |ui| {
                 let codes = ["", "en", "it", "ru"];
-                let names = [t("Automatic"), "English".into(), "Italiano".into(), "Русский".into()];
+                let names = [t("System default"), "English".into(), "Italiano".into(), "Русский".into()];
                 let current = s.get("ui.language").unwrap_or_default();
                 let refs: Vec<&str> = names.iter().map(String::as_str).collect();
                 if let Some(i) = w::segmented(ui, th, &refs, codes.iter().position(|c| *c == current).unwrap_or(0)) {

@@ -98,11 +98,11 @@ fn load(d: &Diagram, ids: &[String]) -> Form {
 
 fn caption(ui: &mut Ui, th: &Tokens, text: &str) {
     ui.add_space(6.0);
-    ui.label(w::text(text, 13.0, th.muted, Weight::SemiBold));
+    ui.label(w::text(text, 15.0, th.text, Weight::SemiBold));
 }
 
 fn hint(ui: &mut Ui, th: &Tokens, text: &str) {
-    ui.label(w::text(text, 13.0, th.muted, Weight::Regular));
+    ui.label(w::text(text, 15.0, th.muted, Weight::Regular));
 }
 
 /// tracks focus: true = a field was edited ; `focused` set when any field has focus
@@ -125,17 +125,18 @@ impl Watch {
 }
 
 fn line(ui: &mut Ui, value: &mut String, placeholder: &str, big: bool) -> egui::Response {
-    let font = if big { egui::FontId::new(18.0, Weight::SemiBold.family()) } else { egui::FontId::new(15.0, Weight::Regular.family()) };
+    let font = if big { egui::FontId::new(18.0, Weight::SemiBold.family()) } else { egui::FontId::new(16.0, Weight::Regular.family()) };
     ui.add(TextEdit::singleline(value).hint_text(placeholder).font(font).desired_width(f32::INFINITY).margin(egui::Margin::symmetric(8, 6)))
 }
 
 fn notes(ui: &mut Ui, value: &mut String, placeholder: &str) -> egui::Response {
     ui.add(TextEdit::multiline(value).hint_text(placeholder).desired_rows(4).desired_width(f32::INFINITY)
-        .font(egui::FontId::new(14.0, Weight::Regular.family())))
+        .font(egui::FontId::new(16.0, Weight::Regular.family())))
 }
 
 fn mono(ui: &mut Ui, value: &mut String, placeholder: &str) -> egui::Response {
-    ui.add(TextEdit::multiline(value).hint_text(placeholder).desired_rows(5).desired_width(f32::INFINITY).code_editor())
+    ui.add(TextEdit::multiline(value).hint_text(placeholder).desired_rows(5).desired_width(f32::INFINITY).code_editor()
+        .font(egui::FontId::monospace(15.0)))
 }
 
 impl Panel {
@@ -184,7 +185,12 @@ impl Panel {
                         }
                     }
                     caption(ui, th, &t("Notes"));
-                    let r = notes(ui, n, &t("About the whole database: which DBMS, naming rules, business rules, assumptions, who owns the data…"));
+                    let placeholder = if d.kind == DiagramKind::Er {
+                        t("About the whole database: which DBMS, naming rules, business rules, assumptions, who owns the data…")
+                    } else {
+                        t("About the whole model: purpose, conventions, assumptions…")
+                    };
+                    let r = notes(ui, n, &placeholder);
                     watch.see(&r);
                     if d.kind == DiagramKind::Er {
                         w::body(ui, th, &format!("{}, {}", plural(d.entities.len(), "entity", Some("entities")), plural(d.relationships.len(), "relationship", None)));

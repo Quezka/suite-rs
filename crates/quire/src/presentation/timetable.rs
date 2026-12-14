@@ -49,6 +49,36 @@ pub fn day_button(ui: &mut Ui, th: &Tokens, day: &mut NaiveDate, picking: &mut b
     }
 }
 
+/// 7 equal day cells in one row <- wrapped chips left "Sun" alone on 2nd row
+fn day_toggles(ui: &mut Ui, th: &Tokens, days: &mut Vec<u8>) {
+    let gap = 6.0;
+    let cell = ((ui.available_width() - gap * 6.0) / 7.0).max(30.0);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = gap;
+        for d in 0..7u8 {
+            let on = days.contains(&d);
+            let (rect, r) = ui.allocate_exact_size(egui::vec2(cell, quezka_kit::widgets::TOUCH), egui::Sense::click());
+            let p = ui.painter_at(rect);
+            let round = egui::CornerRadius::same(12);
+            if on {
+                p.rect_filled(rect, round, th.accent_soft);
+            } else {
+                p.rect_stroke(rect.shrink(0.5), round, egui::Stroke::new(1.0, th.border), egui::StrokeKind::Inside);
+            }
+            if r.hovered() {
+                p.rect_filled(rect, round, th.hover);
+            }
+            let ink = if on { th.on_accent_soft } else { th.text };
+            let g = w::fit(ui, &weekday_label(d), 15.0, 11.0, Weight::SemiBold, ink, cell - 6.0);
+            p.galley(rect.center() - g.size() / 2.0, g, ink);
+            if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                if on { days.retain(|x| *x != d) } else { days.push(d) }
+            }
+        }
+    });
+    ui.add_space(8.0);
+}
+
 /// Save / Cancel (+ Delete when editing) -> 0 delete, 1 cancel, 2 save
 fn buttons(ui: &mut Ui, th: &Tokens, editing: bool) -> Option<usize> {
     let mut b = vec![(t("Cancel"), Kind::Text), (t("Save"), Kind::Filled)];
@@ -90,7 +120,9 @@ impl CoursesDialog {
         let courses = s.timetable.courses().unwrap_or_default();
         let mut action = None;
         let mut pick = None;
-        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-courses"), &t("Courses & class times"), |ui| {
+        let editing = self.chosen.is_some();
+        let error = self.error.clone();
+        let out = f::Dialog::new(egui::Id::NULL.with("quire-courses"), &t("Courses & class times")).show_with_footer(ctx, th, |ui| {
             ui.horizontal_wrapped(|ui| {
                 for c in &courses {
                     if w::filter_chip(ui, th, &c.name, self.chosen == c.id) {
@@ -139,10 +171,11 @@ impl CoursesDialog {
                 let (d, a, b) = last.map(|(d, a, b)| ((d + 1) % 7, a, b)).unwrap_or((0, 8 * 60, 9 * 60));
                 self.input.slots.push(SlotInput { weekday: d, start: a, end: b, room: String::new() });
             }
-            if !self.error.is_empty() {
-                ui.label(w::text(&self.error, 15.0, th.danger, Weight::Medium));
+        }, |ui| {
+            if !error.is_empty() {
+                ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
             }
-            action = buttons(ui, th, self.chosen.is_some());
+            action = buttons(ui, th, editing);
         });
         if let Some(id) = pick {
             self.pick(s, id);
@@ -193,7 +226,9 @@ impl RoutineDialog {
     pub fn ui(&mut self, ctx: &egui::Context, th: &Tokens, s: &Services) -> Outcome {
         let heading = if self.id.is_some() { t("Edit routine") } else { t("New routine") };
         let mut action = None;
-        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-routine"), &heading, |ui| {
+        let editing = self.id.is_some();
+        let error = self.error.clone();
+        let out = f::Dialog::new(egui::Id::NULL.with("quire-routine"), &heading).show_with_footer(ctx, th, |ui| {
             f::field(ui, th, &t("Title"), &mut self.input.title, &t("e.g. Wake up"));
             ui.horizontal(|ui| {
                 ui.label(w::text(t("Time"), 15.0, th.muted, Weight::Medium));
@@ -211,20 +246,14 @@ impl RoutineDialog {
                 }
             });
             ui.label(w::text(t("Days"), 15.0, th.muted, Weight::Medium));
-            ui.horizontal_wrapped(|ui| {
-                for d in 0..7u8 {
-                    let on = self.input.weekdays.contains(&d);
-                    if w::filter_chip(ui, th, &weekday_label(d), on) {
-                        if on { self.input.weekdays.retain(|x| *x != d) } else { self.input.weekdays.push(d) }
-                    }
-                }
-            });
+            day_toggles(ui, th, &mut self.input.weekdays);
             ui.label(w::text(t("Colour"), 15.0, th.muted, Weight::Medium));
             colour_row(ui, th, &mut self.input.color);
-            if !self.error.is_empty() {
-                ui.label(w::text(&self.error, 15.0, th.danger, Weight::Medium));
+        }, |ui| {
+            if !error.is_empty() {
+                ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
             }
-            action = buttons(ui, th, self.id.is_some());
+            action = buttons(ui, th, editing);
         });
         match action {
             Some(0) => {
@@ -276,7 +305,9 @@ impl JobsDialog {
         let jobs = s.work.jobs().unwrap_or_default();
         let mut action = None;
         let mut pick = None;
-        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-jobs"), &t("Jobs & work schedule"), |ui| {
+        let editing = self.chosen.is_some();
+        let error = self.error.clone();
+        let out = f::Dialog::new(egui::Id::NULL.with("quire-jobs"), &t("Jobs & work schedule")).show_with_footer(ctx, th, |ui| {
             ui.horizontal_wrapped(|ui| {
                 for j in &jobs {
                     if w::filter_chip(ui, th, &j.name, self.chosen == j.id) {
@@ -294,11 +325,12 @@ impl JobsDialog {
             f::field(ui, th, &t("Hourly pay"), &mut self.rate, "0.00");
             ui.label(w::text(t("Colour"), 15.0, th.muted, Weight::Medium));
             colour_row(ui, th, &mut self.job.color);
-            ui.label(w::text(t("Weekly schedule, contract and taxes are on the Work page (coming to this version)."), 13.0, th.muted, Weight::Regular));
-            if !self.error.is_empty() {
-                ui.label(w::text(&self.error, 15.0, th.danger, Weight::Medium));
+            ui.label(w::text(t("Weekly schedule, contract and taxes are on the Work page."), 15.0, th.muted, Weight::Regular));
+        }, |ui| {
+            if !error.is_empty() {
+                ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
             }
-            action = buttons(ui, th, self.chosen.is_some());
+            action = buttons(ui, th, editing);
         });
         if let Some(id) = pick {
             self.pick(s, id);
@@ -363,7 +395,9 @@ impl ShiftDialog {
         let jobs = s.work.jobs().unwrap_or_default();
         let today = s.planner.today();
         let mut action = None;
-        let out = f::dialog(ctx, th, egui::Id::NULL.with("quire-shift"), &heading, |ui| {
+        let editing = self.id.is_some();
+        let error = self.error.clone();
+        let out = f::Dialog::new(egui::Id::NULL.with("quire-shift"), &heading).show_with_footer(ctx, th, |ui| {
             ui.horizontal_wrapped(|ui| {
                 for j in &jobs {
                     if w::filter_chip(ui, th, &j.name, Some(self.input.job_id) == j.id) {
@@ -394,10 +428,11 @@ impl ShiftDialog {
                 }
             });
             f::area(ui, th, &t("Notes"), &mut self.input.notes, "", 2);
-            if !self.error.is_empty() {
-                ui.label(w::text(&self.error, 15.0, th.danger, Weight::Medium));
+        }, |ui| {
+            if !error.is_empty() {
+                ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
             }
-            action = buttons(ui, th, self.id.is_some());
+            action = buttons(ui, th, editing);
         });
         match action {
             Some(0) => {

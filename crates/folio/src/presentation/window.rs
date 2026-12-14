@@ -19,6 +19,8 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const HOMEPAGE: &str = "https://github.com/Quezka/folio";
 const GAP: f32 = 10.0;
 const ROW_H: f32 = 34.0;
+/// row pick column ; >= tool_button 40 <- `+` stuck out of 36
+const PICK_W: f32 = 44.0;
 const OPEN_TYPES: [&str; 6] = ["folio", "db", "sqlite", "sqlite3", "accdb", "mdb"];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -60,6 +62,8 @@ struct Sheet {
     editing: Option<(i64, usize, String)>,
     new_row: Vec<String>,
     widths: Vec<f32>,
+    /// widths measured from header + values <- fixed 200/130 cut "pages", wasted on `id`
+    fitted: bool,
 }
 
 #[derive(Clone)]
@@ -279,7 +283,8 @@ impl FolioWindow {
             let open = self.ws.is_open();
             match self.page {
                 Page::Settings => self.boxed(ui, th, rest, |s, ui| s.settings_page(ui, th)),
-                _ if !open || self.page == Page::Home => self.boxed(ui, th, rest, |s, ui| s.home(ui, th)),
+                // home on bare bg + cards (= gantry, ligature, facet)
+                _ if !open || self.page == Page::Home => { place(ui, rest, |ui| self.home(ui, th)); }
                 Page::Tables => self.list_and_detail(ui, th, rest, Page::Tables),
                 Page::Queries => self.list_and_detail(ui, th, rest, Page::Queries),
                 Page::Forms => self.list_and_detail(ui, th, rest, Page::Forms),
@@ -299,7 +304,7 @@ impl FolioWindow {
     fn sidebar(&mut self, ui: &mut Ui, th: &Tokens, labels: bool) {
         if labels {
             ui.label(w::text("Folio", 26.0, th.text, Weight::Bold));
-            ui.label(w::text(if self.ws.is_open() { self.ws.name() } else { t("No database open") }, 13.0, th.muted, Weight::Medium));
+            ui.label(w::text(if self.ws.is_open() { self.ws.name() } else { t("No database open") }, 14.0, th.muted, Weight::Medium));
             ui.add_space(GAP);
         }
         for (page, glyph, name) in PAGES {
@@ -347,37 +352,49 @@ impl FolioWindow {
     }
 
     fn home(&mut self, ui: &mut Ui, th: &Tokens) {
-        ui.label(w::text(t("Welcome to Folio"), 28.0, th.text, Weight::Bold));
-        ui.label(w::text(t("Tables, queries, forms and reports in one plain file."), 16.0, th.muted, Weight::Medium));
+        ui.label(w::text(t("Welcome to Folio"), 26.0, th.text, Weight::Bold));
+        ui.label(w::text(t("Tables, queries, forms and reports in one plain file."), 15.0, th.muted, Weight::Medium));
         if let Some(n) = self.note.take() {
-            ui.label(w::text(n, 14.0, th.accent, Weight::Medium));
+            ui.label(w::text(n, 15.0, th.accent, Weight::Medium));
         }
-        ui.add_space(14.0);
-        ui.horizontal_wrapped(|ui| {
-            if f::inline_button(ui, th, &t("New database…"), Kind::Filled) {
-                self.new_dialog();
-            }
-            if f::inline_button(ui, th, &t("Open…"), Kind::Tonal) {
-                self.open_dialog();
-            }
-            if f::inline_button(ui, th, &t("Try the sample library"), Kind::Tonal) {
-                self.open_sample();
-            }
-            if f::inline_button(ui, th, &t("Convert an Access file to Folio…"), Kind::Text) {
-                self.import_access();
-            }
+        ui.add_space(GAP);
+        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+            w::card(ui, th, |ui| {
+                ui.vertical(|ui| {
+                    ui.label(w::text(t("Start"), 18.0, th.text, Weight::SemiBold));
+                    ui.horizontal_wrapped(|ui| {
+                        if w::start_tile(ui, th, "add", &t("New database…"), &t("An empty .folio file")) {
+                            self.new_dialog();
+                        }
+                        if w::start_tile(ui, th, "folder", &t("Open…"), &t("A Folio, SQLite or Access file")) {
+                            self.open_dialog();
+                        }
+                        if w::start_tile(ui, th, "book", &t("Try the sample library"), &t("A school library to look around")) {
+                            self.open_sample();
+                        }
+                        if w::start_tile(ui, th, "download", &t("Convert an Access file to Folio…"), &t(".accdb or .mdb")) {
+                            self.import_access();
+                        }
+                    });
+                });
+            });
+            ui.add_space(GAP);
+            w::card(ui, th, |ui| {
+                ui.vertical(|ui| {
+                    ui.label(w::text(t("Recent"), 18.0, th.text, Weight::SemiBold));
+                    let recent = self.ws.recent();
+                    if recent.is_empty() && w::empty_state(ui, th, "history", &t("Databases you open or make show up here."), Some(&t("Open…"))) {
+                        self.open_dialog();
+                    }
+                    for p in recent {
+                        let name = std::path::Path::new(&p).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+                        if w::list_row(ui, th, "database", &name, &p, true) {
+                            self.open_path(&p);
+                        }
+                    }
+                });
+            });
         });
-        ui.add_space(18.0);
-        let recent = self.ws.recent();
-        if !recent.is_empty() {
-            ui.label(w::text(t("Recent"), 18.0, th.text, Weight::SemiBold));
-            for p in recent {
-                let name = std::path::Path::new(&p).file_name().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
-                if w::list_row(ui, th, "database", &name, &p, true) {
-                    self.open_path(&p);
-                }
-            }
-        }
     }
 
     fn list_and_detail(&mut self, ui: &mut Ui, th: &Tokens, area: Rect, page: Page) {
@@ -420,20 +437,21 @@ impl FolioWindow {
         });
         ui.add_space(6.0);
         egui::ScrollArea::vertical().id_salt(("objects", page as u8)).auto_shrink([false, false]).show(ui, |ui| {
-            if items.is_empty() {
-                ui.label(w::text(match page {
-                    Page::Tables => t("No tables yet."),
-                    Page::Queries => t("No queries yet."),
-                    Page::Forms => t("No forms yet."),
-                    _ => t("No reports yet."),
-                }, 14.0, th.muted, Weight::Regular));
-            }
             let glyph = match page {
                 Page::Tables => "database",
                 Page::Queries => "search",
                 Page::Forms => "file-text",
                 _ => "list",
             };
+            if items.is_empty() {
+                // new button sits above => no action here
+                w::empty_state(ui, th, glyph, &match page {
+                    Page::Tables => t("No tables yet."),
+                    Page::Queries => t("No queries yet."),
+                    Page::Forms => t("No forms yet."),
+                    _ => t("No reports yet."),
+                }, None);
+            }
             for (name, detail) in items {
                 if w::list_row_marked(ui, th, glyph, &name, &detail, false, current.as_ref() == Some(&name)) {
                     match page {
@@ -493,6 +511,7 @@ impl FolioWindow {
                     Some(FieldType::YesNo) => 90.0,
                     _ => 130.0,
                 }).collect();
+                sheet.fitted = false;
             }
             if sheet.new_row.len() != p.columns.len() {
                 sheet.new_row = vec![String::new(); p.columns.len()];
@@ -505,14 +524,16 @@ impl FolioWindow {
 
     fn table_view(&mut self, ui: &mut Ui, th: &Tokens) {
         let Some(name) = self.table.clone().filter(|n| self.ws.table_names().unwrap_or_default().contains(n)) else {
-            ui.label(w::text(t("Create a table, or import a CSV file, to start filling it."), 16.0, th.muted, Weight::Medium));
+            if w::empty_state(ui, th, "database", &t("Create a table, or import a CSV file, to start filling it."), Some(&t("New table"))) {
+                self.new_table();
+            }
             return;
         };
         let rec = self.ws.table(&name).ok();
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.label(w::text(&name, 22.0, th.text, Weight::Bold));
-                ui.label(w::text(t("Your data, in rows and columns."), 13.0, th.muted, Weight::Medium));
+                ui.label(w::text(t("Your data, in rows and columns."), 15.0, th.muted, Weight::Medium));
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
                 if f::inline_button(ui, th, &t("Delete table"), Kind::Text) {
@@ -531,7 +552,7 @@ impl FolioWindow {
             });
         });
         if let Some(n) = self.note.take() {
-            ui.label(w::text(n, 13.0, th.accent, Weight::Medium));
+            ui.label(w::text(n, 15.0, th.accent, Weight::Medium));
         }
         let mut sheet = std::mem::take(&mut self.sheet);
         let r = Self::reload_sheet(&self.ws, &mut sheet, Source::table(&name));
@@ -543,12 +564,15 @@ impl FolioWindow {
 
     fn sheet_toolbar(&mut self, ui: &mut Ui, th: &Tokens, sheet: &mut Sheet, editable: bool) {
         ui.horizontal_wrapped(|ui| {
-            let r = ui.add(egui::TextEdit::singleline(&mut sheet.query.search).hint_text(t("Search…")).desired_width(240.0));
+            let r = ui.allocate_ui(Vec2::new(260.0, f::FIELD_HEIGHT), |ui| {
+                ui.set_width(260.0);
+                f::search(ui, th, &mut sheet.query.search, &t("Search…"))
+            }).inner;
             if r.changed() {
                 sheet.offset = 0;
                 sheet.page = None;
             }
-            if !sheet.query.filters.is_empty() && ui.small_button(t("Clear filters")).clicked() {
+            if !sheet.query.filters.is_empty() && f::inline_button(ui, th, &t("Clear filters"), Kind::Tonal) {
                 sheet.query.filters.clear();
                 sheet.page = None;
             }
@@ -571,12 +595,12 @@ impl FolioWindow {
             }
             if let Some(p) = sheet.page.clone() {
                 let shown_to = (sheet.offset + p.rows.len() as i64).min(p.total);
-                ui.label(w::text(format!("{}–{} / {}", if p.total == 0 { 0 } else { sheet.offset + 1 }, shown_to, p.total), 13.0, th.muted, Weight::Medium));
-                if sheet.offset > 0 && ui.small_button("‹").clicked() {
+                ui.label(w::text(format!("{}–{} / {}", if p.total == 0 { 0 } else { sheet.offset + 1 }, shown_to, p.total), 15.0, th.muted, Weight::Medium));
+                if sheet.offset > 0 && w::icon_anchor(ui, th, "chevron-left", &t("Previous page")).clicked() {
                     sheet.offset = (sheet.offset - PAGE).max(0);
                     sheet.page = None;
                 }
-                if sheet.offset + PAGE < p.total && ui.small_button("›").clicked() {
+                if sheet.offset + PAGE < p.total && w::icon_anchor(ui, th, "chevron-right", &t("Next page")).clicked() {
                     sheet.offset += PAGE;
                     sheet.page = None;
                 }
@@ -590,7 +614,18 @@ impl FolioWindow {
         if page.columns.is_empty() {
             return;
         }
-        let total_w: f32 = sheet.widths.iter().sum::<f32>() + 36.0;
+        if !sheet.fitted {
+            sheet.fitted = true;
+            let painter = ui.painter();
+            let measure = |text: String, weight: Weight| painter.layout_no_wrap(text, egui::FontId::new(15.0, weight.family()), th.text).size().x;
+            for (i, c) in page.columns.iter().enumerate() {
+                let head = measure(format!("{}{}", c.name, if c.required { " *" } else { "" }), Weight::SemiBold) + 20.0;
+                let body = page.rows.iter().take(60).map(|r| measure(format_cell(&r.values[i], c.ftype, &c.currency), Weight::Regular)).fold(0.0, f32::max);
+                let min = if c.ref_table.is_empty() { 60.0 } else { 140.0 };
+                sheet.widths[i] = (head.max(body) + 16.0).clamp(min, 260.0);
+            }
+        }
+        let total_w: f32 = sheet.widths.iter().sum::<f32>() + PICK_W;
         let lookups: HashMap<String, Vec<LookupOption>> = page.columns.iter().filter(|c| !c.ref_table.is_empty())
             .map(|c| (c.name.clone(), self.ws.lookup(&c.ref_table, rec.and_then(|r| r.field(&c.name)).map(|f| f.ref_field.as_str()).filter(|s| !s.is_empty())).unwrap_or_default()))
             .collect();
@@ -601,14 +636,16 @@ impl FolioWindow {
             // header
             let (hr, _) = ui.allocate_exact_size(Vec2::new(total_w, ROW_H), Sense::hover());
             ui.painter().rect_filled(hr, 8.0, th.raised);
-            let mut x = hr.left() + 36.0;
+            let mut x = hr.left() + PICK_W;
             for (i, c) in page.columns.iter().enumerate() {
                 let cell = Rect::from_min_size(egui::pos2(x, hr.top()), Vec2::new(sheet.widths[i], ROW_H));
                 let resp = ui.interact(cell, ui.scope_id().with(("h", i)), Sense::click());
                 let arrow = if sheet.query.order_by == c.name { if sheet.query.descending { " ↓" } else { " ↑" } } else { "" };
                 let label = format!("{}{}{}", c.name, if c.required { " *" } else { "" }, arrow);
-                let g = w::fit(ui, &label, 14.0, 12.0, Weight::SemiBold, th.text, cell.width() - 12.0);
-                ui.painter().galley(egui::pos2(cell.left() + 6.0, cell.center().y - g.size().y / 2.0), g, th.text);
+                let g = w::fit(ui, &label, 15.0, 12.0, Weight::SemiBold, th.text, cell.width() - 12.0);
+                // numbers right-aligned -> header too
+                let hx = if c.ftype.is_some_and(|t_| t_.is_numeric()) { cell.right() - 6.0 - g.size().x } else { cell.left() + 6.0 };
+                ui.painter().galley(egui::pos2(hx, cell.center().y - g.size().y / 2.0), g, th.text);
                 if resp.clicked() {
                     if sheet.query.order_by == c.name {
                         if sheet.query.descending {
@@ -634,7 +671,7 @@ impl FolioWindow {
                 x += sheet.widths[i];
             }
             if page.rows.is_empty() {
-                ui.label(w::text(if table.is_some() { t("No rows match.") } else { t("This query has no rows.") }, 14.0, th.muted, Weight::Regular));
+                ui.label(w::text(if table.is_some() { t("No rows match.") } else { t("This query has no rows.") }, 16.0, th.muted, Weight::Regular));
             }
             for (ri, row) in page.rows.iter().enumerate() {
                 let (rr, _) = ui.allocate_exact_size(Vec2::new(total_w, ROW_H), Sense::hover());
@@ -645,12 +682,16 @@ impl FolioWindow {
                 } else if ri % 2 == 1 {
                     ui.painter().rect_filled(rr, 0.0, th.hover.gamma_multiply(0.4));
                 }
-                let pick = Rect::from_min_size(rr.min, Vec2::new(36.0, ROW_H));
+                let pick = Rect::from_min_size(rr.min, Vec2::new(PICK_W, ROW_H));
                 if table.is_some() {
                     let pr = ui.interact(pick, ui.scope_id().with(("pick", key)), Sense::click());
-                    ui.painter().circle_stroke(pick.center(), 6.0, Stroke::new(1.5, if selected { th.accent } else { th.border }));
+                    // checkbox look (20 px) <- 6 px ring too small
+                    let bx = Rect::from_center_size(pick.center(), Vec2::splat(20.0));
                     if selected {
-                        ui.painter().circle_filled(pick.center(), 3.5, th.accent);
+                        ui.painter().rect_filled(bx, 5.0, th.accent);
+                        quezka_kit::icons::icon(&ui.painter_at(bx), bx.shrink(2.0), "check", false, th.on_accent);
+                    } else {
+                        ui.painter().rect_stroke(bx, 5.0, Stroke::new(2.0, th.muted), egui::StrokeKind::Inside);
                     }
                     if pr.clicked() {
                         if selected {
@@ -660,7 +701,7 @@ impl FolioWindow {
                         }
                     }
                 }
-                let mut x = rr.left() + 36.0;
+                let mut x = rr.left() + PICK_W;
                 for (ci, c) in page.columns.iter().enumerate() {
                     let cell = Rect::from_min_size(egui::pos2(x, rr.top()), Vec2::new(sheet.widths[ci], ROW_H));
                     x += sheet.widths[ci];
@@ -686,7 +727,8 @@ impl FolioWindow {
                                 commit = Some((key, ci, ch));
                             }
                         } else {
-                            let r = place(ui, cell.shrink(2.0), |ui| ui.add(egui::TextEdit::singleline(text).desired_width(cell.width() - 8.0)));
+                            let r = place(ui, cell.shrink(2.0), |ui| ui.add_sized([cell.width() - 4.0, ROW_H - 4.0], egui::TextEdit::singleline(text)
+                                .font(egui::FontId::new(15.0, Weight::Regular.family())).margin(egui::Margin::symmetric(6, 5))));
                             r.request_focus();
                             if ui.input(|i| i.key_pressed(egui::Key::Enter)) || r.lost_focus() && !ui.input(|i| i.key_pressed(egui::Key::Escape)) {
                                 commit = Some((key, ci, text.clone()));
@@ -702,7 +744,7 @@ impl FolioWindow {
                         None => format_cell(v, c.ftype, &c.currency),
                     };
                     let right = c.ftype.is_some_and(|t_| t_.is_numeric());
-                    let g = w::fit(ui, &shown, 14.0, 12.0, Weight::Regular, th.text, cell.width() - 12.0);
+                    let g = w::fit(ui, &shown, 15.0, 12.0, Weight::Regular, th.text, cell.width() - 12.0);
                     let px = if right { cell.right() - 6.0 - g.size().x } else { cell.left() + 6.0 };
                     ui.painter().galley(egui::pos2(px, cell.center().y - g.size().y / 2.0), g, th.text);
                     if table.is_some() && c.editable {
@@ -736,22 +778,26 @@ impl FolioWindow {
             }
             // new row line
             if let (Some(_), Some(rec)) = (table, rec) {
-                let (rr, _) = ui.allocate_exact_size(Vec2::new(total_w, ROW_H + 6.0), Sense::hover());
-                ui.painter().rect_stroke(rr.shrink(1.0), 6.0, Stroke::new(1.0, th.border), egui::StrokeKind::Inside);
-                let mut x = rr.left() + 36.0;
-                let add = Rect::from_min_size(rr.min, Vec2::new(36.0, rr.height()));
-                if ui.scope_builder(egui::UiBuilder::new().max_rect(add), |ui| w::tool_button(ui, th, Some("add"), "", false)).inner.on_hover_text(t("New row")).clicked() {
+                // row h fits field + `+` button <- edits stuck out below border
+                let line_h = ROW_H + 12.0;
+                ui.add_space(4.0);
+                let (rr, _) = ui.allocate_exact_size(Vec2::new(total_w, line_h), Sense::hover());
+                ui.painter().rect_stroke(rr.shrink(1.0), 8.0, Stroke::new(1.0, th.border), egui::StrokeKind::Inside);
+                let mut x = rr.left() + PICK_W;
+                let add = Rect::from_center_size(egui::pos2(rr.left() + PICK_W / 2.0, rr.center().y), Vec2::splat(w::TOUCH));
+                if ui.scope_builder(egui::UiBuilder::new().max_rect(add), |ui| w::icon_anchor(ui, th, "add", &t("New row"))).inner.clicked() {
                     add_row = true;
                 }
                 for (ci, c) in page.columns.iter().enumerate() {
-                    let cell = Rect::from_min_size(egui::pos2(x, rr.top() + 3.0), Vec2::new(sheet.widths[ci], ROW_H));
+                    let cell = Rect::from_min_size(egui::pos2(x, rr.top() + 6.0), Vec2::new(sheet.widths[ci], ROW_H));
                     x += sheet.widths[ci];
                     if !c.editable {
                         continue;
                     }
                     let field = rec.field(&c.name);
                     let hint = if c.required { t("required") } else { field.map(|f| f.default.clone()).unwrap_or_default() };
-                    let r = place(ui, cell.shrink(3.0), |ui| ui.add(egui::TextEdit::singleline(&mut sheet.new_row[ci]).hint_text(hint).desired_width(cell.width() - 8.0)));
+                    let r = place(ui, cell.shrink2(Vec2::new(3.0, 0.0)), |ui| ui.add_sized([cell.width() - 6.0, ROW_H], egui::TextEdit::singleline(&mut sheet.new_row[ci])
+                        .hint_text(hint).font(egui::FontId::new(15.0, Weight::Regular.family())).margin(egui::Margin::symmetric(6, 6))));
                     if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                         add_row = true;
                     }
@@ -797,13 +843,15 @@ impl FolioWindow {
 
     fn query_view(&mut self, ui: &mut Ui, th: &Tokens) {
         let Some(name) = self.query.clone().filter(|n| self.ws.queries().unwrap_or_default().contains(n)) else {
-            ui.label(w::text(t("Create a query: pick tables, tick fields, add criteria."), 16.0, th.muted, Weight::Medium));
+            if w::empty_state(ui, th, "search", &t("Create a query: pick tables, tick fields, add criteria."), Some(&t("New query"))) {
+                self.new_query();
+            }
             return;
         };
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.label(w::text(&name, 22.0, th.text, Weight::Bold));
-                ui.label(w::text(t("Ask your data a question."), 13.0, th.muted, Weight::Medium));
+                ui.label(w::text(t("Ask your data a question."), 15.0, th.muted, Weight::Medium));
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
                 if f::inline_button(ui, th, &t("Delete query"), Kind::Text) {
@@ -822,7 +870,7 @@ impl FolioWindow {
             });
         });
         if let Some(n) = self.note.take() {
-            ui.label(w::text(n, 13.0, th.accent, Weight::Medium));
+            ui.label(w::text(n, 15.0, th.accent, Weight::Medium));
         }
         let mut sheet = std::mem::take(&mut self.query_sheet);
         let r = Self::reload_sheet(&self.ws, &mut sheet, Source::query(&name));
@@ -846,7 +894,9 @@ impl FolioWindow {
 
     fn form_view(&mut self, ui: &mut Ui, th: &Tokens) {
         let Some(name) = self.form.clone().filter(|n| self.ws.forms().unwrap_or_default().contains(n)) else {
-            ui.label(w::text(t("Create a form from a table or a query."), 16.0, th.muted, Weight::Medium));
+            if w::empty_state(ui, th, "file-text", &t("Create a form from a table or a query."), Some(&t("New form"))) {
+                self.new_form();
+            }
             return;
         };
         let Some(def) = self.guard(self.ws.form(&name)) else { return };
@@ -859,7 +909,7 @@ impl FolioWindow {
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.label(w::text(if def.title.is_empty() { &name } else { &def.title }, 22.0, th.text, Weight::Bold));
-                ui.label(w::text(t("Look at and edit one record at a time."), 13.0, th.muted, Weight::Medium));
+                ui.label(w::text(t("Look at and edit one record at a time."), 15.0, th.muted, Weight::Medium));
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
                 if f::inline_button(ui, th, &t("Delete form"), Kind::Text) {
@@ -906,8 +956,10 @@ impl FolioWindow {
         }
         let cols = def.columns.clamp(1, 3) as usize;
         let mut commit: Option<(String, String)> = None;
+        // box width fits cols in pane <- fixed 280 pushed 2nd column off the right edge
+        let box_w = ((ui.available_width() - cols as f32 * (120.0 + 32.0)) / cols as f32).clamp(140.0, 280.0);
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            egui::Grid::new(("form", &name)).num_columns(cols * 2).spacing([16.0, 12.0]).show(ui, |ui| {
+            egui::Grid::new(("form", &name)).num_columns(cols * 2).spacing([16.0, 12.0]).min_col_width(120.0).show(ui, |ui| {
                 for (i, fl) in def.fields.iter().enumerate() {
                     let Some(ci) = page.columns.iter().position(|c| c.name == fl.name) else { continue };
                     let c = &page.columns[ci];
@@ -921,7 +973,9 @@ impl FolioWindow {
                             commit = Some((fl.name.clone(), if on { "no".into() } else { "yes".into() }));
                         }
                     } else {
-                        let r = ui.add(egui::TextEdit::singleline(&mut self.record_edit[i]).desired_width(280.0));
+                        // fixed size <- boxes shrank to value ("1", "16")
+                        let r = ui.add_sized([box_w, 40.0], egui::TextEdit::singleline(&mut self.record_edit[i])
+                            .font(egui::FontId::new(16.0, Weight::Regular.family())).margin(egui::Margin::symmetric(10, 8)));
                         if r.lost_focus() && self.record_edit[i] != edit_text(&row.values[ci], c.ftype) {
                             commit = Some((fl.name.clone(), self.record_edit[i].clone()));
                         }
@@ -954,7 +1008,9 @@ impl FolioWindow {
 
     fn report_view(&mut self, ui: &mut Ui, th: &Tokens) {
         let Some(name) = self.report.clone().filter(|n| self.ws.reports().unwrap_or_default().contains(n)) else {
-            ui.label(w::text(t("Create a report from a table or a query."), 16.0, th.muted, Weight::Medium));
+            if w::empty_state(ui, th, "list", &t("Create a report from a table or a query."), Some(&t("New report"))) {
+                self.new_report();
+            }
             return;
         };
         let Some(def) = self.guard(self.ws.report(&name)) else { return };
@@ -964,7 +1020,7 @@ impl FolioWindow {
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.label(w::text(if def.title.is_empty() { &name } else { &def.title }, 22.0, th.text, Weight::Bold));
-                ui.label(w::text(t("Group, total and print your data."), 13.0, th.muted, Weight::Medium));
+                ui.label(w::text(t("Group, total and print your data."), 15.0, th.muted, Weight::Medium));
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
                 if f::inline_button(ui, th, &t("Delete report"), Kind::Text) {
@@ -988,30 +1044,44 @@ impl FolioWindow {
             let (ft, cur) = types.get(c).cloned().unwrap_or((None, String::new()));
             format_cell(v, ft, &cur)
         };
-        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+        // one set of col widths for all groups <- per-group grids jumped
+        let font = |weight: Weight| egui::FontId::new(16.0, weight.family());
+        let measure = |text: &str, weight: Weight| ui.painter().layout_no_wrap(text.to_string(), font(weight), th.text).size().x;
+        let mut widths: Vec<f32> = view.columns.iter().map(|c| measure(c, Weight::SemiBold)).collect();
+        for g in &view.groups {
+            for row in g.rows.iter().chain(std::iter::once(&g.sums)) {
+                for (i, (c, v)) in view.columns.iter().zip(row).enumerate() {
+                    widths[i] = widths[i].max(measure(&fmt(c, v), Weight::Bold));
+                }
+            }
+        }
+        let widths: Vec<f32> = widths.into_iter().map(|x| x.min(320.0) + 24.0).collect();
+        let total_w: f32 = widths.iter().sum();
+        let line = |ui: &mut Ui, cells: Vec<String>, ink: egui::Color32, weight: Weight, top_rule: bool| {
+            let (rect, _) = ui.allocate_exact_size(Vec2::new(total_w, 30.0), Sense::hover());
+            if top_rule {
+                ui.painter().hline(rect.x_range(), rect.top(), Stroke::new(1.0, th.border));
+            }
+            let mut x = rect.left();
+            for (i, text) in cells.into_iter().enumerate() {
+                let g = w::fit(ui, &text, 16.0, 13.0, weight, ink, widths[i] - 24.0);
+                ui.painter().galley(egui::pos2(x, rect.center().y - g.size().y / 2.0), g, ink);
+                x += widths[i];
+            }
+        };
+        egui::ScrollArea::both().auto_shrink([false, false]).show(ui, |ui| {
             for g in &view.groups {
                 if !view.group_by.is_empty() {
                     ui.add_space(8.0);
                     ui.label(w::text(format!("{}: {}", view.group_by, fmt(&view.group_by, &g.key)), 17.0, th.accent, Weight::SemiBold));
                 }
-                egui::Grid::new(("rep", &name, g.key.text())).striped(true).num_columns(view.columns.len()).spacing([18.0, 6.0]).show(ui, |ui| {
-                    for c in &view.columns {
-                        ui.label(w::text(c, 14.0, th.muted, Weight::SemiBold));
-                    }
-                    ui.end_row();
-                    for row in &g.rows {
-                        for (c, v) in view.columns.iter().zip(row) {
-                            ui.label(w::text(fmt(c, v), 14.0, th.text, Weight::Regular));
-                        }
-                        ui.end_row();
-                    }
-                    if g.sums.iter().any(|s| !s.is_null()) && !view.group_by.is_empty() {
-                        for (c, v) in view.columns.iter().zip(&g.sums) {
-                            ui.label(w::text(fmt(c, v), 14.0, th.text, Weight::Bold));
-                        }
-                        ui.end_row();
-                    }
-                });
+                line(ui, view.columns.clone(), th.muted, Weight::SemiBold, false);
+                for row in &g.rows {
+                    line(ui, view.columns.iter().zip(row).map(|(c, v)| fmt(c, v)).collect(), th.text, Weight::Regular, false);
+                }
+                if g.sums.iter().any(|s| !s.is_null()) && !view.group_by.is_empty() {
+                    line(ui, view.columns.iter().zip(&g.sums).map(|(c, v)| fmt(c, v)).collect(), th.text, Weight::Bold, true);
+                }
             }
             ui.add_space(10.0);
             if view.totals.iter().any(|s| !s.is_null()) {
@@ -1024,7 +1094,7 @@ impl FolioWindow {
                     }
                 });
             }
-            ui.label(w::text(plural(view.row_count, "row", None), 13.0, th.muted, Weight::Medium));
+            ui.label(w::text(plural(view.row_count, "row", None), 15.0, th.muted, Weight::Medium));
         });
     }
 
@@ -1037,17 +1107,19 @@ impl FolioWindow {
             ui.label(w::text(t("No tables yet."), 15.0, th.muted, Weight::Regular));
             return;
         }
+        let area = ui.available_rect_before_wrap();
         if self.layout_dirty {
+            // boxes per row from width <- fixed 4 cut "Members" @ right
+            let per_row = ((area.width() - 40.0) / 240.0).floor().max(1.0) as usize;
             let saved = self.ws.layout().unwrap_or_default();
             self.layout.clear();
             for (i, t_) in tables.iter().enumerate() {
                 let p = saved.get(&t_.name).and_then(|v| v.as_array()).and_then(|a| Some(Pos2::new(a.first()?.as_f64()? as f32, a.get(1)?.as_f64()? as f32)))
-                    .unwrap_or(Pos2::new((i % 4) as f32 * 260.0, (i / 4) as f32 * 260.0));
+                    .unwrap_or(Pos2::new((i % per_row) as f32 * 240.0, (i / per_row) as f32 * 300.0));
                 self.layout.insert(t_.name.clone(), p);
             }
             self.layout_dirty = false;
         }
-        let area = ui.available_rect_before_wrap();
         ui.allocate_rect(area, Sense::hover());
         let painter = ui.painter_at(area);
         let origin = area.min + Vec2::new(20.0, 20.0);
@@ -1085,7 +1157,7 @@ impl FolioWindow {
                 let y = r.top() + 36.0 + i as f32 * 24.0 + 12.0;
                 let ink = if fl.primary_key { th.accent } else { th.text };
                 painter.text(Pos2::new(r.left() + 12.0, y), egui::Align2::LEFT_CENTER, fl.name.clone(),
-                             if fl.primary_key { Weight::Bold.font(13.0) } else { Weight::Regular.font(13.0) }, ink);
+                             if fl.primary_key { Weight::Bold.font(15.0) } else { Weight::Regular.font(15.0) }, ink);
             }
         }
     }
@@ -1095,7 +1167,7 @@ impl FolioWindow {
     fn settings_page(&mut self, ui: &mut Ui, th: &Tokens) {
         ui.label(w::text(t("Settings"), 26.0, th.text, Weight::Bold));
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(ui.available_width().min(760.0)); // bare val widens narrow window
+            ui.set_max_width(ui.available_width().min(900.0)); // bare val widens narrow window
             let s = &self.settings;
             w::settings_card(ui, th, Some(&t("Appearance")), |ui| {
                 let modes = ["system", "light", "dark"];
@@ -1194,31 +1266,29 @@ impl FolioWindow {
         let mut keep = true;
         let tables: Vec<TableRecord> = self.ws.tables().unwrap_or_default();
         let title = if d.original.is_some() { t("Design") } else { t("New table") };
-        let out = f::dialog(ctx, th, egui::Id::new("folio-designer"), &title, |ui| {
-            ui.set_min_width(820.0_f32.min(ui.ctx().content_rect().width() - 60.0));
+        let out = f::Dialog::new(egui::Id::new("folio-designer"), &title).max_width(1100.0).show(ctx, th, |ui| {
             f::field(ui, th, &t("Table name"), &mut d.design.name, "");
             let mut remove = None;
             let mut swap = None;
-            egui::ScrollArea::both().max_height(380.0).show(ui, |ui| {
+            // field list grows w/ window <- fixed 380 cut last row @ 800 high (bigger rows)
+            let list_h = (ui.ctx().content_rect().height() - 340.0).max(240.0);
+            egui::ScrollArea::both().max_height(list_h).show(ui, |ui| {
                 egui::Grid::new("fields").num_columns(9).spacing([10.0, 6.0]).show(ui, |ui| {
                     for h in ["Field", "Type", "Key", "Auto", "Required", "Unique", "Default", "Links to", ""] {
-                        ui.label(w::text(t(h), 13.0, th.muted, Weight::SemiBold));
+                        ui.label(w::text(t(h), 15.0, th.muted, Weight::SemiBold));
                     }
                     ui.end_row();
                     let n = d.design.fields.len();
                     for (i, fd) in d.design.fields.iter_mut().enumerate() {
-                        ui.add_sized([150.0, 30.0], egui::TextEdit::singleline(&mut fd.name));
-                        f::select(ui, th, ("ft", i), &(type_name(fd.ftype)), 130.0, |ui| {
-                            for ft in FIELD_TYPES {
-                                if f::select_item(ui, th, &(type_name(ft)), fd.ftype == ft) { fd.ftype = ft; }
-                            }
-                        });
-                        ui.checkbox(&mut fd.primary_key, "");
-                        ui.add_enabled(fd.ftype == FieldType::Integer, egui::Checkbox::new(&mut fd.autonumber, ""));
-                        ui.checkbox(&mut fd.required, "");
-                        ui.checkbox(&mut fd.unique, "");
+                        ui.add_sized([150.0, 36.0], egui::TextEdit::singleline(&mut fd.name).font(egui::FontId::new(16.0, Weight::Regular.family()))
+                            .margin(egui::Margin::symmetric(8, 7)));
+                        // currency next to type <- own col left gap on every other row
                         ui.horizontal(|ui| {
-                            ui.add(egui::TextEdit::singleline(&mut fd.default).desired_width(90.0));
+                            f::select(ui, th, ("ft", i), &(type_name(fd.ftype)), 130.0, |ui| {
+                                for ft in FIELD_TYPES {
+                                    if f::select_item(ui, th, &(type_name(ft)), fd.ftype == ft) { fd.ftype = ft; }
+                                }
+                            });
                             if fd.ftype == FieldType::Currency {
                                 f::select(ui, th, ("cur", i), &(if fd.currency.is_empty() { DEFAULT_CURRENCY.to_string() } else { fd.currency.clone() }), 70.0, |ui| {
                                         for (code, _) in CURRENCIES {
@@ -1227,6 +1297,12 @@ impl FolioWindow {
                                     });
                             }
                         });
+                        tick(ui, th, &mut fd.primary_key);
+                        ui.add_enabled_ui(fd.ftype == FieldType::Integer, |ui| tick(ui, th, &mut fd.autonumber));
+                        tick(ui, th, &mut fd.required);
+                        tick(ui, th, &mut fd.unique);
+                        ui.add_sized([110.0, 36.0], egui::TextEdit::singleline(&mut fd.default).font(egui::FontId::new(16.0, Weight::Regular.family()))
+                            .margin(egui::Margin::symmetric(8, 7)));
                         let link = if fd.ref_table.is_empty() { t("(none)") } else { format!("{}.{}", fd.ref_table, fd.ref_field) };
                         f::select(ui, th, ("ln", i), &link, 170.0, |ui| {
                             if f::select_item(ui, th, &(t("(none)")), fd.ref_table.is_empty()) {
@@ -1243,13 +1319,13 @@ impl FolioWindow {
                             }
                         });
                         ui.horizontal(|ui| {
-                            if i > 0 && ui.small_button("↑").on_hover_text(t("Move up")).clicked() {
+                            if i > 0 && w::icon_anchor(ui, th, "arrow-up", &t("Move up")).clicked() {
                                 swap = Some((i, i - 1));
                             }
-                            if i + 1 < n && ui.small_button("↓").on_hover_text(t("Move down")).clicked() {
+                            if i + 1 < n && w::icon_anchor(ui, th, "arrow-down", &t("Move down")).clicked() {
                                 swap = Some((i, i + 1));
                             }
-                            if ui.small_button("✕").on_hover_text(t("Remove field")).clicked() {
+                            if w::icon_anchor(ui, th, "x", &t("Remove field")).clicked() {
                                 remove = Some(i);
                             }
                         });
@@ -1263,7 +1339,7 @@ impl FolioWindow {
             if let Some(i) = remove {
                 d.design.fields.remove(i);
             }
-            if ui.small_button(t("Add field")).clicked() {
+            if f::inline_button(ui, th, &t("Add field"), Kind::Tonal) {
                 d.design.fields.push(FieldDesign::new("", FieldType::Text));
             }
             if !d.error.is_empty() {
@@ -1294,8 +1370,7 @@ impl FolioWindow {
         let Some(mut q) = self.query_edit.take() else { return };
         let mut keep = true;
         let tables = self.ws.tables().unwrap_or_default();
-        let out = f::dialog(ctx, th, egui::Id::new("folio-query"), &if q.original.is_some() { t("Design view") } else { t("New query") }, |ui| {
-            ui.set_min_width(860.0_f32.min(ui.ctx().content_rect().width() - 60.0));
+        let out = f::Dialog::new(egui::Id::new("folio-query"), &if q.original.is_some() { t("Design view") } else { t("New query") }).max_width(1000.0).show(ctx, th, |ui| {
             f::field(ui, th, &t("Query name"), &mut q.name, "");
             let names = [t("Designed"), t("SQL")];
             let refs: Vec<&str> = names.iter().map(String::as_str).collect();
@@ -1331,7 +1406,7 @@ impl FolioWindow {
                             }
                         }
                     });
-                    ui.checkbox(&mut q.design.distinct, t("Only different rows"));
+                    check(ui, th, &mut q.design.distinct, &t("Only different rows"));
                 });
                 if !q.design.joins.is_empty() {
                     ui.label(w::text(format!("{} {}", t("Joined by relationships:"), q.design.joins.iter().map(|j| format!("{}.{} = {}.{}", j.left_table, j.left_field, j.right_table, j.right_field))
@@ -1341,7 +1416,7 @@ impl FolioWindow {
                 egui::ScrollArea::both().max_height(300.0).show(ui, |ui| {
                     egui::Grid::new("qcols").num_columns(8).spacing([10.0, 6.0]).show(ui, |ui| {
                         for h in ["Field", "Show", "Sort", "Total", "Criteria", "or", "Name", ""] {
-                            ui.label(w::text(t(h), 13.0, th.muted, Weight::SemiBold));
+                            ui.label(w::text(t(h), 15.0, th.muted, Weight::SemiBold));
                         }
                         ui.end_row();
                         for (i, c) in q.design.columns.iter_mut().enumerate() {
@@ -1355,7 +1430,7 @@ impl FolioWindow {
                                     }
                                 }
                             });
-                            ui.checkbox(&mut c.show, "");
+                            tick(ui, th, &mut c.show);
                             let sorts = [("", t("(none)")), ("asc", t("Ascending")), ("desc", t("Descending"))];
                             f::select(ui, th, ("qs", i), &(sorts.iter().find(|s| s.0 == c.sort).map(|s| s.1.clone()).unwrap_or_default()), 110.0, |ui| {
                                     for (k, n) in &sorts {
@@ -1371,7 +1446,7 @@ impl FolioWindow {
                             ui.add(egui::TextEdit::singleline(&mut c.criteria).desired_width(120.0));
                             ui.add(egui::TextEdit::singleline(&mut c.or_criteria).desired_width(100.0));
                             ui.add(egui::TextEdit::singleline(&mut c.alias).desired_width(100.0));
-                            if ui.small_button("✕").clicked() {
+                            if w::icon_anchor(ui, th, "x", &t("Remove field")).clicked() {
                                 remove = Some(i);
                             }
                             ui.end_row();
@@ -1382,7 +1457,7 @@ impl FolioWindow {
                     q.design.columns.remove(i);
                 }
                 if let Some(first) = tables.iter().find(|x| q.design.tables.contains(&x.name)).and_then(|tb| tb.fields.first().map(|f| (tb.name.clone(), f.name.clone()))) {
-                    if ui.small_button(t("Add field")).clicked() {
+                    if f::inline_button(ui, th, &t("Add field"), Kind::Tonal) {
                         q.design.columns.push(QueryColumn::new(&first.0, &first.1));
                     }
                 }
@@ -1433,8 +1508,7 @@ impl FolioWindow {
         let mut keep = true;
         let sources = self.sources();
         let columns = self.ws.columns(&Source { kind: fe.def.source_kind.clone(), name: fe.def.source.clone() }).unwrap_or_default();
-        let out = f::dialog(ctx, th, egui::Id::new("folio-form"), &if fe.original.is_some() { t("Design") } else { t("New form") }, |ui| {
-            ui.set_min_width(560.0_f32.min(ui.ctx().content_rect().width() - 60.0));
+        let out = f::Dialog::new(egui::Id::new("folio-form"), &if fe.original.is_some() { t("Design") } else { t("New form") }).max_width(640.0).show(ctx, th, |ui| {
             f::field(ui, th, &t("Name"), &mut fe.name, "");
             f::field(ui, th, &t("Form title"), &mut fe.def.title, "");
             let cur = Source { kind: fe.def.source_kind.clone(), name: fe.def.source.clone() };
@@ -1457,7 +1531,7 @@ impl FolioWindow {
                 for c in &columns {
                     let mut on = fe.def.fields.iter().any(|x| x.name == c.name);
                     ui.horizontal(|ui| {
-                        if ui.checkbox(&mut on, &c.name).changed() {
+                        if check(ui, th, &mut on, &c.name) {
                             if on {
                                 fe.def.fields.push(FormField { name: c.name.clone(), label: c.name.clone(), read_only: !c.editable });
                             } else {
@@ -1499,8 +1573,7 @@ impl FolioWindow {
         let mut keep = true;
         let sources = self.sources();
         let columns: Vec<String> = self.ws.columns(&Source { kind: re.def.source_kind.clone(), name: re.def.source.clone() }).unwrap_or_default().into_iter().map(|c| c.name).collect();
-        let out = f::dialog(ctx, th, egui::Id::new("folio-report"), &if re.original.is_some() { t("Design") } else { t("New report") }, |ui| {
-            ui.set_min_width(560.0_f32.min(ui.ctx().content_rect().width() - 60.0));
+        let out = f::Dialog::new(egui::Id::new("folio-report"), &if re.original.is_some() { t("Design") } else { t("New report") }).max_width(640.0).show(ctx, th, |ui| {
             f::field(ui, th, &t("Name"), &mut re.name, "");
             f::field(ui, th, &t("Report title"), &mut re.def.title, "");
             let cur = Source { kind: re.def.source_kind.clone(), name: re.def.source.clone() };
@@ -1529,8 +1602,8 @@ impl FolioWindow {
             };
             pick(ui, "rgroup", &t("Group by"), &mut re.def.group_by);
             pick(ui, "rsort", &t("Sort by"), &mut re.def.sort_by);
-            ui.checkbox(&mut re.def.descending, t("Largest first"));
-            ui.checkbox(&mut re.def.landscape, t("Wide page (landscape)"));
+            check(ui, th, &mut re.def.descending, &t("Largest first"));
+            check(ui, th, &mut re.def.landscape, &t("Wide page (landscape)"));
             egui::Grid::new("rcols").num_columns(3).spacing([12.0, 4.0]).show(ui, |ui| {
                 ui.label(w::text(t("Column"), 13.0, th.muted, Weight::SemiBold));
                 ui.label(w::text(t("Show"), 13.0, th.muted, Weight::SemiBold));
@@ -1539,11 +1612,11 @@ impl FolioWindow {
                 for c in &columns {
                     ui.label(c);
                     let mut on = re.def.columns.contains(c);
-                    if ui.checkbox(&mut on, "").changed() {
+                    if tick(ui, th, &mut on) {
                         if on { re.def.columns.push(c.clone()) } else { re.def.columns.retain(|x| x != c) }
                     }
                     let mut sum = re.def.sum_columns.contains(c);
-                    if ui.checkbox(&mut sum, "").changed() {
+                    if tick(ui, th, &mut sum) {
                         if sum { re.def.sum_columns.push(c.clone()) } else { re.def.sum_columns.retain(|x| x != c) }
                     }
                     ui.end_row();
@@ -1575,11 +1648,10 @@ impl FolioWindow {
         let Some(mut c) = self.csv.take() else { return };
         let mut keep = true;
         let tables = self.ws.table_names().unwrap_or_default();
-        let out = f::dialog(ctx, th, egui::Id::new("folio-csv"), &t("Import CSV"), |ui| {
-            ui.set_min_width(640.0_f32.min(ui.ctx().content_rect().width() - 60.0));
+        let out = f::Dialog::new(egui::Id::new("folio-csv"), &t("Import CSV")).max_width(720.0).show(ctx, th, |ui| {
             ui.label(w::text(tf("{rows} found in {file}.", &[("rows", &plural(c.preview.total_rows, "row", None)),
                                                              ("file", &std::path::Path::new(&c.path).file_name().unwrap_or_default().to_string_lossy())]), 14.0, th.muted, Weight::Regular));
-            if ui.checkbox(&mut c.has_header, t("The first row has the column names")).changed() {
+            if check(ui, th, &mut c.has_header, &t("The first row has the column names")) {
                 if let Ok(p) = self.ws.preview_csv(&c.path, c.has_header) {
                     c.keep = vec![true; p.header.len()];
                     c.names = p.header.clone();
@@ -1600,16 +1672,16 @@ impl FolioWindow {
                 });
             } else {
                 f::field(ui, th, &t("Table name"), &mut c.table, "");
-                ui.checkbox(&mut c.add_key, t("Add an “id” field that counts up by itself"));
+                check(ui, th, &mut c.add_key, &t("Add an “id” field that counts up by itself"));
             }
             egui::ScrollArea::vertical().max_height(280.0).show(ui, |ui| {
                 egui::Grid::new("csvcols").num_columns(4).spacing([10.0, 4.0]).show(ui, |ui| {
                     for h in ["Keep", "Field", "Type", "Example"] {
-                        ui.label(w::text(t(h), 13.0, th.muted, Weight::SemiBold));
+                        ui.label(w::text(t(h), 15.0, th.muted, Weight::SemiBold));
                     }
                     ui.end_row();
                     for i in 0..c.names.len() {
-                        ui.checkbox(&mut c.keep[i], "");
+                        tick(ui, th, &mut c.keep[i]);
                         ui.add(egui::TextEdit::singleline(&mut c.names[i]).desired_width(160.0));
                         f::select(ui, th, ("ct", i), &(type_name(c.types[i])), 0.0, |ui| {
                             for ft in FIELD_TYPES {
@@ -1708,3 +1780,24 @@ fn place<R>(ui: &mut Ui, rect: Rect, add: impl FnOnce(&mut Ui) -> R) -> R {
 
 #[allow(dead_code)]
 fn unused(_: Color32) {}
+
+/// kit check box (22 px, 44 hit) ; true = flipped <- egui checkbox ~14 px
+fn tick(ui: &mut Ui, th: &Tokens, on: &mut bool) -> bool {
+    let tapped = f::checkbox(ui, th, *on);
+    if tapped {
+        *on = !*on;
+    }
+    tapped
+}
+
+/// `tick` + label (tap either)
+fn check(ui: &mut Ui, th: &Tokens, on: &mut bool, label: &str) -> bool {
+    ui.horizontal(|ui| {
+        let mut tapped = f::checkbox(ui, th, *on);
+        tapped |= ui.add(egui::Label::new(w::text(label, 16.0, th.text, Weight::Regular)).sense(Sense::click())).clicked();
+        if tapped {
+            *on = !*on;
+        }
+        tapped
+    }).inner
+}

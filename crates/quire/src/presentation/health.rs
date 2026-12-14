@@ -159,14 +159,14 @@ impl HealthPage {
                             if let Err(e) = s.sleep.rate(last.day, q) { self.fail(e) }
                         }
                     }
-                    ui.label(w::text(t("1 is awful, 5 is great"), 13.0, th.muted, Weight::Regular));
+                    ui.label(w::text(t("1 is awful, 5 is great"), 15.0, th.muted, Weight::Regular));
                 });
             });
         }
         w::card(ui, th, |ui| {
             ui.label(w::text(t("Last two weeks"), 18.0, th.text, Weight::SemiBold));
             if o.nights.is_empty() {
-                ui.label(w::text(t("Nothing logged in the last two weeks."), 15.0, th.muted, Weight::Regular));
+                w::empty_state(ui, th, "moon", &t("Nothing logged in the last two weeks."), None);
                 return;
             }
             let goal = (o.goal_hours * 60.0) as f32;
@@ -344,7 +344,7 @@ impl HealthPage {
                 if f::inline_button(ui, th, &format!("{} · {glass} ml", t("One glass")), Kind::Filled) {
                     if let Err(e) = s.water.add(glass, None) { self.fail(e) }
                 }
-                ui.add(egui::TextEdit::singleline(&mut self.other_ml).hint_text(t("Any other amount")).desired_width(130.0));
+                super::common::sized_field(ui, th, &mut self.other_ml, &t("Any other amount"), 240.0);
                 if f::inline_button(ui, th, &t("Add"), Kind::Tonal) {
                     match self.other_ml.trim().parse::<i64>() {
                         Ok(ml) if ml > 0 => match s.water.add(ml, None) { Ok(()) => self.other_ml.clear(), Err(e) => self.fail(e) },
@@ -361,7 +361,12 @@ impl HealthPage {
             let goal = o.goal.unwrap_or(0) as f32;
             let values: Vec<(String, f32, bool)> = o.week.iter()
                 .map(|(d, ml)| (weekday_short(*d).to_string(), *ml as f32, goal > 0.0 && *ml as f32 >= goal)).collect();
-            bars(ui, th, &values, 100.0);
+            if o.week.iter().all(|(_, ml)| *ml == 0) {
+                // all 0 -> blank chart = looked broken
+                w::empty_state(ui, th, "drop", &t("Nothing drunk this week yet."), None);
+            } else {
+                bars(ui, th, &values, 100.0);
+            }
             ui.label(w::text(tf("{ml} ml a day this week", &[("ml", &o.average.to_string())]), 14.0, th.muted, Weight::Medium));
             if o.goal.is_some() {
                 ui.label(w::text(tf("{n} of the last 7 days on goal", &[("n", &o.on_goal.to_string())]), 14.0, th.muted, Weight::Medium));
@@ -385,12 +390,12 @@ impl HealthPage {
         }
         w::card(ui, th, |ui| {
             ui.label(w::text(t("Daily goal"), 18.0, th.text, Weight::SemiBold));
-            ui.label(w::text(t("The goal comes from your body surface area, about 1.2 L per square metre."), 13.0, th.muted, Weight::Regular));
-            ui.horizontal(|ui| {
+            ui.label(w::text(t("The goal comes from your body surface area, about 1.2 L per square metre."), 15.0, th.muted, Weight::Regular));
+            ui.horizontal_wrapped(|ui| {
                 ui.label(w::text(t("Height"), 15.0, th.muted, Weight::Medium));
-                ui.add(egui::TextEdit::singleline(&mut self.height).hint_text("cm").desired_width(70.0));
+                super::common::sized_field(ui, th, &mut self.height, "cm", 110.0);
                 ui.label(w::text(t("Weight"), 15.0, th.muted, Weight::Medium));
-                ui.add(egui::TextEdit::singleline(&mut self.weight).hint_text("kg").desired_width(70.0));
+                super::common::sized_field(ui, th, &mut self.weight, "kg", 110.0);
                 if f::inline_button(ui, th, &t("Save"), Kind::Tonal) {
                     let mut p = o.profile.clone();
                     p.height_cm = self.height.trim().replace(',', ".").parse().ok();
@@ -428,7 +433,7 @@ impl HealthPage {
         w::card(ui, th, |ui| {
             ui.label(w::text(t("Today"), 18.0, th.text, Weight::SemiBold));
             if doses.is_empty() {
-                ui.label(w::text(t("Nothing to take today."), 15.0, th.muted, Weight::Regular));
+                w::empty_state(ui, th, "pill", &t("Nothing to take today."), None);
             }
             for d in &doses {
                 ui.horizontal(|ui| {
@@ -468,14 +473,18 @@ impl HealthPage {
                     }
                 });
             });
-            for m in s.medicine.medicines().unwrap_or_default() {
+            let medicines = s.medicine.medicines().unwrap_or_default();
+            if medicines.is_empty() && w::empty_state(ui, th, "pill", &t("No medicines yet."), Some(&t("Add medicine"))) {
+                self.medicine_form = Some(MedicineForm::from(None));
+            }
+            for m in medicines {
                 let times = if m.times.is_empty() { t("no set time") } else { m.times.iter().map(|x| fmt_min(*x)).collect::<Vec<_>>().join(", ") };
                 let detail = format!("{} · {times}", m.dose).trim_start_matches(" · ").to_string();
                 if w::list_row(ui, th, "pill", &m.name, &detail, true) {
                     self.medicine_form = Some(MedicineForm::from(Some(&m)));
                 }
             }
-            ui.label(w::text(t("Quire only remembers what you tell it: it isn't medical advice, and it doesn't check doses."), 13.0, th.muted, Weight::Regular));
+            ui.label(w::text(t("Quire only remembers what you tell it: it isn't medical advice, and it doesn't check doses."), 15.0, th.muted, Weight::Regular));
         });
     }
 }
@@ -484,7 +493,9 @@ impl HealthPage {
 fn medicine_dialog(ctx: &egui::Context, th: &Tokens, s: &Services, form: &mut MedicineForm) -> bool {
     let heading = if form.id.is_some() { t("Edit medicine") } else { t("New medicine") };
     let mut action = None;
-    let out = f::dialog(ctx, th, egui::Id::new("quire-medicine-dialog"), &heading, |ui| {
+    let editing = form.id.is_some();
+    let error = form.error.clone();
+    let out = f::Dialog::new(egui::Id::new("quire-medicine-dialog"), &heading).show_with_footer(ctx, th, |ui| {
         f::field(ui, th, &t("Name"), &mut form.name, &t("e.g. Vitamin D"));
         f::field(ui, th, &t("Dose"), &mut form.dose, &t("e.g. 1 tablet"));
         f::field(ui, th, &t("Times"), &mut form.times, &t("e.g. 8:00, 20:00"));
@@ -499,15 +510,16 @@ fn medicine_dialog(ctx: &egui::Context, th: &Tokens, s: &Services, form: &mut Me
             }
         });
         f::area(ui, th, &t("Notes"), &mut form.notes, &t("Notes (optional)"), 2);
-        if !form.error.is_empty() {
-            ui.label(w::text(&form.error, 15.0, th.danger, Weight::Medium));
+    }, |ui| {
+        if !error.is_empty() {
+            ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
         }
         let mut buttons = vec![(t("Cancel"), Kind::Text), (t("Save"), Kind::Filled)];
-        if form.id.is_some() {
+        if editing {
             buttons.insert(0, (t("Delete"), Kind::Text));
         }
         let refs: Vec<(&str, Kind)> = buttons.iter().map(|(l, k)| (l.as_str(), *k)).collect();
-        action = f::dialog_buttons(ui, th, &refs).map(|i| if form.id.is_some() { i } else { i + 1 });
+        action = f::dialog_buttons(ui, th, &refs).map(|i| if editing { i } else { i + 1 });
     });
     match action {
         Some(0) => {

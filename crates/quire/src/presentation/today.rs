@@ -133,7 +133,8 @@ impl TodayPage {
                     self.now_card(ui, th, s, &loaded);
                     self.quick_log.ui(ui, th, s);
                 }
-                self.agenda_card(ui, th, &loaded.agenda);
+                self.agenda_card(ui, th, s, &loaded.agenda);
+                self.show_dialog(ui, th, s);
                 self.due_card(ui, th, s, &loaded.agenda, today);
                 self.inbox_card(ui, th, s);
             }
@@ -145,7 +146,11 @@ impl TodayPage {
 
     fn header(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, today: NaiveDate) {
         super::common::header_row(ui, |ui| {
-            ui.vertical(|ui| page_title(ui, th, &long_date(self.day), &relative_date(self.day, today)));
+            ui.vertical(|ui| {
+                // "Today" under today's date = said twice
+                let sub = if self.day == today { String::new() } else { relative_date(self.day, today) };
+                page_title(ui, th, &long_date(self.day), &sub)
+            });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if w::icon_button(ui, th, "chevron-right", th.text) {
                     self.go(s, self.day + Duration::days(1));
@@ -245,7 +250,7 @@ impl TodayPage {
             }
             let timed: Vec<&AgendaItem> = l.agenda.items.iter().filter(|i| !i.is_all_day()).collect();
             let now = (self.day == today).then_some((0usize, l.minute));
-            let mut area = egui::ScrollArea::vertical().id_salt("today-grid").max_height(560.0).auto_shrink([false, false]);
+            let mut area = egui::ScrollArea::vertical().id_salt("today-grid").max_height((ui.available_height() - 56.0).max(320.0)).auto_shrink([false, false]);
             if self.scrolled_for != Some(self.day) {
                 area = area.vertical_scroll_offset(morning_offset(&timed));
                 self.scrolled_for = Some(self.day);
@@ -256,6 +261,11 @@ impl TodayPage {
                 None => {}
             });
         });
+        self.show_dialog(ui, th, s);
+    }
+
+    /// event | class | shift editor opened from grid | agenda row
+    fn show_dialog(&mut self, ui: &mut Ui, th: &Tokens, s: &Services) {
         if let Some(d) = &mut self.dialog {
             match d.ui(ui.ctx(), th, s) {
                 Outcome::Open => {}
@@ -268,17 +278,21 @@ impl TodayPage {
         }
     }
 
-    fn agenda_card(&self, ui: &mut Ui, th: &Tokens, a: &DayAgenda) {
+    fn agenda_card(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, a: &DayAgenda) {
         w::card(ui, th, |ui| {
             ui.label(w::text(t("Agenda"), 18.0, th.text, Weight::SemiBold));
             ui.add_space(6.0);
             if a.items.is_empty() {
                 let key = if a.is_today { "Nothing planned today" } else { "Nothing planned" };
-                ui.label(w::text(t(key), 15.0, th.muted, Weight::Regular));
+                w::empty_state(ui, th, "event", &t(key), None);
             }
             for item in &a.items {
                 let color = f::hex_color(&item.color).unwrap_or(th.accent);
-                let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 56.0), Sense::hover());
+                // tap -> editor (= wide grid) <- phone had no way to open
+                let (rect, r) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 56.0), Sense::click());
+                if r.clicked() {
+                    self.dialog = super::week::Open::for_item(s, item);
+                }
                 let p = ui.painter_at(rect);
                 p.rect_filled(rect, CornerRadius::same(12), color.gamma_multiply(if th.dark { 0.22 } else { 0.14 }));
                 p.rect_filled(Rect::from_min_size(rect.min, Vec2::new(5.0, rect.height())), CornerRadius::same(2), color);
@@ -352,7 +366,9 @@ impl TodayPage {
             ui.label(w::text(t("Inbox"), 18.0, th.text, Weight::SemiBold));
             ui.add_space(4.0);
             if ideas.is_empty() {
-                ui.label(w::text(t("Inbox empty. Ideas you catch (Ctrl+I) land here."), 14.0, th.muted, Weight::Regular));
+                // no Ctrl+I on phone
+                let line = if cfg!(target_os = "android") { t("Inbox empty. Ideas you catch land here.") } else { t("Inbox empty. Ideas you catch (Ctrl+I) land here.") };
+                ui.label(w::text(line, 15.0, th.muted, Weight::Regular));
             }
             for idea in ideas.iter().take(SHOWN) {
                 let Some(id) = idea.id else { continue };

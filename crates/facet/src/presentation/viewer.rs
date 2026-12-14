@@ -56,6 +56,8 @@ pub struct Viewer {
     uploaded: (u64, bool, bool, bool),
     view_rect: Rect,
     pub loading: Option<String>,
+    /// inspector tab: 0 details, 1 measure, 2 section, 3 look <- tools were below fold @ 768 high
+    pub tab: usize,
 }
 
 impl Default for Viewer {
@@ -63,7 +65,7 @@ impl Default for Viewer {
         Viewer { record: None, analysis: None, shading: None, camera: Camera::default(), mode: 0, smooth: true, use_colors: true, base: 0, grid: true,
                  dimensions: false, section_on: false, section_axis: 2, section_t: 0.5, section_flip: false, tool: None, snapping: true, pending: vec![],
                  measured: vec![], chosen: None, hover: None, material: 0, status: String::new(), shared: Arc::new(Mutex::new(Frame::default())),
-                 version: 0, uploaded: (u64::MAX, false, false, false), view_rect: Rect::NOTHING, loading: None }
+                 version: 0, uploaded: (u64::MAX, false, false, false), view_rect: Rect::NOTHING, loading: None, tab: 0 }
     }
 }
 
@@ -247,8 +249,10 @@ impl Viewer {
             let half = (extent / 2.0 / step).ceil() * step;
             let (x0, y0) = ((cx / step).round_ties_even() * step, (cy / step).round_ties_even() * step);
             let z = lo[2] as f32;
-            let c = rgb(th.text.gamma_multiply(46.0 / 255.0));
-            let colour = [c[0], c[1], c[2], 46.0 / 255.0];
+            // dark: 46 alpha ~ invisible on #101114
+            let alpha = if th.dark { 90.0 } else { 46.0 } / 255.0;
+            let c = rgb(th.text.gamma_multiply(alpha));
+            let colour = [c[0], c[1], c[2], alpha];
             let n = (half / step) as i64;
             let mut v = vec![];
             for i in -n..=n {
@@ -422,11 +426,14 @@ impl Viewer {
             let dir = Vec2::new(m[0] as f32, -m[1] as f32);
             let tip = origin + dir * 30.0;
             painter.line_segment([origin, tip], Stroke::new(3.0, colour));
-            painter.text(tip + dir * 9.0, egui::Align2::CENTER_CENTER, name, egui::FontId::new(13.0, Weight::Bold.family()), colour);
+            painter.text(tip + dir * 9.0, egui::Align2::CENTER_CENTER, name, egui::FontId::new(15.0, Weight::Bold.family()), colour);
         }
         if grid_step > 0.0 {
-            painter.text(rect.right_bottom() - Vec2::new(12.0, 10.0), egui::Align2::RIGHT_BOTTOM, tf("Grid: {step}", &[("step", &m.length(grid_step))]),
-                         egui::FontId::new(13.0, Weight::Medium.family()), th.text);
+            // pill under words <- read over model
+            let words = painter.layout_no_wrap(tf("Grid: {step}", &[("step", &m.length(grid_step))]), egui::FontId::new(15.0, Weight::Medium.family()), th.text);
+            let pill = Rect::from_min_size(rect.right_bottom() - Vec2::new(14.0, 12.0) - words.size() - Vec2::new(20.0, 8.0), words.size() + Vec2::new(20.0, 8.0));
+            painter.rect_filled(pill, 14.0, th.surface);
+            painter.galley(pill.min + Vec2::new(10.0, 4.0), words, th.text);
         }
     }
 
@@ -437,14 +444,39 @@ impl Viewer {
             ui.label(w::text(t("No model open."), 15.0, th.muted, Weight::Regular));
             return;
         };
+        if self.tool.is_some() {
+            self.tab = 1;
+        }
+        let names = [t("Details"), t("Measure"), t("Section"), t("Look")];
+        let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+        ui.allocate_ui(Vec2::new(ui.available_width(), 48.0), |ui| {
+            if let Some(i) = w::segmented(ui, th, &refs, self.tab) {
+                self.tab = i;
+                if i != 1 {
+                    self.tool = None;
+                    self.pending.clear();
+                }
+            }
+        });
+        ui.add_space(8.0);
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| ui.vertical(|ui| {
             ui.spacing_mut().item_spacing.y = 6.0;
-            // details
+            match self.tab {
+                1 => self.measure_tab(ui, th, m),
+                2 => self.section_tab(ui, th, &record, m),
+                3 => self.look_tab(ui, th, &record),
+                _ => self.details_tab(ui, th, &record, models, m),
+            }
+        }));
+    }
+
+    fn details_tab(&mut self, ui: &mut Ui, th: &Tokens, record: &ModelRecord, models: &ModelService, m: &mut Measures) {
+        {
             ui.horizontal(|ui| {
                 heading(ui, th, &t("Details"));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if f::inline_button(ui, th, &t("Copy"), Kind::Text) {
-                        ui.ctx().copy_text(self.details_text(&record, m, models));
+                    if f::inline_button(ui, th, &t("Copy"), Kind::Tonal) {
+                        ui.ctx().copy_text(self.details_text(record, m, models));
                     }
                 });
             });
@@ -464,10 +496,11 @@ impl Viewer {
                 (t("Centre of mass"), self.analysis.as_ref().map(|a| m.point(a.centroid)).unwrap_or("…".into())),
                 (t("Triangles"), m.count(record.triangles)), (t("File"), format!("{} · {}", record.format, m.bytes(record.file_size))),
             ];
-            egui::Grid::new("facts").num_columns(2).spacing([14.0, 6.0]).show(ui, |ui| {
+            egui::Grid::new("facts").num_columns(2).spacing([14.0, 6.0]).min_col_width(120.0).show(ui, |ui| {
                 for (k, v) in rows {
-                    ui.label(w::text(k, 14.0, th.muted, Weight::Regular));
-                    ui.label(w::text(v, 15.0, th.text, Weight::SemiBold));
+                    ui.add(egui::Label::new(w::text(k, 15.0, th.muted, Weight::Regular)).wrap());
+                    // wrap <- long volume "mm³ (cm³)" ran past the panel edge
+                    ui.add(egui::Label::new(w::text(v, 16.0, th.text, Weight::SemiBold)).wrap());
                     ui.end_row();
                 }
             });
@@ -478,20 +511,20 @@ impl Viewer {
                     if f::select_item(ui, th, &(label(i)), self.material == i) { self.material = i; }
                 }
             });
-            ui.label(w::text(t("The weight is for a solid part; a printed one with infill weighs less."), 13.0, th.muted, Weight::Regular));
+            ui.label(w::text(t("The weight is for a solid part; a printed one with infill weighs less."), 15.0, th.muted, Weight::Regular));
             ui.add_space(8.0);
             // mesh check
             heading(ui, th, &t("Mesh check"));
             match &self.analysis {
                 None => {
-                    ui.label(w::text(t("Checking the mesh…"), 14.0, th.muted, Weight::Regular));
+                    ui.label(w::text(t("Checking the mesh…"), 15.0, th.muted, Weight::Regular));
                 }
                 Some(a) if !a.checked => {
-                    ui.label(w::text(t("This model is too big to check its mesh."), 14.0, th.muted, Weight::Regular));
+                    ui.label(w::text(t("This model is too big to check its mesh."), 15.0, th.muted, Weight::Regular));
                 }
                 Some(a) => {
-                    let good = |ui: &mut Ui, text: String| ui.label(w::text(format!("✔ {text}"), 14.0, th.success, Weight::Medium));
-                    let bad = |ui: &mut Ui, text: String| ui.label(w::text(format!("⚠ {text}"), 14.0, th.danger, Weight::Medium));
+                    let good = |ui: &mut Ui, text: String| ui.label(w::text(format!("✔ {text}"), 15.0, th.success, Weight::Medium));
+                    let bad = |ui: &mut Ui, text: String| ui.label(w::text(format!("⚠ {text}"), 15.0, th.danger, Weight::Medium));
                     if a.watertight {
                         good(ui, t("Watertight: a closed solid, ready to print."));
                     } else {
@@ -509,11 +542,14 @@ impl Viewer {
                         bad(ui, tf("{n} triangles with no area.", &[("n", &m.count(a.degenerate))]));
                     }
                     ui.label(w::text(format!("{} · {}", plural(a.shells, "separate part", None), tf("{n} vertices", &[("n", &m.count(a.vertices))])),
-                                     14.0, th.text, Weight::Regular));
+                                     15.0, th.text, Weight::Regular));
                 }
             }
-            ui.add_space(8.0);
-            // measure
+        }
+    }
+
+    fn measure_tab(&mut self, ui: &mut Ui, th: &Tokens, m: &mut Measures) {
+        {
             heading(ui, th, &t("Measure"));
             ui.allocate_ui(Vec2::new(ui.available_width(), 48.0), |ui| {
                 let names = [t("Off"), t("Distance"), t("Angle"), t("Hole")];
@@ -525,9 +561,11 @@ impl Viewer {
                     self.pending.clear();
                 }
             });
-            ui.checkbox(&mut self.snapping, t("Snap to corners and edges"));
+            if w::switch_row(ui, th, &t("Snap to corners and edges"), self.snapping) {
+                self.snapping = !self.snapping;
+            }
             let hint = if self.tool.is_some() { self.hint() } else { t("Pick a tool, then click points on the model. Angle: the corner is the second point. Hole: three points around it.") };
-            ui.label(w::text(hint, 13.0, th.muted, Weight::Regular));
+            ui.label(w::text(hint, 15.0, th.muted, Weight::Regular));
             for (i, rec) in self.measured.iter().enumerate() {
                 let head = format!("{}. {}  {}", i + 1, t(rec.values[0].label), value_text(&rec.values[0], m));
                 let rest: Vec<String> = rec.values[1..].iter().map(|v| format!("{} {}", t(v.label), value_text(v, m))).collect();
@@ -555,35 +593,50 @@ impl Viewer {
                 });
             }
             if !self.status.is_empty() {
-                ui.label(w::text(&self.status, 13.0, th.danger, Weight::Medium));
+                ui.label(w::text(&self.status, 15.0, th.danger, Weight::Medium));
             }
-            ui.add_space(8.0);
-            // section
+        }
+    }
+
+    fn section_tab(&mut self, ui: &mut Ui, th: &Tokens, record: &ModelRecord, m: &mut Measures) {
+        {
             heading(ui, th, &t("Section"));
-            ui.checkbox(&mut self.section_on, t("Cut the model with a plane"));
+            if w::switch_row(ui, th, &t("Cut the model with a plane"), self.section_on) {
+                self.section_on = !self.section_on;
+            }
             ui.add_enabled_ui(self.section_on, |ui| {
                 ui.allocate_ui(Vec2::new(ui.available_width(), 48.0), |ui| {
                     if let Some(i) = w::segmented(ui, th, &["X", "Y", "Z"], self.section_axis) {
                         self.section_axis = i;
                     }
                 });
-                ui.add(egui::Slider::new(&mut self.section_t, 0.0..=1.0).show_value(false));
-                ui.checkbox(&mut self.section_flip, t("Keep the other side"));
+                // wide slider, big handle <- stock egui slider tiny
+                ui.scope(|ui| {
+                    ui.spacing_mut().slider_width = ui.available_width();
+                    ui.spacing_mut().interact_size.y = 32.0;
+                    ui.add(egui::Slider::new(&mut self.section_t, 0.0..=1.0).show_value(false).handle_shape(egui::style::HandleShape::Circle));
+                });
+                if w::switch_row(ui, th, &t("Keep the other side"), self.section_flip) {
+                    self.section_flip = !self.section_flip;
+                }
                 if self.section_on {
                     let a = self.section_axis;
                     let v = record.bounds_min[a] + self.section_t as f64 * (record.bounds_max[a] - record.bounds_min[a]);
-                    ui.label(w::text(format!("{} = {}", ["X", "Y", "Z"][a], m.length(v)), 14.0, th.text, Weight::Medium));
+                    ui.label(w::text(format!("{} = {}", ["X", "Y", "Z"][a], m.length(v)), 16.0, th.text, Weight::Medium));
                 }
             });
-            ui.add_space(8.0);
-            // look
+        }
+    }
+
+    fn look_tab(&mut self, ui: &mut Ui, th: &Tokens, record: &ModelRecord) {
+        {
             heading(ui, th, &t("Look"));
             ui.horizontal_wrapped(|ui| {
                 for (i, (name, c)) in SWATCHES.iter().enumerate() {
-                    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(30.0), Sense::click());
-                    ui.painter().circle_filled(rect.center(), 13.0, hex(c));
+                    let (rect, resp) = ui.allocate_exact_size(Vec2::splat(w::TOUCH), Sense::click());
+                    ui.painter().circle_filled(rect.center(), 15.0, hex(c));
                     if self.base == i {
-                        ui.painter().circle_stroke(rect.center(), 14.0, Stroke::new(3.0, th.accent));
+                        ui.painter().circle_stroke(rect.center(), 18.0, Stroke::new(3.0, th.accent));
                     }
                     if resp.on_hover_text(t(name)).clicked() {
                         self.base = i;
@@ -592,12 +645,14 @@ impl Viewer {
                 }
             });
             ui.add_enabled_ui(self.shading.as_ref().is_some_and(|s| s.normals.is_some()), |ui| {
-                ui.checkbox(&mut self.smooth, t("Smooth shading"));
+                if w::switch_row(ui, th, &t("Smooth shading"), self.smooth) {
+                    self.smooth = !self.smooth;
+                }
             });
-            if record.colors.is_some() {
-                ui.checkbox(&mut self.use_colors, t("Use the colours stored in the file"));
+            if record.colors.is_some() && w::switch_row(ui, th, &t("Use the colours stored in the file"), self.use_colors) {
+                self.use_colors = !self.use_colors;
             }
-        }));
+        }
     }
 
     fn details_text(&self, r: &ModelRecord, m: &Measures, models: &ModelService) -> String {
@@ -633,7 +688,7 @@ impl Viewer {
             if w::filter_chip(ui, th, &t("Flat view"), self.camera.orthographic) {
                 self.camera.orthographic = !self.camera.orthographic;
             }
-            let views = w::tool_button(ui, th, None, &t("View"), false);
+            let views = w::tool_button(ui, th, Some("eye"), &t("View"), false);
             f::menu(th, &views, |ui| {
                 for (key, name, k) in [("front", "Front", "1"), ("back", "Back", "2"), ("left", "Left", "3"), ("right", "Right", "4"), ("top", "Top", "5"),
                                        ("bottom", "Bottom", "6"), ("iso", "Isometric", "7")] {
@@ -689,7 +744,7 @@ fn heading(ui: &mut Ui, th: &Tokens, text: &str) {
 }
 
 fn caption(ui: &mut Ui, th: &Tokens, text: &str) {
-    ui.label(w::text(text, 13.0, th.muted, Weight::SemiBold));
+    ui.label(w::text(text, 15.0, th.text, Weight::SemiBold));
 }
 
 fn value_text(v: &crate::application::records::MeasuredValue, m: &Measures) -> String {

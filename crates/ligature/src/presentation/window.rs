@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use egui::text::{LayoutJob, TextFormat};
-use egui::{Color32, FontId, Rect, RichText, Sense, Ui, Vec2};
+use egui::{Color32, FontId, Rect, Sense, Ui, Vec2};
 use quezka_kit::fonts::Weight;
 use quezka_kit::forms as f;
 use quezka_kit::widgets::{self as w, Kind};
@@ -352,16 +352,19 @@ impl LigatureWindow {
         }
         let open = self.editor.is_open();
         let er = !open || self.editor.kind() == DiagramKind::Er;
-        let pages: Vec<(Page, &'static str, String)> = [(Page::Home, "home", t("Home")), (Page::Diagram, "entity", t("Diagram")), (Page::Sql, "database", t("SQL"))]
-            .into_iter().filter(|(p, _, _)| *p != Page::Sql || er).collect();
+        let pages: [(Page, &'static str, String); 3] = [(Page::Home, "home", t("Home")), (Page::Diagram, "entity", t("Diagram")), (Page::Sql, "database", t("SQL"))];
         for (page, glyph, name) in pages {
-            let enabled = page == Page::Home || open;
-            ui.add_enabled_ui(enabled, |ui| {
+            // sql item stays on uml (disabled) <- nav no jump between diagrams
+            let enabled = page == Page::Home || (open && (page != Page::Sql || er));
+            let scope = ui.add_enabled_ui(enabled, |ui| {
                 let tapped = if labels { w::sidebar_item(ui, th, glyph, &name, self.page == page) } else { w::nav_item(ui, th, glyph, &name, self.page == page) };
                 if tapped && enabled {
                     self.page = page;
                 }
             });
+            if page == Page::Sql && open && !enabled {
+                scope.response.on_hover_text(t("SQL comes from ER diagrams. Open or start an ER diagram to see its tables here."));
+            }
         }
         ui.add_space(GAP * 2.0);
         let tapped = if labels { w::sidebar_item(ui, th, "settings", &t("Settings"), self.page == Page::Settings) } else { w::nav_item(ui, th, "settings", &t("Settings"), self.page == Page::Settings) };
@@ -435,13 +438,13 @@ impl LigatureWindow {
                         self.ask(After::Open(None));
                     }
                 });
+                ui.add_space(GAP);
+                ui.label(w::text(t("Or look around a sample first:"), 15.0, th.muted, Weight::Regular));
                 ui.add_space(6.0);
-                ui.label(w::text(t("Or look around a sample first:"), 14.0, th.muted, Weight::Regular));
                 ui.horizontal_wrapped(|ui| {
                     for (name, text, glyph) in [("school", t("School register (ER)"), "database"), ("university", t("University, with a generalisation (ER)"), "inherit"),
                                                 ("shapes", t("Geometric shapes (UML)"), "class")] {
-                        if f::inline_button(ui, th, &text, Kind::Tonal) {
-                            let _ = glyph;
+                        if w::start_tile(ui, th, glyph, &text, "") {
                             self.ask(After::Sample(name));
                         }
                     }
@@ -451,8 +454,8 @@ impl LigatureWindow {
             card(ui, th, |ui| {
                 ui.label(w::text(t("Recent"), 18.0, th.text, Weight::SemiBold));
                 let recent = self.recent();
-                if recent.is_empty() {
-                    ui.label(w::text(t("Diagrams you open or save show up here."), 14.0, th.muted, Weight::Regular));
+                if recent.is_empty() && w::empty_state(ui, th, "history", &t("Diagrams you open or save show up here."), Some(&t("Open…"))) {
+                    self.ask(After::Open(None));
                 }
                 for path in recent {
                     let p = Path::new(&path);
@@ -499,7 +502,7 @@ impl LigatureWindow {
                 if f::inline_button(ui, th, &t("Save"), Kind::Filled) {
                     self.save(&ctx, th);
                 }
-                let export = w::icon_anchor(ui, th, "download", &t("Export"));
+                let export = w::tool_button(ui, th, Some("download"), &t("Export"), false);
                 f::menu(th, &export, |ui| {
                     for (label, kind) in [(t("PNG picture (editable)…"), "png"), (t("SVG picture (editable)…"), "svg"), (t("PDF…"), "pdf"), (t("Copy as picture"), "copy")] {
                         if f::menu_item(ui, th, None, &label, false) {
@@ -532,7 +535,23 @@ impl LigatureWindow {
         ui.painter().hline(card_rect.x_range(), tool_rect.bottom(), egui::Stroke::new(1.0, th.border));
         let canvas_rect = Rect::from_min_max(egui::pos2(card_rect.left() + 1.0, tool_rect.bottom() + 1.0), card_rect.max - Vec2::new(1.0, 1.0));
         let d = self.editor.diagram().clone();
-        let events = place(ui, canvas_rect, |ui| self.canvas.ui(ui, th, &d, true));
+        let mut events = place(ui, canvas_rect, |ui| self.canvas.ui(ui, th, &d, true));
+        if self.canvas.is_empty() && self.canvas.tool == Tool::Select {
+            // blank canvas -> cue + button ; double-click still works around it
+            let er = d.kind == DiagramKind::Er;
+            let (glyph, line, action) = if er {
+                ("entity", t("Nothing here yet. Double-click anywhere to add an entity."), t("Add an entity"))
+            } else {
+                ("class", t("Nothing here yet. Double-click anywhere to add a class."), t("Add a class"))
+            };
+            let width = canvas_rect.width().min(460.0);
+            let spot = Rect::from_center_size(canvas_rect.center(), Vec2::new(width, 240.0));
+            if place(ui, spot, |ui| w::empty_state(ui, th, glyph, &line, Some(&action))) {
+                let c = self.canvas.centre;
+                let tool = if er { Tool::Entity } else { Tool::Class };
+                events.push(Event::Add(tool, c.x as f64, c.y as f64));
+            }
+        }
         self.handle(ui, th, events);
         if self.panel_shown && !narrow {
             let panel_rect = Rect::from_min_size(egui::pos2(card_rect.right() + GAP, area.top()), Vec2::new(panel_w, area.height()));
@@ -599,8 +618,8 @@ impl LigatureWindow {
                                 }
                             }
                         });
-                        let pick = w::icon_anchor(ui, th, "chevron-down", &t("Link"));
-                        f::menu(th, &pick, |ui| {
+                        // kind picker opens from same button <- bare chevron read as 2nd tool
+                        f::menu(th, &r, |ui| {
                             for (kind, label) in LINK_KINDS {
                                 if f::menu_item(ui, th, None, &t(label), false) {
                                     self.link_kind = kind;
@@ -611,7 +630,7 @@ impl LigatureWindow {
                     }
                 }
                 ui.add_space(8.0);
-                ui.label(w::text(self.tool_hint(), 13.0, th.muted, Weight::Regular));
+                ui.label(w::text(self.tool_hint(), 15.0, th.muted, Weight::Regular));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if w::icon_anchor(ui, th, "side-panel", &t("Show or hide the properties panel")).clicked() {
                         self.panel_shown = !self.panel_shown;
@@ -645,7 +664,7 @@ impl LigatureWindow {
                     if w::icon_anchor(ui, th, "zoom-in", &t("Zoom in (Ctrl+=, or Ctrl+scroll)")).clicked() {
                         self.canvas.set_zoom(self.canvas.zoom * 1.2);
                     }
-                    ui.label(w::text(format!("{}%", (self.canvas.zoom * 100.0).round()), 14.0, th.text, Weight::Medium));
+                    ui.label(w::text(format!("{}%", (self.canvas.zoom * 100.0).round()), 15.0, th.text, Weight::Medium));
                     if w::icon_anchor(ui, th, "zoom-out", &t("Zoom out (Ctrl+-)")).clicked() {
                         self.canvas.set_zoom(self.canvas.zoom / 1.2);
                     }
@@ -835,13 +854,15 @@ impl LigatureWindow {
         }
         place(ui, left.shrink(16.0), |ui| {
             ui.label(w::text(t("Logical schema"), 18.0, th.text, Weight::SemiBold));
-            egui::ScrollArea::vertical().id_salt("logical").auto_shrink([false, false]).max_height(left.height() - 150.0).show(ui, |ui| {
+            // legend right under list ; whole card scrolls <- old pinned legend left big gap
+            egui::ScrollArea::vertical().id_salt("logical").auto_shrink([false, false]).show(ui, |ui| {
                 logical_view(ui, th, &schema);
+                ui.add_space(10.0);
+                ui.label(w::text(t("Underlined: primary key. Italics with *: foreign key. ? may be empty."), 15.0, th.muted, Weight::Regular));
+                for i in &schema.issues {
+                    ui.label(w::text(format!("• {}", tf(issue_text(i.kind), &[("subject", &i.subject)])), 15.0, th.danger, Weight::Regular));
+                }
             });
-            ui.label(w::text(t("Underlined: primary key. Italics with *: foreign key. ? may be empty."), 13.0, th.muted, Weight::Regular));
-            for i in &schema.issues {
-                ui.label(RichText::new(format!("• {}", tf(issue_text(i.kind), &[("subject", &i.subject)]))).color(th.danger));
-            }
         });
         place(ui, right.shrink(16.0), |ui| {
             ui.label(w::text(t("CREATE TABLE statements"), 18.0, th.text, Weight::SemiBold));
@@ -890,13 +911,13 @@ impl LigatureWindow {
         page_title(ui, th, &t("Settings"), &format!("Ligature {VERSION}"));
         ui.add_space(GAP);
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(ui.available_width().min(760.0)); // bare val widens narrow window
+            ui.set_max_width(ui.available_width().min(900.0)); // bare val widens narrow window
             w::settings_card(ui, th, Some(&t("Appearance")), |ui| {
                 let modes = ["system", "light", "dark"];
                 let current = self.settings.get("ui.theme").unwrap_or_else(|| "system".into());
                 let names = [t("System"), t("Light"), t("Dark")];
                 let refs: Vec<&str> = names.iter().map(String::as_str).collect();
-                ui.label(w::text(t("Exported pictures are always drawn on white."), 13.0, th.muted, Weight::Regular));
+                ui.label(w::text(t("Exported pictures are always drawn on white."), 15.0, th.muted, Weight::Regular));
                 if let Some(i) = w::segmented(ui, th, &refs, modes.iter().position(|m| *m == current).unwrap_or(0)) {
                     self.settings.set("ui.theme", Some(modes[i]));
                 }
@@ -1180,7 +1201,7 @@ const KEYWORDS: [&str; 10] = ["CREATE TABLE", "PRIMARY KEY", "FOREIGN KEY", "REF
 
 /// sql with keywords in accent bold, monospace
 fn highlight(sql: &str, th: &Tokens) -> LayoutJob {
-    let mono = FontId::monospace(14.0);
+    let mono = FontId::monospace(16.0);
     let plain = TextFormat { font_id: mono.clone(), color: th.text, ..Default::default() };
     let key = TextFormat { font_id: mono, color: th.accent, ..Default::default() };
     let mut job = LayoutJob::default();
@@ -1204,7 +1225,7 @@ fn highlight(sql: &str, th: &Tokens) -> LayoutJob {
 /// Studente(<u>matricola</u>, nome, <i>id_classe*</i>)
 fn logical_view(ui: &mut Ui, th: &Tokens, schema: &SchemaRecord) {
     if schema.tables.is_empty() {
-        ui.label(w::text(t("No entities yet."), 14.0, th.muted, Weight::Regular));
+        ui.label(w::text(t("No entities yet."), 16.0, th.muted, Weight::Regular));
         return;
     }
     let font = FontId::new(15.0, Weight::Regular.family());
@@ -1234,7 +1255,7 @@ fn logical_view(ui: &mut Ui, th: &Tokens, schema: &SchemaRecord) {
     if !refs.is_empty() {
         ui.add_space(10.0);
         for r in refs {
-            ui.label(w::text(r, 13.0, th.muted, Weight::Regular));
+            ui.label(w::text(r, 15.0, th.muted, Weight::Regular));
         }
     }
 }

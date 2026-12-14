@@ -187,7 +187,8 @@ impl WeekPage {
     pub fn ui(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, count: u64) {
         let today = s.planner.today();
         let items = self.items(s, count);
-        let wide = ui.available_width() >= 1000.0;
+        // month: no side column <- mini-cal ate 240 px => every pill elided @ 1366
+        let wide = ui.available_width() >= 1000.0 && self.view != View::Month;
         if ui.available_width() < 600.0 && !self.picked && self.view == View::Week {
             self.view = View::Day; // phone: 7 columns too narrow (= gcal phone)
         }
@@ -228,7 +229,7 @@ impl WeekPage {
         let two_rows = ui.available_width() < 600.0;
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = 6.0;
-            if f::inline_button(ui, th, &t("Today"), Kind::Outlined) {
+            if f::inline_button(ui, th, &t("Today"), Kind::Tonal) {
                 self.go_to(today);
             }
             if w::icon_button(ui, th, "chevron-left", th.text) {
@@ -238,18 +239,31 @@ impl WeekPage {
                 self.step(1);
             }
             ui.add_space(6.0);
-            ui.label(w::text(&self.title(), if two_rows { 20.0 } else { 24.0 }, th.text, Weight::SemiBold));
-            if !two_rows {
-                self.tools(ui, th, s, today, wide);
+            if two_rows {
+                // phone: range title fit <- "7 – 13 dicembre 2026" ran off the edge
+                let g = w::fit(ui, &self.title(), 20.0, 15.0, Weight::SemiBold, th.text, ui.available_width());
+                ui.label(g);
+            } else {
+                ui.label(w::text(&self.title(), 24.0, th.text, Weight::SemiBold));
+                self.tools(ui, th, s, today, wide, true);
             }
         });
         if two_rows {
-            ui.horizontal(|ui| self.tools(ui, th, s, today, false));
+            // phone: 48 px segmented views on own row, labelled menus under
+            let views = [View::Day, View::Week, View::Month];
+            let names = [t("Day"), t("Week"), t("Month")];
+            let at = views.iter().position(|v| *v == self.view).unwrap_or(0);
+            if let Some(i) = w::segmented(ui, th, &names.iter().map(String::as_str).collect::<Vec<_>>(), at) {
+                self.view = views[i];
+                self.picked = true;
+            }
+            ui.add_space(4.0);
+            ui.horizontal(|ui| self.tools(ui, th, s, today, false, false));
         }
     }
 
     /// view switch, Timetable menu, Create menu (when no side column)
-    fn tools(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, today: NaiveDate, wide: bool) {
+    fn tools(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, today: NaiveDate, wide: bool, views: bool) {
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             ui.spacing_mut().item_spacing.x = 4.0;
                 if !wide {
@@ -260,7 +274,7 @@ impl WeekPage {
                         self.create(s, k, today);
                     }
                 }
-                let r = w::tool_button(ui, th, Some("settings"), &if wide || ui.available_width() > 520.0 { t("Timetable") } else { String::new() }, false);
+                let r = w::tool_button(ui, th, Some("settings"), &if wide || !views || ui.available_width() > 520.0 { t("Timetable") } else { String::new() }, false);
                 f::menu(th, &r, |ui| {
                     if f::menu_item(ui, th, Some("school"), &t("Courses & class times…"), false) {
                         self.dialog = Some(Open::Courses(CoursesDialog::open(s, None)));
@@ -270,7 +284,7 @@ impl WeekPage {
                     }
                 });
                 ui.add_space(8.0);
-                for (view, name) in [(View::Month, t("Month")), (View::Week, t("Week")), (View::Day, t("Day"))] {
+                for (view, name) in [(View::Month, t("Month")), (View::Week, t("Week")), (View::Day, t("Day"))].into_iter().filter(|_| views) {
                     if w::tool_button(ui, th, None, &name, self.view == view).clicked() {
                         self.view = view;
                         self.picked = true;
@@ -305,12 +319,14 @@ impl WeekPage {
         let (rect, r) = ui.allocate_exact_size(egui::Vec2::new(150.0, 56.0), egui::Sense::click());
         let p = ui.painter_at(rect.expand(8.0));
         let round = egui::CornerRadius::same(18);
-        p.add(egui::epaint::Shadow { offset: [0, 2], blur: 8, spread: 0, color: egui::Color32::from_black_alpha(if th.dark { 90 } else { 40 }) }
-            .as_shape(rect, round));
-        p.rect_filled(rect, round, if r.hovered() { th.accent_soft } else { th.raised });
+        // m3 tonal: no shadow (was only raised button in bar)
+        p.rect_filled(rect, round, th.accent_soft);
+        if r.hovered() {
+            p.rect_filled(rect, round, th.hover);
+        }
         quezka_kit::icons::icon(&p, egui::Rect::from_center_size(egui::pos2(rect.left() + 30.0, rect.center().y), egui::Vec2::splat(26.0)),
             "plus", false, th.accent);
-        p.text(egui::pos2(rect.left() + 52.0, rect.center().y), egui::Align2::LEFT_CENTER, t("Create"), Weight::SemiBold.font(16.0), th.text);
+        p.text(egui::pos2(rect.left() + 52.0, rect.center().y), egui::Align2::LEFT_CENTER, t("Create"), Weight::SemiBold.font(16.0), th.on_accent_soft);
         let r = r.on_hover_cursor(egui::CursorIcon::PointingHand);
         let mut pick = None;
         f::menu(th, &r, |ui| pick = Self::create_menu(ui, th));
@@ -357,7 +373,7 @@ impl WeekPage {
             let ink = if d == today {
                 p.circle_filled(c, cell / 2.0 - 2.0, th.accent);
                 th.on_accent
-            } else if d.month() != self.mini.month() { th.muted.gamma_multiply(0.7) } else { th.text };
+            } else if d.month() != self.mini.month() { th.faint } else { th.text }; // gamma 0.7 ~3:1 contrast
             p.text(c, egui::Align2::CENTER_CENTER, d.day().to_string(), Weight::Medium.font(13.0), ink);
             if response.clicked() && response.interact_pointer_pos().is_some_and(|h| spot.contains(h)) {
                 self.day = d;
@@ -384,10 +400,12 @@ impl WeekPage {
         let cols = days.len();
         w::card(ui, th, |ui| {
             let gutter = GUTTER;
-            let (row, head) = ui.allocate_exact_size(egui::Vec2::new(ui.available_width(), 72.0), egui::Sense::click());
+            // phone day view: no head <- repeats toolbar date, ~90 px
+            let skip_head = cols == 1 && ui.available_width() < 600.0;
+            let (row, head) = ui.allocate_exact_size(egui::Vec2::new(ui.available_width(), if skip_head { 0.0 } else { 72.0 }), egui::Sense::click());
             let col_w = (row.width() - gutter) / cols as f32;
             let p = ui.painter_at(row);
-            for (i, d) in days.iter().enumerate() {
+            for (i, d) in days.iter().enumerate().filter(|_| !skip_head) {
                 let x = row.left() + gutter + (i as f32 + 0.5) * col_w;
                 let is_today = *d == today;
                 let ink = if is_today { th.accent } else { th.muted };
@@ -508,7 +526,9 @@ impl WeekPage {
                             clip.rect_filled(r, egui::CornerRadius::same(4), th.hover);
                         }
                         clip.circle_filled(egui::pos2(r.left() + 7.0, r.center().y), 4.0, color);
-                        let g = elide(ui, &format!("{} {}", super::format::fmt_min(item.time.start), item.title), Weight::Medium.font(13.0),
+                        // narrow cell: title only <- "08:30 Mathe…" hid the title
+                        let words = if col_w < 140.0 { item.title.clone() } else { format!("{} {}", super::format::fmt_min(item.time.start), item.title) };
+                        let g = elide(ui, &words, Weight::Medium.font(13.0),
                             th.text, r.width() - 18.0, 1);
                         clip.galley(egui::pos2(r.left() + 16.0, r.center().y - g.size().y / 2.0), g, th.text);
                     }

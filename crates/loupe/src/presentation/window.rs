@@ -48,13 +48,13 @@ impl App for LoupeWindow {
                         15.0, th.muted, Weight::Regular));
                     ui.add_space(GAP * 1.5);
                     if !self.message.is_empty() {
-                        w::banner(ui, th, "alert", &self.message, "", None);
+                        // heading + message as detail <- empty detail left a blank line
+                        w::banner(ui, th, "alert", &t("Couldn't do that"), &self.message, None);
                         ui.add_space(GAP);
                     }
+                    // settings_card adds GAP itself
                     self.camera_card(ui, th);
-                    ui.add_space(GAP);
                     self.receive_card(ui, th);
-                    ui.add_space(GAP);
                     self.screen_card(ui, th);
                 });
             });
@@ -69,7 +69,7 @@ impl LoupeWindow {
         w::settings_card(ui, th, Some(&t("Send this camera")), |ui| {
             w::body(ui, th, &t("This computer's camera shows up on the other one as a normal webcam."));
             if !has_camera {
-                w::small(ui, th, &t("This computer has no camera."));
+                w::body(ui, th, &t("This computer has no camera."));
                 return;
             }
             if let Some(host) = &sending {
@@ -81,7 +81,7 @@ impl LoupeWindow {
                 return;
             }
             if peers.is_empty() {
-                w::small(ui, th, &t("No other computer with Loupe found yet. Open Loupe on it too."));
+                w::body(ui, th, &t("No other computer with Loupe found yet. Open Loupe on it too."));
             }
             for p in &peers {
                 ui.horizontal(|ui| {
@@ -131,13 +131,17 @@ impl LoupeWindow {
                 return;
             }
             if hosts.is_empty() {
-                w::small(ui, th, &t("No computer is sharing its screen yet."));
+                w::body(ui, th, &t("No computer is sharing its screen yet."));
             }
             for p in &hosts {
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     ui.label(w::text(&p.name, 16.0, th.text, Weight::Medium));
-                    ui.add(egui::TextEdit::singleline(code).hint_text(t("Code")).desired_width(120.0));
-                    if w::button(ui, th, &t("Connect"), Some("play"), Kind::Filled, 40.0) {
+                    // kit field <- raw TextEdit was 120 px, no kit look
+                    ui.allocate_ui(egui::Vec2::new(160.0, quezka_kit::forms::FIELD_HEIGHT + 8.0), |ui| {
+                        ui.set_width(160.0);
+                        ui.push_id(&p.address, |ui| quezka_kit::forms::field(ui, th, "", code, &t("Code")));
+                    });
+                    if quezka_kit::forms::inline_button(ui, th, &t("Connect"), Kind::Filled) {
                         connect = Some(p.address.clone());
                     }
                 });

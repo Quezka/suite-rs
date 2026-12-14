@@ -315,12 +315,16 @@ impl GantryWindow {
     fn sidebar(&mut self, ui: &mut Ui, th: &Tokens, labels: bool) {
         if labels {
             ui.label(w::text("Gantry", 26.0, th.text, Weight::Bold));
-            ui.label(w::text("I.T.S. \"E. Alessandrini\"", 12.0, th.muted, Weight::Medium));
+            ui.label(w::text("I.T.S. \"E. Alessandrini\"", 14.0, th.muted, Weight::Medium));
             ui.add_space(GAP);
         }
         let open = self.editor.is_open();
         for (page, glyph, name) in [(Page::Home, "home", t("Home")), (Page::Plan, "calendar", t("Plan")), (Page::Resources, "briefcase", t("Resources")),
                                     (Page::Project, "file-text", t("Project"))] {
+            // no project -> hide pages (= folio) <- faint disabled items read as broken
+            if !open && page != Page::Home {
+                continue;
+            }
             ui.add_enabled_ui(page == Page::Home || open, |ui| {
                 let tapped = if labels { w::sidebar_item(ui, th, glyph, &name, self.page == page) } else { w::nav_item(ui, th, glyph, &name, self.page == page) };
                 if tapped && (page == Page::Home || open) {
@@ -382,8 +386,8 @@ impl GantryWindow {
             card(ui, th, |ui| {
                 ui.label(w::text(t("Recent"), 18.0, th.text, Weight::SemiBold));
                 let recent = self.recent();
-                if recent.is_empty() {
-                    ui.label(w::text(t("Projects you open or save show up here."), 14.0, th.muted, Weight::Regular));
+                if recent.is_empty() && w::empty_state(ui, th, "history", &t("Projects you open or save show up here."), Some(&t("Open…"))) {
+                    self.ask(After::Open(None));
                 }
                 for path in recent {
                     let pp = Path::new(&path);
@@ -434,7 +438,9 @@ impl GantryWindow {
                     self.open_form(Some(id));
                 }
             }
-            let quick = ui.add(egui::TextEdit::singleline(&mut self.quick).hint_text(t("Add a task… press Enter")).desired_width(220.0));
+            // field h = button h <- baseline off
+            let quick = ui.add_sized([240.0, f::FIELD_HEIGHT - 4.0], egui::TextEdit::singleline(&mut self.quick).hint_text(t("Add a task… press Enter"))
+                .font(egui::FontId::new(16.0, Weight::Regular.family())).margin(egui::Margin::symmetric(12, 11)));
             if quick.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !self.quick.trim().is_empty() {
                 let after = self.selected.last().copied();
                 if let Ok(id) = self.editor.add_task(None, after, None, self.quick.trim()) {
@@ -452,23 +458,31 @@ impl GantryWindow {
                 }
             }
             ui.separator();
-            for (key, label) in [("day", "Days"), ("week", "Weeks"), ("month", "Months"), ("quarter", "Quarters")] {
+            // today + critical before zoom <- zoom least used, wraps first
+            if f::inline_button(ui, th, &t("Today"), Kind::Outlined) {
+                self.jump_today = true;
+            }
+            if w::filter_chip(ui, th, &t("Critical path"), self.critical_on) {
+                self.critical_on = !self.critical_on;
+            }
+            // zoom chips wrap as one group <- "Days" alone on row 1, rest on row 2
+            let zooms = [("day", "Days"), ("week", "Weeks"), ("month", "Months"), ("quarter", "Quarters")];
+            let font = egui::FontId::new(15.0, quezka_kit::fonts::Weight::Medium.family());
+            let group_w: f32 = zooms.iter().map(|(_, l)| ui.painter().layout_no_wrap(t(l), font.clone(), th.text).size().x + 30.0 + ui.spacing().item_spacing.x).sum::<f32>() + 16.0;
+            if ui.available_size_before_wrap().x < group_w {
+                ui.end_row();
+            }
+            for (key, label) in zooms {
                 let z = chart::ZOOMS.iter().find(|(k, _)| *k == key).unwrap().1;
                 if w::filter_chip(ui, th, &t(label), (self.ppd - z).abs() < 0.01) {
                     self.set_ppd(z, None);
                 }
             }
-            if w::filter_chip(ui, th, &t("Critical path"), self.critical_on) {
-                self.critical_on = !self.critical_on;
-            }
-            if w::tool_button(ui, th, Some("calendar-day"), &t("Today"), false).clicked() {
-                self.jump_today = true;
-            }
         });
         ui.add_space(6.0);
         let area = ui.available_rect_before_wrap();
         ui.allocate_rect(area, Sense::hover());
-        ui.painter().rect_filled(area, 16.0, th.surface);
+        ui.painter().rect_filled(area, 20.0, th.surface);
         let table_w = (area.width() * 0.38).clamp(280.0, 460.0);
         let table = Rect::from_min_size(area.min, Vec2::new(table_w, area.height()));
         let chart_rect = Rect::from_min_max(egui::pos2(table.right() + 1.0, area.top()), area.max);
@@ -487,6 +501,17 @@ impl GantryWindow {
         self.scroll.x = self.scroll.x.clamp(0.0, max_x);
         self.table(ui, th, table, &rows);
         self.chart(ui, th, chart_rect, &record, &rows, &tl);
+        if rows.is_empty() {
+            let spot = Rect::from_center_size(area.center(), Vec2::new(area.width().min(420.0), 240.0));
+            let add = ui.scope_builder(egui::UiBuilder::new().max_rect(spot).layout(egui::Layout::top_down(egui::Align::Min)),
+                                       |ui| w::empty_state(ui, th, "add", &t("No tasks yet"), Some(&t("Add task")))).inner;
+            if add {
+                if let Ok(id) = self.editor.add_task(None, None, None, &t("New task")) {
+                    self.selected = vec![id];
+                    self.open_form(Some(id));
+                }
+            }
+        }
         // wheel: rows up/down ; shift | sideways: time ; ctrl: zoom
         if ui.rect_contains_pointer(area) {
             let (scroll, zoom, shift) = ui.input(|i| (i.smooth_scroll_delta, i.zoom_delta(), i.modifiers.shift));
@@ -552,11 +577,12 @@ impl GantryWindow {
 
     fn table(&mut self, ui: &mut Ui, th: &Tokens, rect: Rect, rows: &[TaskRecord]) {
         let painter = ui.painter_at(rect);
-        let cols = [(t("Task"), 0.0), (t("Start"), rect.width() - 230.0), (t("Days"), rect.width() - 110.0), (t("Done"), rect.width() - 56.0)];
+        // name col wider <- names wrapped to 2 lines
+        let cols = [(t("Task"), 0.0), (t("Start"), rect.width() - 200.0), (t("Days"), rect.width() - 112.0), (t("Done"), rect.width() - 64.0)];
         let header = Rect::from_min_size(rect.min, Vec2::new(rect.width(), HEADER));
         painter.hline(rect.x_range(), header.bottom() - 0.5, egui::Stroke::new(1.0, th.border));
         for (label, x) in &cols {
-            painter.text(egui::pos2(rect.left() + 12.0 + x, header.center().y), egui::Align2::LEFT_CENTER, label, egui::FontId::new(13.0, Weight::SemiBold.family()), th.muted);
+            painter.text(egui::pos2(rect.left() + 12.0 + x, header.center().y), egui::Align2::LEFT_CENTER, label, egui::FontId::new(15.0, Weight::SemiBold.family()), th.muted);
         }
         let body = Rect::from_min_max(egui::pos2(rect.left(), header.bottom()), rect.max);
         let painter = ui.painter_at(body);
@@ -577,7 +603,7 @@ impl GantryWindow {
             let indent = 12.0 + row.depth as f32 * 16.0;
             if row.summary {
                 let arrow = if row.expanded { "chevron-down" } else { "chevron-right" };
-                let ar = Rect::from_min_size(egui::pos2(line.left() + indent - 4.0, y + 7.0), Vec2::splat(20.0));
+                let ar = Rect::from_min_size(egui::pos2(line.left() + indent - 4.0, line.center().y - 10.0), Vec2::splat(20.0));
                 let fold = ui.interact(ar.intersect(body), ui.scope_id().with(("fold", row.id)), Sense::click());
                 quezka_kit::icons::icon(&painter, ar, arrow, false, th.muted);
                 if fold.clicked() {
@@ -588,9 +614,14 @@ impl GantryWindow {
             let name_x = line.left() + indent + if row.summary { 18.0 } else { 4.0 };
             let ink = if row.late { th.danger } else { th.text };
             let weight = if row.summary { Weight::SemiBold } else { Weight::Regular };
-            let galley = painter.layout(row.name.clone(), egui::FontId::new(14.0, weight.family()), ink, (cols[1].1 - indent - 24.0).max(40.0));
-            painter.galley(egui::pos2(name_x, line.center().y - galley.size().y.min(ROW) / 2.0), galley, ink);
-            let small = egui::FontId::new(13.0, Weight::Regular.family());
+            // 1 line + ellipsis ; full name on hover
+            let mut job = egui::text::LayoutJob::simple_singleline(row.name.clone(), egui::FontId::new(15.0, weight.family()), ink);
+            job.wrap = egui::text::TextWrapping { max_width: (cols[1].1 - indent - 24.0).max(40.0), max_rows: 1, break_anywhere: true, overflow_character: Some('…') };
+            let galley = painter.layout_job(job);
+            let cut = galley.elided;
+            painter.galley(egui::pos2(name_x, line.center().y - galley.size().y / 2.0), galley, ink);
+            let resp = if cut { resp.on_hover_text(&row.name) } else { resp };
+            let small = egui::FontId::new(15.0, Weight::Regular.family());
             painter.text(egui::pos2(line.left() + 12.0 + cols[1].1, line.center().y), egui::Align2::LEFT_CENTER,
                          format!("{} {}", row.start.day(), super::i18n::month_short(row.start)), small.clone(), th.muted);
             painter.text(egui::pos2(line.left() + 12.0 + cols[2].1, line.center().y), egui::Align2::LEFT_CENTER,
@@ -821,7 +852,7 @@ impl GantryWindow {
                     let name = record.tasks.iter().find(|x| x.id == d.pred).map(|x| x.name.clone()).unwrap_or_default();
                     ui.label(w::text(name, 14.0, th.text, Weight::Regular));
                     ui.add(egui::DragValue::new(&mut d.lag).range(-365..=365).suffix(t(" d"))).on_hover_text(t("Extra working days between the two (negative = overlap)"));
-                    if ui.small_button("✕").clicked() {
+                    if w::icon_anchor(ui, th, "x", &t("Delete")).clicked() {
                         drop = Some(k);
                     }
                 });
@@ -939,7 +970,7 @@ impl GantryWindow {
                 for v in &record.vacations {
                     ui.horizontal(|ui| {
                         ui.label(w::text(format!("{} · {} → {}", v.resource_name, day_text(v.start), day_text(v.end)), 14.0, th.text, Weight::Regular));
-                        if ui.small_button("✕").on_hover_text(t("Remove the selected time off")).clicked() {
+                        if w::icon_anchor(ui, th, "x", &t("Remove the selected time off")).clicked() {
                             self.editor.remove_vacation(v.resource, v.start);
                         }
                     });
@@ -1024,7 +1055,7 @@ impl GantryWindow {
         let record = self.editor.project();
         title(ui, th, &t("Project"), &t("Details, working week and days off"));
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(ui.available_width().min(820.0)); // bare val widens narrow window
+            ui.set_max_width(ui.available_width().min(900.0)); // bare val widens narrow window
             card(ui, th, |ui| {
                 ui.label(w::text(t("About"), 18.0, th.text, Weight::SemiBold));
                 let mut info = ProjectInfo { name: record.name.clone(), company: record.company.clone(), web_link: record.web_link.clone(),
@@ -1046,12 +1077,12 @@ impl GantryWindow {
                     self.editor.end_group();
                 }
                 ui.label(w::text(format!("{}: {} · {}: {} · {}: {}%", t("Starts"), record.start.map(day_text).unwrap_or_default(), t("Finishes"),
-                                         record.finish.map(day_text).unwrap_or_default(), t("Done"), record.complete), 14.0, th.muted, Weight::Regular));
+                                         record.finish.map(day_text).unwrap_or_default(), t("Done"), record.complete), 15.0, th.muted, Weight::Regular));
             });
             ui.add_space(GAP);
             card(ui, th, |ui| {
                 ui.label(w::text(t("Working week"), 18.0, th.text, Weight::SemiBold));
-                ui.label(w::text(t("Days that count when a task is measured in days."), 13.0, th.muted, Weight::Regular));
+                ui.label(w::text(t("Days that count when a task is measured in days."), 15.0, th.muted, Weight::Regular));
                 ui.horizontal_wrapped(|ui| {
                     let names = super::i18n::names();
                     for k in 0..7u32 {
@@ -1070,7 +1101,7 @@ impl GantryWindow {
                 for h in &record.holidays {
                     ui.horizontal(|ui| {
                         ui.label(w::text(day_text(*h), 14.0, th.text, Weight::Regular));
-                        if ui.small_button("✕").on_hover_text(t("Remove the selected day off")).clicked() {
+                        if w::icon_anchor(ui, th, "x", &t("Remove the selected day off")).clicked() {
                             self.editor.remove_holiday(*h);
                         }
                     });
@@ -1089,7 +1120,7 @@ impl GantryWindow {
                 for role in &record.roles {
                     ui.horizontal(|ui| {
                         ui.label(w::text(&role.name, 14.0, th.text, Weight::Regular));
-                        if ui.small_button("✕").on_hover_text(t("Remove the selected role")).clicked() {
+                        if w::icon_anchor(ui, th, "x", &t("Remove the selected role")).clicked() {
                             self.editor.remove_role(&role.id);
                         }
                     });

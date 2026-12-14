@@ -20,7 +20,7 @@ use crate::application::ports::KeyValueStore;
 pub type Fetch = Box<dyn Fn(&str, &Config) -> Reply + Send + Sync>;
 
 const CHROME: &str = include_str!("chrome.html");
-const CHROME_H: f64 = 92.0;
+const CHROME_H: f64 = 104.0;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Debug)]
@@ -77,16 +77,17 @@ fn menu_page(shared: &Shared) -> String {
     let opt = |v: &str, label: &str, cur: &str| format!("<option value=\"{v}\"{}>{}</option>", if v == cur { " selected" } else { "" }, escape(label));
     let body = format!(
         "<div class=big>🦆</div><h1>Stagno</h1><p>{about}</p><p class=small>{version}</p>\
-         <p><a class=button href=\"duck://stagno/zoom?d=in\">{zin}</a> <a class=button href=\"duck://stagno/zoom?d=out\">{zout}</a> <a class=button href=\"duck://stagno/zoom?d=reset\">{zreset}</a></p>\
-         <form action=\"duck://stagno/save\" method=get style=\"text-align:left;margin-top:24px\">\
+         <p><a class=\"button tonal\" href=\"duck://stagno/zoom?d=in\">{zin}</a> <a class=\"button tonal\" href=\"duck://stagno/zoom?d=out\">{zout}</a> <a class=\"button tonal\" href=\"duck://stagno/zoom?d=reset\">{zreset}</a></p>\
+         <form class=card action=\"duck://stagno/save\" method=get>\
          <h2>{settings}</h2>\
-         <p>{appearance}<br><select name=theme>{t1}{t2}{t3}</select></p>\
-         <p>{language}<br><select name=language>{l1}{l2}{l3}{l4}</select><br><span class=small>{restart}</span></p>\
+         <label for=theme>{appearance}</label><select id=theme name=theme>{t1}{t2}{t3}</select>\
+         <label for=language>{language}</label><select id=language name=language>{l1}{l2}{l3}{l4}</select><p class=hint>{restart}</p>\
          <p class=small>{advanced}</p>\
-         <p>{dns}<br><input name=dns_server value=\"{dv}\" size=40></p>\
-         <p>{dport} <input name=dns_port value=\"{dp}\" size=6> {rport} <input name=relay_port value=\"{rp}\" size=6></p>\
-         <p><button class=button type=submit>OK</button></p></form>\
-         <p><a class=button href=\"duck://stagno/close\">{close}</a> <a class=button href=\"duck://stagno/quit\">{quit}</a></p>",
+         <label for=dns_server>{dns}</label><input id=dns_server name=dns_server value=\"{dv}\">\
+         <div class=row><div><label for=dns_port>{dport}</label><input id=dns_port name=dns_port value=\"{dp}\" inputmode=numeric></div>\
+         <div><label for=relay_port>{rport}</label><input id=relay_port name=relay_port value=\"{rp}\" inputmode=numeric></div></div>\
+         <button class=button type=submit>OK</button></form>\
+         <p><a class=\"button tonal\" href=\"duck://stagno/close\">{close}</a> <a class=\"button tonal\" href=\"duck://stagno/quit\">{quit}</a></p>",
         about = escape(&t("Stagno is the DuckNet browser. It speaks DUCK/1, not HTTP.")), version = escape(&tf("Version {version}", &[("version", VERSION)])),
         zin = escape(&t("Zoom in")), zout = escape(&t("Zoom out")), zreset = escape(&t("Reset zoom")), settings = escape(&t("Settings")),
         appearance = escape(&t("Appearance")), t1 = opt("system", &t("System"), &theme), t2 = opt("light", &t("Light"), &theme), t3 = opt("dark", &t("Dark"), &theme),
@@ -104,6 +105,16 @@ fn serve(shared: Arc<Shared>, proxy: EventLoopProxy<UserEvent>, url: String) -> 
         let (path, query) = rest.split_once('?').unwrap_or((rest, ""));
         match path {
             "/menu" => return html(menu_page(&shared)),
+            p if p.starts_with("/font/") => {
+                // suite font for own pages ; bytes = kit's Manrope
+                let body: &[u8] = match &p[6..] {
+                    "medium" => include_bytes!("../../../kit/assets/Manrope-Medium.ttf"),
+                    "semibold" => include_bytes!("../../../kit/assets/Manrope-SemiBold.ttf"),
+                    "bold" => include_bytes!("../../../kit/assets/Manrope-Bold.ttf"),
+                    _ => include_bytes!("../../../kit/assets/Manrope-Regular.ttf"),
+                };
+                return Reply { content_type: "font/ttf".into(), body: body.to_vec() };
+            }
             "/quit" => {
                 let _ = proxy.send_event(UserEvent::Quit);
                 return html(render("Stagno", ""));
@@ -355,7 +366,7 @@ pub fn run(settings: Arc<dyn KeyValueStore>, fetch: Fetch, start: Vec<String>, s
     let _ = language();
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
-    let window = WindowBuilder::new().with_title("Stagno").with_inner_size(LogicalSize::new(1100.0, 760.0)).with_min_inner_size(LogicalSize::new(560.0, 360.0))
+    let window = WindowBuilder::new().with_title("Stagno").with_inner_size(LogicalSize::new(1100.0, 680.0)).with_min_inner_size(LogicalSize::new(560.0, 360.0))
         .with_window_icon(icon(svg)).build(&event_loop).map_err(|e| e.to_string())?;
     let p = proxy.clone();
     let chrome_builder = WebViewBuilder::new().with_html(CHROME).with_ipc_handler(move |req| {

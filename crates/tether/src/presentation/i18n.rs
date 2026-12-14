@@ -49,6 +49,7 @@ const MESSAGES: &[(&str, &str, &str)] = &[
     ("Closing the window keeps Tether running.", "Chiudendo la finestra Tether resta attivo.", "Если закрыть окно, Tether продолжит работать."),
     ("OK", "OK", "ОК"),
     ("Sent {name} to the phone", "{name} inviato al telefono", "{name} отправлен на телефон"),
+    ("No conversations yet.", "Ancora nessuna conversazione.", "Пока нет переписок."),
     ("Pick a conversation.", "Scegli una conversazione.", "Выбери переписку."),
     ("Write a message… (Enter sends)", "Scrivi un messaggio… (Invio per inviare)", "Напиши сообщение… (Enter — отправить)"),
     ("All conversations", "Tutte le conversazioni", "Все переписки"),

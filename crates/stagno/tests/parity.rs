@@ -25,17 +25,23 @@ fn addresses_like_python() {
 
 #[test]
 fn pages_like_python() {
+    // css = suite look (rust only) != python ; compare markup + words without <style>
+    let plain = |s: &str| match (s.find("<style>"), s.find("</style>")) {
+        (Some(a), Some(b)) => format!("{}{}", &s[..a], &s[b + 8..]),
+        _ => s.to_string(),
+    };
     for (key, want) in fx()["pages"].as_object().unwrap() {
         let (lang, scheme) = key.split_once('/').unwrap();
         set_language(lang);
         pages::set_scheme(scheme);
-        assert_eq!(pages::not_found("x.duck"), want["not_found"].as_str().unwrap(), "{key}");
-        assert_eq!(pages::unreachable("timed out"), want["unreachable"].as_str().unwrap());
+        let want = |k: &str| plain(want[k].as_str().unwrap());
+        assert_eq!(plain(&pages::not_found("x.duck")), want("not_found"), "{key}");
+        assert_eq!(plain(&pages::unreachable("timed out")), want("unreachable"));
         // status page shows a random meme: compare up to it
         let cut = |s: &str| s.split("<div class=meme>").next().unwrap().to_string();
-        assert_eq!(cut(&pages::status_error(503, "PAPERA-ASSENTE")), cut(want["status"].as_str().unwrap()));
-        assert_eq!(pages::internal("/blocked?url=https%3A%2F%2Fa.b%2F%3Fq%3D1"), want["blocked"].as_str().unwrap());
-        assert!(pages::internal("/nope").starts_with(&want["missing"].as_str().unwrap()[..200]));
+        assert_eq!(cut(&plain(&pages::status_error(503, "PAPERA-ASSENTE"))), cut(&want("status")));
+        assert_eq!(plain(&pages::internal("/blocked?url=https%3A%2F%2Fa.b%2F%3Fq%3D1")), want("blocked"));
+        assert_eq!(cut(&plain(&pages::internal("/nope"))), cut(&want("missing")));
     }
 }
 

@@ -50,7 +50,9 @@ impl FocusPage {
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             w::card(ui, th, |ui| {
                 // ring
-                let side = 240.0_f32.min(ui.available_width());
+                let narrow = ui.available_width() < 560.0;
+                // phone: smaller ring => "Focusing on" stays on screen
+                let side = if narrow && ui.ctx().content_rect().height() < 900.0 { 200.0 } else { 240.0_f32 }.min(ui.available_width());
                 ui.vertical_centered(|ui| {
                     let (rect, _) = ui.allocate_exact_size(Vec2::splat(side), Sense::hover());
                     let p = ui.painter().clone(); // no clip: ring stroke was cut flat at the sides
@@ -74,9 +76,23 @@ impl FocusPage {
                     p.text(c + Vec2::new(0.0, 30.0), Align2::CENTER_CENTER, sub, Weight::Medium.font(14.0), th.muted);
                 });
                 ui.add_space(8.0);
-                ui.horizontal_wrapped(|ui| {
-                    let label = if state.running { t("Pause") } else if state.started { t("Resume") } else { c("button", "Start") };
-                    if f::inline_button(ui, th, &label, Kind::Filled) {
+                let label = if state.running { t("Pause") } else if state.started { t("Resume") } else { c("button", "Start") };
+                if narrow {
+                    // phone: big start | pause, rest under it
+                    if w::button(ui, th, &label, None, Kind::Filled, 56.0) {
+                        s.focus.toggle();
+                    }
+                }
+                // row centred under ring <- left-aligned row looked lopsided ; width = last frame's
+                let row_key = ui.scope_id().with("focus-row-w");
+                let last: f32 = ui.data(|d| d.get_temp(row_key)).unwrap_or(0.0);
+                let row = ui.horizontal_wrapped(|ui| {
+                    // last = 0 (first frame | wrapped) -> no pad <- pad avail/2 forced wrap, stuck wrapped @ ru
+                    if last > 0.0 {
+                        ui.add_space(((ui.available_width() - last) / 2.0).max(0.0));
+                    }
+                    let left = ui.cursor().left();
+                    if !narrow && f::inline_button(ui, th, &label, Kind::Filled) {
                         s.focus.toggle();
                     }
                     if f::inline_button(ui, th, &t("Skip to the next phase"), Kind::Tonal) {
@@ -85,10 +101,13 @@ impl FocusPage {
                     if f::inline_button(ui, th, &t("Reset the cycle"), Kind::Text) {
                         if let Err(e) = s.focus.reset() { self.notice.fail(t(&e.to_string())) }
                     }
+                    ui.min_rect().right() - left
                 });
+                let width = if row.response.rect.height() > 60.0 { 0.0 } else { row.inner }; // wrapped -> no centring
+                ui.data_mut(|d| d.insert_temp(row_key, width));
                 if let Some(left) = state.block_left_seconds {
                     ui.label(w::text(tf("Focus block on: {time} left. It goes into your week when it ends.",
-                        &[("time", &fmt_duration((left / 60.0).ceil() as i32))]), 14.0, th.muted, Weight::Medium));
+                        &[("time", &fmt_duration((left / 60.0).ceil() as i32))]), 15.0, th.muted, Weight::Medium));
                 }
             });
             w::card(ui, th, |ui| {
@@ -112,9 +131,11 @@ impl FocusPage {
                             }
                         }
                     });
-                    let typed = ui.add(egui::TextEdit::singleline(&mut self.project).hint_text(t("New project")).desired_width(200.0));
+                    let typed = super::common::sized_field(ui, th, &mut self.project, &t("New project"), 220.0);
                     let enter = typed.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
-                    if (f::inline_button(ui, th, &t("OK"), Kind::Tonal) || enter) && !self.project.trim().is_empty() {
+                    // filled only once typed
+                    let kind = if self.project.trim().is_empty() { Kind::Tonal } else { Kind::Filled };
+                    if (f::inline_button(ui, th, &t("OK"), kind) || enter) && !self.project.trim().is_empty() {
                         if let Err(e) = s.focus.set_focus_project(&self.project) { self.notice.fail(t(&e.to_string())) }
                         self.project.clear();
                     }

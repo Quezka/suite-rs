@@ -54,9 +54,43 @@ impl IdeasPage {
 
     pub fn ui(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, count: u64) {
         self.load(s, count);
-        page_title(ui, th, &t("Ideas"), "");
-        ui.add_space(8.0);
         let (_, _, _, ideas, tags) = self.loaded.clone().unwrap_or_default();
+        // export what's shown (= python Export menu) ; one menu <- 3 text buttons ate ~150 px ; hidden w/ 0 ideas
+        let mut export = None;
+        super::common::header_row(ui, |ui| {
+            page_title(ui, th, &t("Ideas"), "");
+            if !ideas.is_empty() {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let more = w::more_anchor(ui, th, &t("Export"));
+                    f::menu(th, &more, |ui| {
+                        for (i, (glyph, label)) in [("copy", "Copy all as text"), ("download", "Save as a text file…"), ("notes", "Put them all in one note")]
+                            .into_iter().enumerate() {
+                            if f::menu_item(ui, th, Some(glyph), &t(label), false) {
+                                export = Some(i);
+                            }
+                        }
+                    });
+                });
+            }
+        });
+        if let Some(which) = export {
+            let all = s.ideas.export_text(self.show_done, self.query.trim()).unwrap_or_default();
+            if all.is_empty() {
+                self.notice.fail(t("No ideas to export."));
+            } else {
+                match which {
+                    0 => { ui.ctx().copy_text(all); self.notice.say(t("Copied.")) }
+                    1 => if let Some(path) = super::files::save_file(&format!("{}.md", t("Ideas")), "Markdown", &[]) {
+                        if std::fs::write(&path, all).is_err() { self.notice.fail(t("Couldn't save the file there.")) }
+                    },
+                    _ => match s.notes.create(&format!("# {}\n\n{all}", t("Ideas")), None, "", None) {
+                        Ok(_) => self.notice.say(t("Now in one note, under Notes.")),
+                        Err(e) => self.notice.fail(t(&e.to_string())),
+                    },
+                }
+            }
+        }
+        ui.add_space(8.0);
         w::card(ui, th, |ui| {
             let r = f::field(ui, th, "", &mut self.entry, &t("Jot an idea… (#tag to sort it)"));
             if self.focus_entry {
@@ -101,37 +135,13 @@ impl IdeasPage {
             if w::switch_row(ui, th, &t("Show the ones done"), self.show_done) {
                 self.show_done = !self.show_done;
             }
-            // export what's shown (= python Export menu)
-            ui.horizontal_wrapped(|ui| {
-                let text = || s.ideas.export_text(self.show_done, self.query.trim()).unwrap_or_default();
-                if f::inline_button(ui, th, &t("Copy all as text"), Kind::Text) {
-                    let all = text();
-                    if all.is_empty() { self.notice.fail(t("No ideas to export.")) } else { ui.ctx().copy_text(all); self.notice.say(t("Copied.")) }
-                }
-                if f::inline_button(ui, th, &t("Save as a text file…"), Kind::Text) {
-                    let all = text();
-                    if all.is_empty() {
-                        self.notice.fail(t("No ideas to export."));
-                    } else if let Some(path) = super::files::save_file(&format!("{}.md", t("Ideas")), "Markdown", &[]) {
-                        if std::fs::write(&path, all).is_err() { self.notice.fail(t("Couldn't save the file there.")) }
-                    }
-                }
-                if f::inline_button(ui, th, &t("Put them all in one note"), Kind::Text) {
-                    let all = text();
-                    if all.is_empty() {
-                        self.notice.fail(t("No ideas to export."));
-                    } else {
-                        match s.notes.create(&format!("# {}\n\n{all}", t("Ideas")), None, "", None) {
-                            Ok(_) => self.notice.say(t("Now in one note, under Notes.")),
-                            Err(e) => self.notice.fail(t(&e.to_string())),
-                        }
-                    }
-                }
-            });
             if ideas.is_empty() {
                 let empty = if self.query.trim().is_empty() { "No ideas yet. The next one that comes to mind goes here." }
                     else { "Nothing matches. Try fewer words." };
-                ui.label(w::text(t(empty), 15.0, th.muted, Weight::Regular));
+                let action = self.query.trim().is_empty().then(|| t("Jot an idea"));
+                if w::empty_state(ui, th, "idea", &t(empty), action.as_deref()) {
+                    self.focus_entry = true;
+                }
             }
             for idea in &ideas {
                 let Some(id) = idea.id else { continue };
@@ -143,7 +153,11 @@ impl IdeasPage {
                     let width = ui.available_width() - 56.0;
                     ui.allocate_ui(egui::Vec2::new(width, 0.0), |ui| {
                         ui.set_width(width);
-                        let r = ui.add(egui::Label::new(w::text(&idea.text, 16.0, ink, Weight::Regular)).wrap().sense(egui::Sense::click()));
+                        // break_anywhere <- long unbroken text (links, file names) was cut
+                        let mut job = egui::text::LayoutJob::single_section(idea.text.clone(),
+                            egui::TextFormat::simple(egui::FontId::new(16.0, Weight::Regular.family()), ink));
+                        job.wrap = egui::text::TextWrapping { max_width: width, break_anywhere: true, ..Default::default() };
+                        let r = ui.add(egui::Label::new(job).sense(egui::Sense::click()));
                         if r.double_clicked() {
                             self.editing = Some((id, idea.text.clone()));
                         }

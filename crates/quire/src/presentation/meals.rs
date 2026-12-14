@@ -186,7 +186,9 @@ impl MealForm {
     fn ui(&mut self, ctx: &egui::Context, th: &Tokens, s: &Services) -> bool {
         let heading = if self.id.is_some() { t("Edit meal") } else { t("New meal") };
         let mut action = None;
-        let out = f::dialog(ctx, th, egui::Id::new("quire-meal-dialog"), &heading, |ui| {
+        let editing = self.id.is_some();
+        let error = self.error.clone();
+        let out = f::Dialog::new(egui::Id::new("quire-meal-dialog"), &heading).show_with_footer(ctx, th, |ui| {
             ui.label(w::text(day_label(self.day), 15.0, th.muted, Weight::SemiBold));
             f::field(ui, th, &t("Meal"), &mut self.title, &t("e.g. Pasta with tomatoes"));
             ui.horizontal_wrapped(|ui| {
@@ -232,15 +234,16 @@ impl MealForm {
                     }
                 });
             }
-            if !self.error.is_empty() {
-                ui.label(w::text(&self.error, 15.0, th.danger, Weight::Medium));
+        }, |ui| {
+            if !error.is_empty() {
+                ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
             }
             let mut buttons = vec![(t("Cancel"), Kind::Text), (t("Save"), Kind::Filled)];
-            if self.id.is_some() {
+            if editing {
                 buttons.insert(0, (t("Delete"), Kind::Text));
             }
             let refs: Vec<(&str, Kind)> = buttons.iter().map(|(l, k)| (l.as_str(), *k)).collect();
-            action = f::dialog_buttons(ui, th, &refs).map(|i| if self.id.is_some() { i } else { i + 1 });
+            action = f::dialog_buttons(ui, th, &refs).map(|i| if editing { i } else { i + 1 });
         });
         match action {
             Some(0) => {
@@ -288,15 +291,18 @@ impl MealsPage {
         let today = s.planner.today();
         let start = *self.start.get_or_insert(week_start(today));
         let end = start + Duration::days(6);
+        let week = s.meals.week(start).unwrap_or_default();
+        // phone: copy button under the days (header row overflowed @ 320dp it/ru) ; none on empty week
+        let narrow = ui.available_width() < 600.0;
+        let mut copy = false;
+        // "7 – 13 dicembre" (numeric 07/12 – 13/12 read badly)
+        let range = if start.month() == end.month() { format!("{} – {} {}", start.day(), end.day(), super::i18n::month_of(end)) }
+            else { format!("{} {} – {} {}", start.day(), super::i18n::month_of(start), end.day(), super::i18n::month_of(end)) };
         super::common::header_row(ui, |ui| {
-            ui.vertical(|ui| page_title(ui, th, &t("Meals"),
-                &format!("{:02}/{:02} – {:02}/{:02}", start.day(), start.month(), end.day(), end.month())));
+            ui.vertical(|ui| page_title(ui, th, &t("Meals"), &range));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if f::inline_button(ui, th, &t("Plan next week the same"), Kind::Tonal) {
-                    match s.meals.copy_week(start, start + Duration::days(7)) {
-                        Ok(_) => self.start = Some(start + Duration::days(7)),
-                        Err(e) => self.notice.fail(t(&e.to_string())),
-                    }
+                if !narrow && !week.is_empty() && f::inline_button(ui, th, &t("Plan next week the same"), Kind::Tonal) {
+                    copy = true;
                 }
                 if w::icon_button(ui, th, "chevron-right", th.text) {
                     self.start = Some(start + Duration::days(7));
@@ -311,7 +317,6 @@ impl MealsPage {
         });
         self.notice.ui(ui, th);
         ui.add_space(8.0);
-        let week = s.meals.week(start).unwrap_or_default();
         let wide = ui.available_width() > 900.0;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             if wide {
@@ -325,9 +330,18 @@ impl MealsPage {
                 });
             } else {
                 self.grid(ui, th, &week, start, today);
+                if narrow && !week.is_empty() && w::button(ui, th, &t("Plan next week the same"), None, Kind::Tonal, 48.0) {
+                    copy = true;
+                }
                 self.side(ui, th, s, &week, start);
             }
         });
+        if copy {
+            match s.meals.copy_week(start, start + Duration::days(7)) {
+                Ok(_) => self.start = Some(start + Duration::days(7)),
+                Err(e) => self.notice.fail(t(&e.to_string())),
+            }
+        }
         if let Some(form) = &mut self.form {
             if form.ui(ui.ctx(), th, s) {
                 self.form = None;
@@ -371,7 +385,9 @@ impl MealsPage {
                     let (cell, r) = ui.allocate_exact_size(egui::vec2(DAY_W, 44.0), egui::Sense::click());
                     let eaten = totals(&week.iter().filter(|m| m.day == day).cloned().collect::<Vec<_>>());
                     let ink = if day == today { th.accent } else { th.text };
-                    ui.painter().text(egui::pos2(cell.left() + 10.0, cell.top() + 12.0), egui::Align2::LEFT_CENTER, day_label(day),
+                    // no kcal line -> centred on row (was top => ~10 px off the slots)
+                    let y = if eaten.kcal > 0.0 { cell.top() + 12.0 } else { cell.center().y };
+                    ui.painter().text(egui::pos2(cell.left() + 10.0, y), egui::Align2::LEFT_CENTER, day_label(day),
                         Weight::SemiBold.font(15.0), ink);
                     if eaten.kcal > 0.0 {
                         ui.painter().text(egui::pos2(cell.left() + 10.0, cell.top() + 32.0), egui::Align2::LEFT_CENTER,
@@ -456,7 +472,7 @@ impl MealsPage {
                 .filter(|m| m.prep_day.is_some_and(|p| p >= start - Duration::days(1) && p <= end)).collect();
             prep.sort_by_key(|m| (m.prep_day, m.day));
             if prep.is_empty() {
-                ui.label(w::text(t("Nothing to cook ahead. Tick “Cook it ahead on” in a meal."), 14.0, th.muted, Weight::Regular));
+                w::empty_state(ui, th, "meal", &t("Nothing to cook ahead. Tick “Cook it ahead on” in a meal."), None);
             }
             let mut current = None;
             for m in &prep {
@@ -473,7 +489,7 @@ impl MealsPage {
             ui.horizontal_wrapped(|ui| {
                 ui.label(w::text(t("Shopping list"), 18.0, th.text, Weight::SemiBold));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if f::inline_button(ui, th, &t("Copy"), Kind::Tonal) {
+                    if !s.meals.shopping(start).unwrap_or_default().is_empty() && f::inline_button(ui, th, &t("Copy"), Kind::Tonal) {
                         let bought = bought_set(s, start);
                         let text: Vec<String> = s.meals.shopping(start).unwrap_or_default().into_iter()
                             .filter(|(i, _)| !bought.contains(i)).map(|(i, _)| format!("- {i}")).collect();
@@ -483,7 +499,7 @@ impl MealsPage {
             });
             let list = s.meals.shopping(start).unwrap_or_default();
             if list.is_empty() {
-                ui.label(w::text(t("Add ingredients to your meals and they show up here."), 14.0, th.muted, Weight::Regular));
+                w::empty_state(ui, th, "cart", &t("Add ingredients to your meals and they show up here."), None);
             }
             let mut bought = bought_set(s, start);
             let mut changed = false;
@@ -575,11 +591,11 @@ fn meal_tile(ui: &mut Ui, th: &Tokens, m: &Meal, width: f32) -> bool {
 
 /// empty cell = full-width dashed "+" slot ; under meals = small "+" ; true = clicked
 fn add_slot(ui: &mut Ui, th: &Tokens, width: f32, empty: bool) -> bool {
-    let size = if empty { egui::vec2(width, 44.0) } else { egui::vec2(36.0, 26.0) };
+    let size = if empty { egui::vec2(width, 44.0) } else { egui::Vec2::splat(quezka_kit::widgets::TOUCH) }; // was 36x26 = tiny target
     let (rect, r) = ui.allocate_exact_size(size, egui::Sense::click());
     let round = egui::CornerRadius::same(10);
     let p = ui.painter_at(rect);
-    let ink = if r.hovered() { th.accent } else { th.muted.gamma_multiply(0.8) };
+    let ink = if r.hovered() || !empty { th.accent } else { th.muted };
     if r.hovered() {
         p.rect_filled(rect, round, th.hover);
     }
@@ -638,7 +654,8 @@ impl GoalForm {
     /// true = closed
     fn ui(&mut self, ctx: &egui::Context, th: &Tokens, s: &Services) -> bool {
         let mut action = None;
-        let out = f::dialog(ctx, th, egui::Id::new("quire-goal-dialog"), &t("Daily goal"), |ui| {
+        let error = self.error.clone();
+        let out = f::Dialog::new(egui::Id::new("quire-goal-dialog"), &t("Daily goal")).show_with_footer(ctx, th, |ui| {
             ui.label(w::text(t("Work it out"), 16.0, th.text, Weight::SemiBold));
             ui.horizontal(|ui| {
                 for (label, v) in [(t("Weight kg"), &mut self.weight), (t("Height cm"), &mut self.height), (t("Age"), &mut self.age)] {
@@ -696,8 +713,9 @@ impl GoalForm {
                 }
             });
             ui.label(w::text(t("A rough guide, not medical advice."), 13.0, th.muted, Weight::Regular));
-            if !self.error.is_empty() {
-                ui.label(w::text(&self.error, 15.0, th.danger, Weight::Medium));
+        }, |ui| {
+            if !error.is_empty() {
+                ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
             }
             action = f::dialog_buttons(ui, th, &[(&t("Remove goal"), Kind::Text), (&t("Cancel"), Kind::Text), (&t("Save"), Kind::Filled)]);
         });

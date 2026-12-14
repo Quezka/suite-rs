@@ -77,3 +77,12 @@ impl Notice {
         });
     }
 }
+
+/// kit field (no label) of fixed `width` <- kit field fills row ; use inside `horizontal*` rows
+pub fn sized_field(ui: &mut Ui, th: &Tokens, value: &mut String, hint: &str, width: f32) -> egui::Response {
+    let width = width.min(ui.available_width().max(80.0));
+    ui.allocate_ui_with_layout(egui::Vec2::new(width, quezka_kit::forms::FIELD_HEIGHT + 8.0), egui::Layout::top_down(egui::Align::Min), |ui| {
+        ui.set_width(width);
+        quezka_kit::forms::field(ui, th, "", value, hint)
+    }).inner
+}

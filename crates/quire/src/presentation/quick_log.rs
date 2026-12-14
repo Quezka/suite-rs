@@ -63,11 +63,18 @@ impl QuickLog {
                 w::action_tile(ui, th, glyph, caption, value, enabled)
             };
             let mut hits = [false; 3];
-            ui.columns(3, |c| {
-                hits[0] = cell(&mut c[0], &water_label, "drop", true);
-                hits[1] = cell(&mut c[1], &sleep_label, "moon", true);
-                hits[2] = cell(&mut c[2], &med_label, "pill", !pending.is_empty());
-            });
+            if ui.available_width() < 420.0 {
+                // phone 320dp: 3 cols ~85 px => captions cut -> stack full width
+                hits[0] = cell(ui, &water_label, "drop", true);
+                hits[1] = cell(ui, &sleep_label, "moon", true);
+                hits[2] = cell(ui, &med_label, "pill", !pending.is_empty());
+            } else {
+                ui.columns(3, |c| {
+                    hits[0] = cell(&mut c[0], &water_label, "drop", true);
+                    hits[1] = cell(&mut c[1], &sleep_label, "moon", true);
+                    hits[2] = cell(&mut c[2], &med_label, "pill", !pending.is_empty());
+                });
+            }
             ui.scope(|ui| {
                 if hits[0] {
                     match s.water.add(glass, None) {
@@ -99,11 +106,12 @@ impl QuickLog {
             });
             if let Some(d) = pending.first() {
                 ui.label(w::text(tf("{name} {dose}, due at {time}", &[("name", &d.name), ("dose", &d.dose),
-                    ("time", &fmt_min(d.planned.max(0)))]).trim().to_string(), 13.0, th.muted, Weight::Regular));
+                    ("time", &fmt_min(d.planned.max(0)))]).trim().to_string(), 15.0, th.muted, Weight::Regular));
             }
             ui.horizontal_wrapped(|ui| {
-                let text = if self.status.is_empty() { t("One click logs it; you can undo it here.") } else { self.status.clone() };
-                ui.label(w::text(text, 14.0, th.muted, Weight::Medium));
+                let hint = if cfg!(target_os = "android") { t("One tap logs it; you can undo it here.") } else { t("One click logs it; you can undo it here.") };
+                let text = if self.status.is_empty() { hint } else { self.status.clone() };
+                ui.label(w::text(text, 15.0, th.muted, Weight::Medium));
                 if self.undo.is_some() && f::inline_button(ui, th, &t("Undo"), Kind::Text) {
                     let r = match self.undo.take() {
                         Some(Undo::Water) => s.water.undo_last(None),

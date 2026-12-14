@@ -6,26 +6,39 @@ use super::i18n::{language, t, tf};
 use super::memes::{caption, Meme, MEMES};
 
 pub const CSS: &str = r#"
-:root{--bg:#f5f6f8;--surface:#fff;--border:#e2e4e9;--text:#16181d;--muted:#636a75;--accent:#5b5bd6}
-@media (prefers-color-scheme:dark){:root{--bg:#111214;--surface:#18191c;--border:#2a2c31;--text:#ecedef;--muted:#9aa0aa;--accent:#8182f0}}
-html[data-scheme=light]{--bg:#f5f6f8;--surface:#fff;--border:#e2e4e9;--text:#16181d;--muted:#636a75;--accent:#5b5bd6}
-html[data-scheme=dark]{--bg:#111214;--surface:#18191c;--border:#2a2c31;--text:#ecedef;--muted:#9aa0aa;--accent:#8182f0}
+@font-face{font-family:Manrope;font-weight:400;src:url(duck://stagno/font/regular)}
+@font-face{font-family:Manrope;font-weight:500;src:url(duck://stagno/font/medium)}
+@font-face{font-family:Manrope;font-weight:600;src:url(duck://stagno/font/semibold)}
+@font-face{font-family:Manrope;font-weight:700 900;src:url(duck://stagno/font/bold)}
+:root{--bg:#f7f7fb;--surface:#fff;--raised:#eaeaf2;--border:#b6b6c4;--text:#111116;--muted:#3d3d46;--accent:#4f46e5;--accent-soft:#e3e2fb;--on-accent:#fff;--on-accent-soft:#1e1a78}
+@media (prefers-color-scheme:dark){:root{--bg:#121218;--surface:#1d1d24;--raised:#2a2a33;--border:#4a4a56;--text:#f8f7fc;--muted:#cfcfd9;--accent:#a9a6ff;--accent-soft:#37356e;--on-accent:#0b0b14;--on-accent-soft:#e4e3ff}}
+html[data-scheme=light]{--bg:#f7f7fb;--surface:#fff;--raised:#eaeaf2;--border:#b6b6c4;--text:#111116;--muted:#3d3d46;--accent:#4f46e5;--accent-soft:#e3e2fb;--on-accent:#fff;--on-accent-soft:#1e1a78}
+html[data-scheme=dark]{--bg:#121218;--surface:#1d1d24;--raised:#2a2a33;--border:#4a4a56;--text:#f8f7fc;--muted:#cfcfd9;--accent:#a9a6ff;--accent-soft:#37356e;--on-accent:#0b0b14;--on-accent-soft:#e4e3ff}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--text);
- font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px}
+ font:17px/1.5 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px}
 main{max-width:560px;width:100%;text-align:center}
 h1{font-size:30px;margin:8px 0}
-p{color:var(--muted);margin:6px 0}
-a.button{display:inline-block;margin-top:18px;padding:9px 18px;border-radius:10px;background:var(--accent);
- color:#fff;text-decoration:none;font-weight:600}
+h2{font-size:22px;margin:0 0 12px}
+p{color:var(--text);margin:6px 0}
+a.button,button.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;margin-top:18px;padding:0 22px;border:0;border-radius:999px;
+ background:var(--accent);color:var(--on-accent);text-decoration:none;font:inherit;font-weight:600;cursor:pointer}
+a.button.tonal,button.button.tonal{background:var(--accent-soft);color:var(--on-accent-soft)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:20px;margin-top:24px;text-align:left}
+label{display:block;margin:14px 0 4px;color:var(--text);font-weight:600}
+select,input{font:inherit;font-size:16px;min-height:44px;width:100%;padding:0 14px;border:1.5px solid var(--border);border-radius:12px;
+ background:var(--surface);color:var(--text)}
+select:focus,input:focus{outline:none;border-color:var(--accent)}
+.row{display:flex;gap:12px}.row>div{flex:1}
 .big{font-size:84px;line-height:1.1}
-.meme{position:relative;margin:22px auto 0;width:min(100%,340px,46vh);aspect-ratio:1;border-radius:14px;
+.meme{position:relative;margin:22px auto 0;width:min(100%,340px,46vh);aspect-ratio:1;border-radius:20px;
  background:var(--surface);border:1px solid var(--border);display:grid;place-items:center;overflow:hidden}
 .meme .emoji{font-size:clamp(60px,18vh,150px)}
 .meme span{position:absolute;left:8px;right:8px;font:900 clamp(15px,3.4vh,26px)/1.1 Impact,"Arial Black",sans-serif;color:#fff;
  text-transform:uppercase;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000}
 .meme .top{top:10px}.meme .bottom{bottom:10px}
-.small{font-size:13px;margin-top:22px}
+.small{font-size:15px;color:var(--muted);margin-top:22px}
+.hint{font-size:15px;color:var(--muted);margin:4px 0 0}
 "#;
 
 /// "light" | "dark" | "" (system)

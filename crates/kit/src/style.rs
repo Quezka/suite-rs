@@ -11,7 +11,7 @@ pub const BODY_SIZE: f32 = 16.0;
 pub fn apply(ctx: &egui::Context, th: &Tokens) {
     ctx.global_style_mut(|style| {
         style.text_styles = [
-            (TextStyle::Small, FontId::new(13.0, FontFamily::Proportional)),
+            (TextStyle::Small, FontId::new(crate::tokens::TYPE_CAPTION.0, FontFamily::Proportional)),
             (TextStyle::Body, FontId::new(BODY_SIZE, FontFamily::Proportional)),
             (TextStyle::Button, FontId::new(BODY_SIZE, Weight::SemiBold.family())),
             (TextStyle::Heading, FontId::new(26.0, Weight::Bold.family())),
@@ -22,6 +22,8 @@ pub fn apply(ctx: &egui::Context, th: &Tokens) {
         style.spacing.button_padding = egui::vec2(14.0, 8.0);
         style.spacing.interact_size.y = 40.0;
         style.spacing.scroll.bar_width = 8.0;
+        // fade = 0 <- egui 0.37 edge fade = gradient smear over last row ; user: no gradients
+        style.spacing.scroll.fade.strength = 0.0;
         let mut v = if th.dark { egui::Visuals::dark() } else { egui::Visuals::light() };
         v.panel_fill = th.bg;
         v.window_fill = th.surface;

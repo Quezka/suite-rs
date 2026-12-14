@@ -23,7 +23,6 @@ pub struct PasswordsPage {
     search: String,
     current: Option<String>,
     form: Login,
-    show: bool,
     notice: Notice,
     deleted: Option<Login>,
     /// what we put on the clipboard + when (cleared after 30 s if still ours)
@@ -37,7 +36,6 @@ impl PasswordsPage {
         self.adding = false;
         self.current = l.as_ref().map(|x| x.id.clone());
         self.form = l.unwrap_or_default();
-        self.show = false;
     }
 
     pub fn lock(&mut self, s: &Services) {
@@ -97,12 +95,10 @@ impl PasswordsPage {
                     t("It locks itself after 5 minutes without use.")
                 }, 14.0, th.muted, Weight::Regular));
                 ui.add_space(8.0);
-                let r = ui.add(egui::TextEdit::singleline(&mut self.master).password(true).hint_text(t("Master password"))
-                    .desired_width(f32::INFINITY).min_size(egui::Vec2::new(0.0, 40.0)));
+                let r = f::password(ui, th, "", &mut self.master, &t("Master password"));
                 let mut go = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                 if new {
-                    let r = ui.add(egui::TextEdit::singleline(&mut self.again).password(true).hint_text(t("Master password again"))
-                        .desired_width(f32::INFINITY).min_size(egui::Vec2::new(0.0, 40.0)));
+                    let r = f::password(ui, th, "", &mut self.again, &t("Master password again"));
                     go |= r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                 }
                 if !self.lock_error.is_empty() {
@@ -135,15 +131,22 @@ impl PasswordsPage {
             }
         }
         let wide = ui.available_width() > 760.0;
-        let mut list = |ui: &mut Ui, this: &mut Self| {
+        let list = |ui: &mut Ui, this: &mut Self| {
             w::card(ui, th, |ui| {
-                ui.horizontal_wrapped(|ui| {
-                    ui.add(egui::TextEdit::singleline(&mut this.search).hint_text(t("Search")).desired_width((ui.available_width() - 90.0).max(80.0)));
-                    if f::inline_button(ui, th, &t("Add"), Kind::Filled) {
-                        this.select(None);
-                        this.adding = true;
-                    }
-                });
+                if wide {
+                    // fill column <- short list left big blank under card
+                    ui.set_min_height((ui.available_height() - 40.0).max(0.0));
+                }
+                f::search(ui, th, &mut this.search, &t("Search"));
+                if f::inline_button(ui, th, &t("Add"), Kind::Filled) {
+                    this.select(None);
+                    this.adding = true;
+                }
+                ui.add_space(4.0);
+                if logins.is_empty() {
+                    let line = if this.search.is_empty() { t("No saved logins yet.") } else { t("Nothing matches your search.") };
+                    w::empty_state(ui, th, "key", &line, None);
+                }
                 for l in &logins {
                     let chosen = this.current.as_deref() == Some(l.id.as_str());
                     if w::list_row_marked(ui, th, "key", &l.title, &l.username, false, chosen) {
@@ -160,11 +163,16 @@ impl PasswordsPage {
                     ui.set_width(300.0);
                     list(ui, self);
                 });
-                ui.vertical(|ui| self.details(ui, th, s, now));
+                ui.vertical(|ui| {
+                    // save | delete clipped @ 768 high <- no scroll
+                    egui::ScrollArea::vertical().id_salt("pw-details").auto_shrink([false, false]).show(ui, |ui| self.details(ui, th, s, now));
+                });
             });
         } else {
-            list(ui, self);
-            self.details(ui, th, s, now);
+            egui::ScrollArea::vertical().id_salt("pw-narrow").auto_shrink([false, false]).show(ui, |ui| {
+                list(ui, self);
+                self.details(ui, th, s, now);
+            });
         }
     }
 
@@ -172,23 +180,19 @@ impl PasswordsPage {
         w::card(ui, th, |ui| {
             f::field(ui, th, &t("Name"), &mut self.form.title, "");
             f::field(ui, th, &t("Username"), &mut self.form.username, "");
-            ui.label(w::text(t("Password"), 14.0, th.muted, Weight::Medium));
-            ui.horizontal_wrapped(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut self.form.password).password(!self.show).desired_width((ui.available_width() - 190.0).max(120.0))
-                    .min_size(egui::Vec2::new(0.0, 40.0)));
-                if f::inline_button(ui, th, &if self.show { t("Hide") } else { t("Show") }, Kind::Text) {
-                    self.show = !self.show;
-                }
-                if f::inline_button(ui, th, &t("Generate"), Kind::Text) {
-                    self.form.password = s.vault.generate();
-                    self.show = true;
-                    s.vault.touch();
-                }
-            });
+            // kit field: eye button inside = show | hide
+            f::password(ui, th, &t("Password"), &mut self.form.password, "");
+            ui.add_space(-4.0);
+            if f::inline_button(ui, th, &t("Generate"), Kind::Tonal) {
+                self.form.password = s.vault.generate();
+                s.vault.touch();
+            }
             if !self.form.password.is_empty() {
-                let level = s.vault.strength(&self.form.password) as usize;
-                ui.add_space(-4.0);
-                ui.label(w::text(t(STRENGTH[level.min(4)]), 13.0, th.muted, Weight::Medium));
+                let level = (s.vault.strength(&self.form.password) as usize).min(4);
+                let color = match level { 0 | 1 => th.danger, 2 => th.warning, _ => th.success };
+                ui.add_space(4.0);
+                w::progress(ui, th, ui.scope_id().with("pw-strength"), (level + 1) as f32 / 5.0, color, 8.0);
+                ui.label(w::text(t(STRENGTH[level]), 15.0, th.text, Weight::Medium));
                 ui.add_space(10.0); // gap before Website: the label belongs to Password
             }
             f::field(ui, th, &t("Website"), &mut self.form.url, "https://…");
