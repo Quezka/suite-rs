@@ -465,15 +465,18 @@ impl HealthPage {
             }
         });
         w::card(ui, th, |ui| {
+            let medicines = s.medicine.medicines().unwrap_or_default();
             ui.horizontal_wrapped(|ui| {
                 ui.label(w::text(t("Your medicines"), 18.0, th.text, Weight::SemiBold));
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if f::inline_button(ui, th, &t("Add medicine"), Kind::Filled) {
-                        self.medicine_form = Some(MedicineForm::from(None));
-                    }
-                });
+                // empty list -> empty state owns the Add button (no twin)
+                if !medicines.is_empty() {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if f::inline_button(ui, th, &t("Add medicine"), Kind::Filled) {
+                            self.medicine_form = Some(MedicineForm::from(None));
+                        }
+                    });
+                }
             });
-            let medicines = s.medicine.medicines().unwrap_or_default();
             if medicines.is_empty() && w::empty_state(ui, th, "pill", &t("No medicines yet."), Some(&t("Add medicine"))) {
                 self.medicine_form = Some(MedicineForm::from(None));
             }

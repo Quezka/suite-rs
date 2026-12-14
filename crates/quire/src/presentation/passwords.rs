@@ -179,37 +179,45 @@ impl PasswordsPage {
     fn details(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, now: f64) {
         w::card(ui, th, |ui| {
             f::field(ui, th, &t("Name"), &mut self.form.title, "");
-            f::field(ui, th, &t("Username"), &mut self.form.username, "");
-            // kit field: eye button inside = show | hide
-            f::password(ui, th, &t("Password"), &mut self.form.password, "");
-            ui.add_space(-4.0);
-            if f::inline_button(ui, th, &t("Generate"), Kind::Tonal) {
-                self.form.password = s.vault.generate();
+            // copy icons beside fields <- buttons under notes fell below fold @ 768 high
+            let username = &mut self.form.username;
+            if field_with_copy(ui, th, &t("Copy username"), |ui| f::field(ui, th, &t("Username"), username, "")) && !self.form.username.is_empty() {
+                ui.ctx().copy_text(self.form.username.clone());
                 s.vault.touch();
+                self.notice.say(t("Username copied."));
             }
-            if !self.form.password.is_empty() {
-                let level = (s.vault.strength(&self.form.password) as usize).min(4);
-                let color = match level { 0 | 1 => th.danger, 2 => th.warning, _ => th.success };
-                ui.add_space(4.0);
-                w::progress(ui, th, ui.scope_id().with("pw-strength"), (level + 1) as f32 / 5.0, color, 8.0);
-                ui.label(w::text(t(STRENGTH[level]), 15.0, th.text, Weight::Medium));
-                ui.add_space(10.0); // gap before Website: the label belongs to Password
+            // kit field: eye button inside = show | hide
+            let password = &mut self.form.password;
+            if field_with_copy(ui, th, &t("Copy password"), |ui| f::password(ui, th, &t("Password"), password, "")) && !self.form.password.is_empty() {
+                ui.ctx().copy_text(self.form.password.clone());
+                self.clip = Some((self.form.password.clone(), now));
+                s.vault.touch();
+                self.notice.say(t("Password copied. It leaves the clipboard in 30 seconds."));
             }
-            f::field(ui, th, &t("Website"), &mut self.form.url, "https://…");
-            f::area(ui, th, &t("Notes"), &mut self.form.notes, "", 3);
-            ui.horizontal_wrapped(|ui| {
-                if f::inline_button(ui, th, &t("Copy username"), Kind::Tonal) && !self.form.username.is_empty() {
-                    ui.ctx().copy_text(self.form.username.clone());
+            ui.add_space(-4.0);
+            ui.horizontal(|ui| {
+                if f::inline_button(ui, th, &t("Generate"), Kind::Tonal) {
+                    self.form.password = s.vault.generate();
                     s.vault.touch();
-                    self.notice.say(t("Username copied."));
                 }
-                if f::inline_button(ui, th, &t("Copy password"), Kind::Tonal) && !self.form.password.is_empty() {
-                    ui.ctx().copy_text(self.form.password.clone());
-                    self.clip = Some((self.form.password.clone(), now));
-                    s.vault.touch();
-                    self.notice.say(t("Password copied. It leaves the clipboard in 30 seconds."));
+                if !self.form.password.is_empty() {
+                    let level = (s.vault.strength(&self.form.password) as usize).min(4);
+                    let color = match level { 0 | 1 => th.danger, 2 => th.warning, _ => th.success };
+                    ui.add_space(8.0);
+                    ui.vertical(|ui| {
+                        ui.add_space(6.0);
+                        let width = ui.available_width().min(240.0);
+                        ui.allocate_ui(egui::Vec2::new(width, 0.0), |ui| {
+                            ui.set_width(width);
+                            w::progress(ui, th, ui.scope_id().with("pw-strength"), (level + 1) as f32 / 5.0, color, 8.0);
+                        });
+                        ui.label(w::text(t(STRENGTH[level]), 15.0, th.text, Weight::Medium));
+                    });
                 }
             });
+            ui.add_space(8.0);
+            f::field(ui, th, &t("Website"), &mut self.form.url, "https://…");
+            f::area(ui, th, &t("Notes"), &mut self.form.notes, "", 2);
             ui.add_space(8.0);
             ui.horizontal_wrapped(|ui| {
                 if f::inline_button(ui, th, &t("Save"), Kind::Filled) {
@@ -243,4 +251,25 @@ impl PasswordsPage {
             });
         });
     }
+}
+
+/// labelled field + round copy icon on its right, centred on the box ; true = copy pressed
+fn field_with_copy(ui: &mut Ui, th: &Tokens, tip: &str, field: impl FnOnce(&mut Ui) -> egui::Response) -> bool {
+    let gap = 6.0;
+    let width = (ui.available_width() - w::TOUCH - gap).max(80.0);
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = gap;
+        let top = ui.cursor().top();
+        let r = ui.allocate_ui_with_layout(egui::Vec2::new(width, 0.0), egui::Layout::top_down(egui::Align::Min), |ui| {
+            ui.set_width(width);
+            field(ui)
+        });
+        let centre = r.inner.rect.center().y;
+        ui.vertical(|ui| {
+            ui.add_space((centre - top - w::TOUCH / 2.0).max(0.0));
+            w::icon_anchor(ui, th, "copy", tip).clicked()
+        })
+        .inner
+    })
+    .inner
 }
