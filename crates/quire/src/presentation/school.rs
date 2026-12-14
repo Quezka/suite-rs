@@ -153,16 +153,21 @@ impl SchoolPage {
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             if let Ok(o) = s.school.overview(None) {
                 let next_test = o.next_test.as_ref().map(|x| format!("{} · {}", x.task.due.map(|d| relative_date(d, s.planner.today())).unwrap_or_default(), x.task.title))
-                    .unwrap_or_else(|| t("No tests on the agenda"));
-                w::tile_row(ui, th, &[("school", mark(o.average), t("AVERAGE").as_str()), ("flag", next_test, t("NEXT TEST").as_str()),
-                    ("checklist", o.homework_due_this_week.to_string(), t("HOMEWORK THIS WEEK").as_str())]);
+                    .unwrap_or_else(|| "—".to_string()); // long words in tile value = justified letter gaps
+                w::tile_row(ui, th, &[("school", mark(o.average), t("Average").as_str()), ("flag", next_test, t("Next test").as_str()),
+                    ("checklist", o.homework_due_this_week.to_string(), t("Homework this week").as_str())]);
                 if o.below_pass.is_empty() {
                     if o.grade_count > 0 {
                         ui.label(w::text(t("Every subject is at 6 or above"), 14.0, th.success, Weight::Medium));
                     }
                 } else {
                     let names: Vec<String> = o.below_pass.iter().map(|g| format!("{} {}", g.subject, mark(g.average))).collect();
-                    ui.label(w::text(format!("{}: {}", t("BELOW 6"), names.join(", ")), 14.0, th.danger, Weight::Medium));
+                    ui.horizontal_wrapped(|ui| {
+                        let (rect, _) = ui.allocate_exact_size(egui::Vec2::splat(22.0), egui::Sense::hover());
+                        quezka_kit::icons::icon(&ui.painter_at(rect), rect, "warning", true, th.danger);
+                        ui.label(w::text(format!("{}: {}", t("Below 6"), names.join(", ")), 15.0, th.danger, Weight::SemiBold));
+                    });
+                    ui.add_space(4.0);
                 }
             }
             if !self.news.is_empty() {
@@ -185,7 +190,10 @@ impl SchoolPage {
             ui.add_space(8.0);
             let tabs = [(Tab::Grades, t("Grades")), (Tab::Agenda, t("Homework & tests")), (Tab::Absences, t("Absences")),
                         (Tab::Notices, t("Noticeboard")), (Tab::Lessons, t("Lesson topics")), (Tab::Books, t("Books & documents"))];
-            if ui.available_width() >= 900.0 {
+            // segmented only when it/ru names fit equal cells (else cut + shrunk)
+            let cell = ui.available_width() / tabs.len() as f32;
+            let fits = tabs.iter().all(|(_, n)| w::fit(ui, n, 15.0, 15.0, Weight::Medium, th.text, f32::INFINITY).size().x + 36.0 <= cell);
+            if fits {
                 // wide: one segmented bar (= health)
                 let names: Vec<&str> = tabs.iter().map(|(_, n)| n.as_str()).collect();
                 let at = tabs.iter().position(|(tab, _)| *tab == self.tab).unwrap_or(0);

@@ -193,7 +193,7 @@ impl NotesPage {
             let sub = if self.search.trim().is_empty() { String::new() } else { tf("{notes} found", &[("notes", &found.to_string())]) };
             ui.vertical(|ui| page_title(ui, th, &t("Notes"), &sub));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if f::inline_button(ui, th, &t("Note"), Kind::Filled) {
+                if f::inline_button(ui, th, &t("New note"), Kind::Filled) {
                     self.new_note(s);
                 }
             });
@@ -231,7 +231,7 @@ impl NotesPage {
     fn list(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, groups: &[crate::application::notes::NoteGroup]) {
         let found: usize = groups.iter().map(|g| g.notes.len()).sum();
         w::card(ui, th, |ui| {
-            let r = ui.add(egui::TextEdit::singleline(&mut self.search).hint_text(t("Search notes")).desired_width(f32::INFINITY));
+            let r = f::search(ui, th, &mut self.search, &t("Search notes"));
             if std::mem::take(&mut self.focus_search) {
                 r.request_focus();
             }
@@ -310,7 +310,11 @@ impl NotesPage {
             }
             ui.add_space(6.0);
             if groups.is_empty() {
-                ui.label(w::text(t("Select a note, or press Ctrl+N to start one."), 14.0, th.muted, Weight::Regular));
+                let line = if !self.search.trim().is_empty() { t("Nothing matches your search.") }
+                    else if cfg!(target_os = "android") { t("No notes yet.") } else { t("No notes yet. Ctrl+N starts one.") };
+                if w::empty_state(ui, th, "notes", &line, Some(&t("New note"))) {
+                    self.new_note(s);
+                }
             }
             let open = self.draft.as_ref().and_then(|d| d.id);
             for g in groups {
@@ -320,7 +324,7 @@ impl NotesPage {
                 ui.add_space(4.0);
                 let (course_id, notebook_id) = (g.course.as_ref().and_then(|c| c.id), g.notebook.as_ref().and_then(|n| n.id));
                 ui.horizontal(|ui| {
-                    let r = ui.add(egui::Label::new(w::text(head.to_uppercase(), 12.0, th.muted, Weight::Bold)).sense(egui::Sense::click()));
+                    let r = ui.add(egui::Label::new(w::text(&head, 14.0, th.text, Weight::Bold)).sense(egui::Sense::click()));
                     if !g.topic.is_empty() && r.on_hover_text(t("Rename topic…")).clicked() {
                         self.renaming = Some((course_id, notebook_id, g.topic.clone(), g.topic.clone()));
                     }
@@ -427,7 +431,8 @@ impl NotesPage {
     fn editor(&mut self, ui: &mut Ui, th: &Tokens, s: &Services, now: f64) {
         let Some(mut d) = self.draft.clone() else {
             w::card(ui, th, |ui| {
-                ui.label(w::text(t("Select a note, or press Ctrl+N to start one."), 15.0, th.muted, Weight::Regular));
+                let line = if cfg!(target_os = "android") { t("Pick a note, or tap New note.") } else { t("Select a note, or press Ctrl+N to start one.") };
+                ui.label(w::text(line, 15.0, th.muted, Weight::Regular));
             });
             return;
         };
@@ -458,21 +463,42 @@ impl NotesPage {
                     if w::tool_button(ui, th, None, "H1", false).on_hover_text(t("Heading")).clicked() {
                         action = Some((None, Some("# ")));
                     }
-                    if w::tool_button(ui, th, None, "H2", false).on_hover_text(t("Subheading")).clicked() {
+                    // narrow (phone): H1 bold list checklist in row, rest in menu <- 10 buttons = 2-3 rows
+                    let narrow = ui.available_width() < 600.0;
+                    if !narrow && w::tool_button(ui, th, None, "H2", false).on_hover_text(t("Subheading")).clicked() {
                         action = Some((None, Some("## ")));
                     }
-                    for (glyph, label, wrap, prefix) in [("bold", "Bold", Some("**"), None), ("italic", "Italic", Some("*"), None),
-                        ("code", "Code", Some("`"), None), ("list", "Bulleted list", None, Some("- ")),
-                        ("checklist", "Checklist", None, Some("- [ ] ")), ("quote", "Quote", None, Some("> "))] {
-                        if w::icon_anchor(ui, th, glyph, &t(label)).clicked() {
+                    const MARKS: [(&str, &str, Option<&str>, Option<&str>, bool); 6] = [("bold", "Bold", Some("**"), None, true),
+                        ("italic", "Italic", Some("*"), None, false), ("code", "Code", Some("`"), None, false),
+                        ("list", "Bulleted list", None, Some("- "), true), ("checklist", "Checklist", None, Some("- [ ] "), true),
+                        ("quote", "Quote", None, Some("> "), false)];
+                    for (glyph, label, wrap, prefix, main) in MARKS {
+                        if (main || !narrow) && w::icon_anchor(ui, th, glyph, &t(label)).clicked() {
                             action = Some((wrap, prefix));
                         }
+                    }
+                    if narrow {
+                        let more = w::more_anchor(ui, th, &t("More"));
+                        f::menu(th, &more, |ui| {
+                            if f::menu_item(ui, th, None, &t("Subheading"), false) {
+                                action = Some((None, Some("## ")));
+                            }
+                            for (glyph, label, wrap, prefix, main) in MARKS {
+                                if !main && f::menu_item(ui, th, Some(glyph), &t(label), false) {
+                                    action = Some((wrap, prefix));
+                                }
+                            }
+                            if !cfg!(target_os = "android") && f::menu_item(ui, th, Some("copy"), &t("Paste picture"), false) {
+                                picture = Some(super::note_images::picture_from_clipboard());
+                            }
+                        });
                     }
                     ui.add_space(6.0);
                     if w::icon_anchor(ui, th, "image", &t("Picture…")).clicked() {
                         picture = super::note_images::pick_file().map(|p| super::note_images::picture_from_file(&p));
                     }
-                    if w::icon_anchor(ui, th, "copy", &t("Paste picture")).clicked() {
+                    // short row: paste lone on 2nd row -> in menu (narrow) | dropped
+                    if !narrow && ui.available_width() >= quezka_kit::widgets::TOUCH && w::icon_anchor(ui, th, "copy", &t("Paste picture")).clicked() {
                         picture = Some(super::note_images::picture_from_clipboard());
                     }
                     if cfg!(target_os = "android") && w::icon_anchor(ui, th, "file-text", &t("Text from a photo…")).clicked() {
@@ -531,7 +557,7 @@ impl NotesPage {
                     }
                 }
             } else {
-                let height = (ui.available_height() - 200.0).max(260.0);
+                let height = (ui.available_height() - 140.0).max(260.0); // 140 = real footer h
                 // line the cursor is on: its marks show (as on the phone)
                 let cursor_line = egui::TextEdit::load_state(ui.ctx(), editor_id).filter(|_| ui.memory(|m| m.has_focus(editor_id)))
                     .and_then(|st| st.cursor.char_range()).map(|r| d.body.chars().take(r.primary.index.0).filter(|c| *c == '\n').count());
@@ -571,9 +597,7 @@ impl NotesPage {
                     }
                 });
                 ui.add_space(8.0);
-                ui.label(w::text(t("Topic"), 14.0, th.muted, Weight::Medium));
-                ui.add(egui::TextEdit::singleline(&mut d.topic).hint_text(t("Topic within the class or notebook, e.g. a chapter or unit"))
-                    .desired_width(ui.available_width()));
+                f::field(ui, th, &t("Topic"), &mut d.topic, &t("Topic within the class or notebook, e.g. a chapter or unit"));
             });
             ui.add_space(6.0);
             ui.horizontal(|ui| {

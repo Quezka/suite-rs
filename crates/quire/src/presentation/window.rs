@@ -293,24 +293,37 @@ impl QuireWindow {
                 ui.label(w::text("Quire", 24.0, th.text, Weight::Bold));
             });
         }
-        egui::ScrollArea::vertical().id_salt("sidebar").auto_shrink([false, false]).show(ui, |ui| {
-        for (page, glyph, name) in PAGES {
-            if labels {
-                if let Some(group) = group_before(page) {
-                    w::sidebar_group(ui, th, &t(group));
+        // settings pinned under scroll <- cut off @ 768 high (13 rows + groups > screen)
+        let row = if labels { 46.0 } else { 72.0 };
+        let mut go = None;
+        let chosen = self.page;
+        let item = |ui: &mut Ui, page: Page, glyph: &'static str, name: &str| {
+            if labels { w::sidebar_item(ui, th, glyph, &t(name), chosen == page) } else { w::nav_item(ui, th, glyph, &t(name), chosen == page) }
+        };
+        egui::ScrollArea::vertical().id_salt("sidebar").auto_shrink([false, true]).max_height((ui.available_height() - row).max(80.0)).show(ui, |ui| {
+            for (page, glyph, name) in PAGES {
+                if page == Page::Settings {
+                    continue;
+                }
+                if labels {
+                    if let Some(group) = group_before(page) {
+                        w::sidebar_group(ui, th, &t(group));
+                    }
+                }
+                if item(ui, page, glyph, name) {
+                    go = Some(page);
                 }
             }
-            let chosen = self.page == page;
-            let tapped = if labels {
-                w::sidebar_item(ui, th, glyph, &t(name), chosen)
-            } else {
-                w::nav_item(ui, th, glyph, &t(name), chosen)
-            };
-            if tapped {
-                self.go(page);
-            }
-        }
         });
+        ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
+            let (page, glyph, name) = PAGES[PAGES.len() - 1];
+            if item(ui, page, glyph, name) {
+                go = Some(page);
+            }
+        });
+        if let Some(page) = go {
+            self.go(page);
+        }
     }
 
     fn page_ui(&mut self, ui: &mut Ui, th: &Tokens, width: WidthClass) {
