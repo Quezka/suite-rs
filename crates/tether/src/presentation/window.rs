@@ -7,6 +7,7 @@ use std::time::Duration;
 
 use egui::{Align, CornerRadius, Key, Layout, Modifiers, Vec2};
 use quezka_kit::fonts::Weight;
+use quezka_kit::forms;
 use quezka_kit::theme::GAP;
 use quezka_kit::widgets::{self as w, Kind};
 use quezka_kit::{App, Tokens};
@@ -57,6 +58,15 @@ fn sized(ui: &mut egui::Ui, th: &Tokens, width: f32, label: &str, glyph: Option<
     ui.allocate_ui(Vec2::new(width, 46.0), |ui| {
         ui.set_width(width);
         w::button(ui, th, label, glyph, kind, 42.0)
+    })
+    .inner
+}
+
+/// kit field (no label) `width` wide, for rows with a button beside it
+fn field_in(ui: &mut egui::Ui, th: &Tokens, width: f32, value: &mut String, hint: &str) -> egui::Response {
+    ui.allocate_ui(Vec2::new(width, forms::FIELD_HEIGHT + 8.0), |ui| {
+        ui.set_width(width);
+        forms::field(ui, th, "", value, hint)
     })
     .inner
 }
@@ -195,13 +205,9 @@ impl TetherWindow {
     }
 
     fn section_ui(&mut self, ui: &mut egui::Ui, th: &Tokens, compact: bool) {
-        if !self.message.is_empty() {
-            ui.horizontal(|ui| {
-                w::small(ui, th, &self.message);
-                if w::button(ui, th, &t("OK"), None, Kind::Text, 32.0) {
-                    self.message.clear();
-                }
-            });
+        // status = banner, big words + full-size OK <- was 14 pt + 32 px button
+        if !self.message.is_empty() && w::banner(ui, th, "bell", &self.message, "", Some(&t("OK"))) {
+            self.message.clear();
         }
         self.call_banner(ui, th);
         match self.section {
@@ -297,25 +303,24 @@ impl TetherWindow {
             }
         });
         if let Some(media) = self.phone.media.clone().filter(|_| self.phone.connected) {
-            ui.add_space(GAP);
             w::settings_card(ui, th, Some(&t("Playing on the phone")), |ui| {
                 ui.label(w::text(&media.title, 18.0, th.text, Weight::Bold));
                 if !media.artist.is_empty() {
                     w::body(ui, th, &media.artist);
                 }
                 ui.add_space(6.0);
-                ui.horizontal(|ui| {
-                    if sized(ui, th, 120.0, &t("Previous"), None, Kind::Tonal) { out.push(to_phone::media("previous")); }
+                // sized to words + wrap <- fixed 120 px clipped it/ru
+                ui.horizontal_wrapped(|ui| {
+                    if forms::inline_button(ui, th, &t("Previous"), Kind::Tonal) { out.push(to_phone::media("previous")); }
                     let play = if media.playing { t("Pause") } else { t("Play") };
-                    if sized(ui, th, 120.0, &play, Some("play"), Kind::Filled) { out.push(to_phone::media("play_pause")); }
-                    if sized(ui, th, 120.0, &t("Next"), None, Kind::Tonal) { out.push(to_phone::media("next")); }
+                    if forms::inline_button(ui, th, &play, Kind::Filled) { out.push(to_phone::media("play_pause")); }
+                    if forms::inline_button(ui, th, &t("Next"), Kind::Tonal) { out.push(to_phone::media("next")); }
                 });
             });
         }
         for m in out {
             self.send(m);
         }
-        ui.add_space(GAP);
         let paired = self.link.paired();
         let mut forget = None;
         let mut new_code = false;
@@ -332,14 +337,13 @@ impl TetherWindow {
                 for (id, name) in &paired {
                     ui.horizontal(|ui| {
                         ui.label(w::text(name, 16.0, th.text, Weight::Medium));
-                        if w::button(ui, th, &t("Forget"), None, Kind::Tonal, 36.0) { forget = Some(id.clone()); }
+                        if forms::inline_button(ui, th, &t("Forget"), Kind::Tonal) { forget = Some(id.clone()); }
                     });
                 }
             }
         });
         if new_code { self.code = Some(self.link.new_code()); }
         if let Some(id) = forget { self.link.forget(&id); }
-        ui.add_space(GAP);
         // away from wi-fi: both sides dial a relay (`tether-relay` on your server); ends stay encrypted
         let saved = self.link.relay().unwrap_or_default();
         let mut relay = self.relay.take().unwrap_or_else(|| saved.clone());
@@ -368,7 +372,7 @@ impl TetherWindow {
 
     fn notifications(&mut self, ui: &mut egui::Ui, th: &Tokens) {
         if self.phone.notifications.is_empty() {
-            w::body(ui, th, &t("Nothing new on the phone."));
+            w::empty_state(ui, th, "bell", &t("Nothing new on the phone."), None);
         }
         let mut actions: Vec<serde_json::Value> = Vec::new();
         for n in self.phone.notifications.clone() {
@@ -377,12 +381,11 @@ impl TetherWindow {
                 ui.label(w::text(&n.title, 18.0, th.text, Weight::Bold));
                 if !n.text.is_empty() { w::body(ui, th, &n.text); }
                 ui.add_space(4.0);
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     if n.can_reply {
                         let draft = self.replies.entry(n.key.clone()).or_default();
-                        let width = (ui.available_width() - 2.0 * 140.0 - 16.0).max(160.0);
-                        let edit = ui.add(egui::TextEdit::singleline(draft).hint_text(t("Reply…")).desired_width(width)
-                            .min_size(Vec2::new(0.0, 40.0)));
+                        let width = (ui.available_width() - 2.0 * 140.0 - 16.0).max(200.0);
+                        let edit = ui.push_id(&n.key, |ui| field_in(ui, th, width, draft, &t("Reply…"))).inner;
                         let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
                         if (sized(ui, th, 140.0, &t("Send"), Some("send"), Kind::Filled) || enter) && !draft.trim().is_empty() {
                             actions.push(to_phone::reply(&n.key, draft.trim()));
@@ -405,21 +408,27 @@ impl TetherWindow {
     }
 
     fn conversation_list(&mut self, ui: &mut egui::Ui, th: &Tokens, threads: &[Thread]) {
-        if w::button(ui, th, &t("Load messages"), Some("refresh"), Kind::Tonal, 40.0) {
+        if w::button(ui, th, &t("Load messages"), Some("refresh"), Kind::Tonal, w::TOUCH + 4.0) {
             self.send(to_phone::sms_get());
         }
-        // a message to someone not in the list yet
+        ui.add_space(6.0);
+        // a message to someone not in the list yet ; button sized to words <- 60 px clipped ru
         ui.horizontal(|ui| {
-            let edit = ui.add(egui::TextEdit::singleline(&mut self.new_number).hint_text(t("New: phone number"))
-                .desired_width((ui.available_width() - 70.0).max(100.0)).min_size(Vec2::new(0.0, 38.0)));
+            let go = t("Go");
+            let room = ui.painter().layout_no_wrap(go.clone(), Weight::SemiBold.font(15.0), th.text).size().x + 52.0;
+            let edit = field_in(ui, th, (ui.available_width() - room).max(100.0), &mut self.new_number, &t("New: phone number"));
             let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
             let number: String = self.new_number.trim().to_string();
-            if (sized(ui, th, 60.0, &t("Go"), None, Kind::Tonal) || enter) && !number.is_empty() {
+            if (forms::inline_button(ui, th, &go, Kind::Tonal) || enter) && !number.is_empty() {
                 self.thread = Some(number);
                 self.new_number.clear();
             }
         });
         ui.add_space(GAP / 2.0);
+        if threads.is_empty() {
+            w::empty_state(ui, th, "mail", &t("No conversations yet."), None);
+            return;
+        }
         egui::ScrollArea::vertical().id_salt("threads").show(ui, |ui| {
             for thread in threads {
                 let chosen = self.thread.as_deref() == Some(thread.address.as_str());
@@ -440,7 +449,8 @@ impl TetherWindow {
 
     fn conversation(&mut self, ui: &mut egui::Ui, th: &Tokens, threads: &[Thread]) {
         let Some(address) = self.thread.clone() else {
-            ui.centered_and_justified(|ui| { w::body(ui, th, &t("Pick a conversation.")); });
+            ui.add_space((ui.available_height() / 2.0 - 90.0).max(0.0));
+            w::empty_state(ui, th, "chat", &t("Pick a conversation."), None);
             return;
         };
         let thread = threads.iter().find(|x| x.address == address);
@@ -511,13 +521,11 @@ impl TetherWindow {
             w::small(ui, th, &t("Or drop files anywhere on this window."));
             w::small(ui, th, &t("Files the phone shares with Tether land in your Downloads folder."));
         });
-        ui.add_space(GAP);
         let mut link = None;
         w::settings_card(ui, th, Some(&t("Send a link")), |ui| {
             w::small(ui, th, &t("Opens on the phone with one tap on its notification."));
             ui.horizontal(|ui| {
-                let edit = ui.add(egui::TextEdit::singleline(&mut self.link_draft).hint_text("https://…")
-                    .desired_width((ui.available_width() - 150.0).max(160.0)).min_size(Vec2::new(0.0, 40.0)));
+                let edit = field_in(ui, th, (ui.available_width() - 150.0).max(160.0), &mut self.link_draft, "https://…");
                 let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
                 if sized(ui, th, 140.0, &t("Send"), Some("send"), Kind::Filled) || enter {
                     // empty box -> the clipboard's link
@@ -532,7 +540,6 @@ impl TetherWindow {
                 None => self.message = t("That isn't a web link."),
             }
         }
-        ui.add_space(GAP);
         w::settings_card(ui, th, Some(&t("Clipboard")), |ui| {
             if w::button(ui, th, &t("Send my clipboard"), Some("copy"), Kind::Tonal, 44.0) {
                 if let Some(text) = self.desktop.clipboard_text() { self.send(to_phone::clip(&text)); }
@@ -541,7 +548,7 @@ impl TetherWindow {
                 ui.add_space(GAP);
                 w::small(ui, th, &t("From the phone's clipboard:"));
                 w::body(ui, th, &text);
-                if w::button(ui, th, &t("Copy"), Some("copy"), Kind::Tonal, 36.0) { ui.ctx().copy_text(text); }
+                if w::button(ui, th, &t("Copy"), Some("copy"), Kind::Tonal, w::TOUCH + 4.0) { ui.ctx().copy_text(text); }
             }
         });
     }
