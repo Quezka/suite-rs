@@ -141,6 +141,7 @@ pub const MESSAGES: Messages = &[
     ("Sign in with Microsoft", "Accedi con Microsoft", "Войти через Microsoft"),
     ("Skip this version", "Salta questa versione", "Пропустить эту версию"),
     ("Some folders couldn't be read", "Alcune cartelle non si sono potute leggere", "Некоторые папки не удалось прочитать"),
+    ("Something went wrong", "Qualcosa è andato storto", "Что-то пошло не так"),
     ("Something went wrong: {error}", "Qualcosa è andato storto: {error}", "Что-то пошло не так: {error}"),
     ("Subject", "Oggetto", "Тема"),
     ("System", "Sistema", "Системная"),

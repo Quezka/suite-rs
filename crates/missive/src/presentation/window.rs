@@ -486,8 +486,8 @@ impl MissiveWindow {
             place(ui, side, |ui| self.sidebar(ui, th));
             match self.page {
                 Page::Settings => {
-                    ui.painter().rect_filled(rest, 20.0, th.surface);
-                    place(ui, rest.shrink(20.0), |ui| self.settings_page(ui, th));
+                    // no panel fill <- surface on surface hid the cards
+                    place(ui, rest.shrink2(Vec2::new(10.0, 4.0)), |ui| self.settings_page(ui, th));
                 }
                 Page::Mail => {
                     let list_w = (rest.width() * 0.4).clamp(300.0, 460.0);
@@ -524,9 +524,9 @@ impl MissiveWindow {
             for a in self.accounts.clone() {
                 ui.add_space(10.0);
                 let head = ui.horizontal(|ui| {
-                    let (r, _) = ui.allocate_exact_size(Vec2::splat(10.0), Sense::hover());
-                    ui.painter().circle_filled(r.center(), 5.0, hex(&a.color));
-                    ui.label(w::text(&a.name, 13.0, th.muted, Weight::SemiBold));
+                    let (r, _) = ui.allocate_exact_size(Vec2::splat(12.0), Sense::hover());
+                    ui.painter().circle_filled(r.center(), 6.0, hex(&a.color));
+                    ui.label(w::text(&a.name, 15.0, th.muted, Weight::SemiBold));
                 }).response.interact(Sense::click());
                 f::context_menu(th, &head, |ui| {
                     if f::menu_item(ui, th, Some("delete"), &t("Remove…"), true) {
@@ -542,19 +542,19 @@ impl MissiveWindow {
                 }
             }
             if self.accounts.is_empty() {
-                ui.label(w::text(t("No account yet."), 14.0, th.muted, Weight::Regular));
+                ui.label(w::text(t("No account yet."), 16.0, th.muted, Weight::Regular));
             }
         });
         ui.add_space(6.0);
         if !self.status.is_empty() {
-            ui.label(w::text(&self.status, 12.0, th.muted, Weight::Regular));
+            ui.label(w::text(&self.status, 14.0, th.muted, Weight::Regular));
         }
         ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
             ui.horizontal(|ui| {
                 if f::inline_button(ui, th, &t("Add account"), Kind::Tonal) {
                     self.add_account();
                 }
-                if w::icon_button(ui, th, "settings", th.text) {
+                if tip_icon(ui, th, "settings", th.text, &t("Settings")) {
                     self.page = if self.page == Page::Settings { Page::Mail } else { Page::Settings };
                 }
             });
@@ -590,13 +590,13 @@ impl MissiveWindow {
             ui.vertical(|ui| {
                 ui.label(w::text(self.scope_title(), 20.0, th.text, Weight::Bold));
                 let unread: usize = self.list.iter().map(|t| t.unread).sum();
-                ui.label(w::text(if unread > 0 { tf("{n} unread", &[("n", &unread.to_string())]) } else { t("Nothing unread") }, 13.0, th.muted, Weight::Medium));
+                ui.label(w::text(if unread > 0 { tf("{n} unread", &[("n", &unread.to_string())]) } else { t("Nothing unread") }, 15.0, th.muted, Weight::Medium));
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-                if w::icon_button(ui, th, "refresh", th.text) {
+                if tip_icon(ui, th, "refresh", th.text, &t("Check now")) {
                     self.sync();
                 }
-                if w::icon_button(ui, th, "checklist", th.text) {
+                if tip_icon(ui, th, "checklist", th.text, &t("Select all")) {
                     self.selected = self.list.iter().map(|t| t.id.clone()).collect();
                 }
             });
@@ -604,7 +604,7 @@ impl MissiveWindow {
         if self.syncing.is_some() {
             w::indeterminate(ui, th);
         }
-        let search = ui.add(egui::TextEdit::singleline(&mut self.query).hint_text(t("Search mail…")).desired_width(f32::INFINITY).id_salt("search"));
+        let search = f::search(ui, th, &mut self.query, &t("Search mail…"));
         if search.changed() {
             self.list_dirty = true;
         }
@@ -613,17 +613,17 @@ impl MissiveWindow {
         }
         if !self.selected.is_empty() {
             ui.horizontal_wrapped(|ui| {
-                ui.label(w::text(tf("{n} conversations selected", &[("n", &self.selected.len().to_string())]), 13.0, th.accent, Weight::SemiBold));
-                if ui.small_button(t("Mark as read")).clicked() {
+                ui.label(w::text(tf("{n} conversations selected", &[("n", &self.selected.len().to_string())]), 15.0, th.accent, Weight::SemiBold));
+                if w::tool_button(ui, th, Some("check"), &t("Mark as read"), false).clicked() {
                     self.mark(true);
                 }
-                if ui.small_button(t("Mark as unread")).clicked() {
+                if w::tool_button(ui, th, Some("mail"), &t("Mark as unread"), false).clicked() {
                     self.mark(false);
                 }
-                if ui.small_button(t("Delete")).clicked() {
+                if w::tool_button(ui, th, Some("delete"), &t("Delete"), false).clicked() {
                     self.delete_selected();
                 }
-                if ui.small_button("✕").on_hover_text(t("Clear the selection (Esc)")).clicked() {
+                if w::tool_button(ui, th, Some("x"), "", false).on_hover_text(t("Clear the selection (Esc)")).clicked() {
                     self.selected.clear();
                 }
             });
@@ -631,7 +631,10 @@ impl MissiveWindow {
         ui.add_space(4.0);
         if self.list.is_empty() {
             ui.add_space(30.0);
-            ui.vertical_centered(|ui| ui.label(w::text(t("Nothing here yet"), 16.0, th.muted, Weight::Medium)));
+            let action = if self.accounts.is_empty() { None } else { Some(t("Check now")) };
+            if w::empty_state(ui, th, "folder", &t("Nothing here yet"), action.as_deref()) {
+                self.sync();
+            }
             return;
         }
         let rows = self.list.clone();
@@ -639,39 +642,47 @@ impl MissiveWindow {
         let colors: HashMap<i64, Color32> = self.accounts.iter().map(|a| (a.id, hex(&a.color))).collect();
         let mut clicked: Option<(ThreadRecord, bool)> = None;
         let mut menu: Option<(&'static str, ThreadRecord)> = None;
-        egui::ScrollArea::vertical().id_salt("threads").auto_shrink([false, false]).show_rows(ui, 78.0, rows.len(), |ui, range| {
+        egui::ScrollArea::vertical().id_salt("threads").auto_shrink([false, false]).show_rows(ui, 88.0, rows.len(), |ui, range| {
             for t in &rows[range] {
                 let chosen = self.selected.contains(&t.id) || Some(&t.id) == self.current.as_ref();
-                let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 74.0), Sense::click());
+                let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 84.0), Sense::click());
                 let p = ui.painter_at(rect);
                 w::row_fill(ui, th, rect, &resp, chosen);
                 let left = rect.left() + 12.0;
                 if all_view {
-                    p.rect_filled(Rect::from_min_size(egui::pos2(rect.left() + 3.0, rect.top() + 14.0), Vec2::new(3.0, 46.0)), 2.0, colors.get(&t.account_id).copied().unwrap_or(th.accent));
+                    p.rect_filled(Rect::from_min_size(egui::pos2(rect.left() + 3.0, rect.top() + 14.0), Vec2::new(3.0, 56.0)), 2.0, colors.get(&t.account_id).copied().unwrap_or(th.accent));
                 }
+                // marks column @ right, row of subject: unread dot, then flag, clip leftwards ; text stops before it
+                let mark_y = rect.top() + 46.0;
+                let mut gx = rect.right() - 14.0;
+                let mut marks = 0.0;
                 if t.unread > 0 {
-                    p.circle_filled(egui::pos2(rect.right() - 14.0, rect.top() + 42.0), 5.0, th.accent);
+                    p.circle_filled(egui::pos2(gx, mark_y), 5.0, th.accent);
+                    gx -= 22.0;
+                    marks += 22.0;
                 }
+                if t.flagged {
+                    quezka_kit::icons::icon(&p, Rect::from_center_size(egui::pos2(gx, mark_y), Vec2::splat(18.0)), "flag-fill", true, th.danger);
+                    gx -= 22.0;
+                    marks += 22.0;
+                }
+                if t.has_attachments {
+                    quezka_kit::icons::icon(&p, Rect::from_center_size(egui::pos2(gx, mark_y), Vec2::splat(18.0)), "link", false, th.muted);
+                    marks += 22.0;
+                }
+                let text_w = rect.width() - 30.0 - marks;
                 let bold = if t.unread > 0 { Weight::Bold } else { Weight::Medium };
                 let date = when(&t.latest);
-                let date_g = p.layout_no_wrap(date, Weight::Medium.font(13.0), th.muted);
+                let date_g = p.layout_no_wrap(date, Weight::Medium.font(14.0), th.muted);
                 let dw = date_g.size().x;
                 p.galley(egui::pos2(rect.right() - 12.0 - dw, rect.top() + 10.0), date_g, th.muted);
                 let people = if t.count > 1 { format!("{} ({})", t.people, t.count) } else { t.people.clone() };
-                let pg = w::fit(ui, &people, 15.0, 15.0, bold, th.text, rect.width() - dw - 40.0);
+                let pg = w::fit(ui, &people, 16.0, 16.0, bold, th.text, rect.width() - dw - 40.0);
                 p.galley(egui::pos2(left, rect.top() + 9.0), pg, th.text);
-                let sg = w::fit(ui, &t.subject, 14.0, 14.0, if t.unread > 0 { Weight::SemiBold } else { Weight::Regular }, th.text, rect.width() - 64.0);
-                p.galley(egui::pos2(left, rect.top() + 31.0), sg, th.text);
-                let ng = w::fit(ui, &t.snippet, 13.0, 13.0, Weight::Regular, th.muted, rect.width() - 64.0);
-                p.galley(egui::pos2(left, rect.top() + 51.0), ng, th.muted);
-                let mut gx = rect.right() - 30.0;
-                if t.flagged {
-                    quezka_kit::icons::icon(&p, Rect::from_center_size(egui::pos2(gx, rect.top() + 62.0), Vec2::splat(16.0)), "flag-fill", true, th.danger);
-                    gx -= 20.0;
-                }
-                if t.has_attachments {
-                    quezka_kit::icons::icon(&p, Rect::from_center_size(egui::pos2(gx, rect.top() + 62.0), Vec2::splat(16.0)), "link", false, th.muted);
-                }
+                let sg = w::fit(ui, &t.subject, 15.0, 15.0, if t.unread > 0 { Weight::SemiBold } else { Weight::Regular }, th.text, text_w);
+                p.galley(egui::pos2(left, rect.top() + 34.0), sg, th.text);
+                let ng = w::fit(ui, &t.snippet, 14.0, 14.0, Weight::Regular, th.muted, rect.width() - 30.0);
+                p.galley(egui::pos2(left, rect.top() + 58.0), ng, th.muted);
                 if resp.clicked() {
                     clicked = Some((t.clone(), ui.input(|i| i.modifiers.command || i.modifiers.shift)));
                 }
@@ -713,7 +724,7 @@ impl MissiveWindow {
 
     fn reader(&mut self, ui: &mut Ui, th: &Tokens) {
         let Some(m) = self.record.clone() else {
-            ui.add_space(ui.available_height() * 0.35);
+            ui.add_space(ui.available_height() * 0.3);
             ui.vertical_centered(|ui| {
                 if self.accounts.is_empty() {
                     ui.label(w::text(t("Welcome to Missive"), 24.0, th.text, Weight::Bold));
@@ -723,7 +734,7 @@ impl MissiveWindow {
                         self.add_account();
                     }
                 } else {
-                    ui.label(w::text(if self.reading { t("Loading…") } else { t("Select a message to read it.") }, 16.0, th.muted, Weight::Medium));
+                    w::empty_state(ui, th, "file-text", &if self.reading { t("Loading…") } else { t("Select a message to read it.") }, None);
                 }
             });
             return;
@@ -743,17 +754,18 @@ impl MissiveWindow {
                 self.open_composer(d);
             }
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if w::icon_button(ui, th, "delete", th.danger) {
+                if tip_icon(ui, th, "delete", th.danger, &t("Delete")) {
                     self.selected.clear();
                     self.delete_selected();
                 }
-                if w::icon_button(ui, th, "mail", th.text) {
+                if tip_icon(ui, th, "mail", th.text, &t("Mark as unread")) {
                     self.selected.clear();
                     self.mark(false);
                     self.record = None;
                     self.current = None;
                 }
-                if w::icon_button(ui, th, if m.flagged { "flag-fill" } else { "flag" }, if m.flagged { th.danger } else { th.text }) {
+                if tip_icon(ui, th, if m.flagged { "flag-fill" } else { "flag" }, if m.flagged { th.danger } else { th.text },
+                            &if m.flagged { t("Unflag") } else { t("Flag this message") }) {
                     self.toggle_flag();
                 }
             });
@@ -762,13 +774,13 @@ impl MissiveWindow {
         ui.label(w::text(&m.subject, 24.0, th.text, Weight::Bold));
         ui.horizontal_wrapped(|ui| {
             ui.label(w::text(&m.sender, 15.0, th.text, Weight::SemiBold));
-            ui.label(w::text(format!("<{}>", m.sender_email), 14.0, th.muted, Weight::Regular));
+            ui.label(w::text(format!("<{}>", m.sender_email), 15.0, th.muted, Weight::Regular));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(w::text(m.sent.format("%-d %b %Y, %H:%M").to_string(), 13.0, th.muted, Weight::Medium));
+                ui.label(w::text(m.sent.format("%-d %b %Y, %H:%M").to_string(), 14.0, th.muted, Weight::Medium));
             });
         });
         if !m.to.is_empty() {
-            ui.label(w::text(tf("To: {to}", &[("to", &m.to)]), 13.0, th.muted, Weight::Regular));
+            ui.label(w::text(tf("To: {to}", &[("to", &m.to)]), 14.0, th.muted, Weight::Regular));
         }
         if m.blocked_images > 0 && !self.load_images {
             ui.add_space(6.0);
@@ -898,6 +910,8 @@ impl MissiveWindow {
     // ---- settings ----
 
     fn settings_page(&mut self, ui: &mut Ui, th: &Tokens) {
+        // header + cards share one width <- Back button sat @ panel edge, cards @ 760
+        ui.set_max_width(ui.available_width().min(760.0));
         ui.horizontal(|ui| {
             ui.label(w::text(t("Settings"), 26.0, th.text, Weight::Bold));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -913,7 +927,7 @@ impl MissiveWindow {
                     ui.horizontal(|ui| {
                         let (r, _) = ui.allocate_exact_size(Vec2::splat(12.0), Sense::hover());
                         ui.painter().circle_filled(r.center(), 6.0, hex(&a.color));
-                        ui.label(w::text(format!("{} · {}", a.name, a.address), 15.0, th.text, Weight::Medium));
+                        ui.label(w::text(format!("{} · {}", a.name, a.address), 16.0, th.text, Weight::Medium));
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if f::inline_button(ui, th, &t("Remove…"), Kind::Text) {
                                 self.remove = Some(a.id);
@@ -927,17 +941,22 @@ impl MissiveWindow {
             });
             ui.add_space(GAP);
             w::settings_card(ui, th, Some(&t("Mail")), |ui| {
-                ui.label(w::text(t("Check for new mail"), 15.0, th.text, Weight::Medium));
+                ui.label(w::text(t("Check for new mail"), 16.0, th.text, Weight::Medium));
+                ui.add_space(4.0);
                 let cur = self.check_minutes();
-                ui.horizontal_wrapped(|ui| {
+                let name = |m: i64| if m == 0 { t("Only when I press refresh") } else { tf("Every {n} minutes", &[("n", &m.to_string())]) };
+                let mut chosen = None;
+                f::select(ui, th, "check-minutes", &name(cur), 0.0, |ui| {
                     for m in CHECK_CHOICES {
-                        let label = if m == 0 { t("Only when I press refresh") } else { tf("Every {n} minutes", &[("n", &m.to_string())]) };
-                        if w::filter_chip(ui, th, &label, cur == m) {
-                            self.settings.set("mail.check_minutes", Some(&m.to_string()));
-                            self.next_check = if m > 0 { Some(Instant::now() + Duration::from_secs(m as u64 * 60)) } else { None };
+                        if f::select_item(ui, th, &name(m), cur == m) {
+                            chosen = Some(m);
                         }
                     }
                 });
+                if let Some(m) = chosen {
+                    self.settings.set("mail.check_minutes", Some(&m.to_string()));
+                    self.next_check = if m > 0 { Some(Instant::now() + Duration::from_secs(m as u64 * 60)) } else { None };
+                }
             });
             ui.add_space(GAP);
             let s = &self.settings;
@@ -954,7 +973,7 @@ impl MissiveWindow {
                     s.set("ui.contrast", Some(if contrast { "0" } else { "1" }));
                 }
                 ui.add_space(6.0);
-                ui.label(w::text(t("Interface size"), 15.0, th.text, Weight::Medium));
+                ui.label(w::text(t("Interface size"), 16.0, th.text, Weight::Medium));
                 let current = s.get("ui.scale").unwrap_or_else(|| "auto".into());
                 ui.horizontal_wrapped(|ui| {
                     for v in ["auto", "80", "90", "100", "115", "130", "150", "175", "200"] {
@@ -978,7 +997,7 @@ impl MissiveWindow {
                 }
             });
             ui.add_space(GAP);
-            ui.label(w::text(tf("{app} {version}", &[("app", "Missive"), ("version", VERSION)]), 13.0, th.muted, Weight::Medium));
+            ui.label(w::text(tf("{app} {version}", &[("app", "Missive"), ("version", VERSION)]), 14.0, th.muted, Weight::Medium));
             if ui.link(t("Open the project page")).clicked() {
                 let _ = open::that(HOMEPAGE);
             }
@@ -989,8 +1008,8 @@ impl MissiveWindow {
 
     fn dialogs(&mut self, ctx: &egui::Context, th: &Tokens) {
         if let Some(text) = self.problem.clone() {
-            let out = f::dialog(ctx, th, egui::Id::new("missive-problem"), "Missive", |ui| {
-                ui.label(w::text(&text, 15.0, th.text, Weight::Regular));
+            let out = f::dialog(ctx, th, egui::Id::new("missive-problem"), &t("Something went wrong"), |ui| {
+                ui.label(w::text(&text, 16.0, th.text, Weight::Regular));
                 if f::dialog_buttons(ui, th, &[("OK", Kind::Filled)]).is_some() {
                     self.problem = None;
                 }
@@ -1024,8 +1043,8 @@ impl MissiveWindow {
         if let Some(id) = self.remove {
             let name = self.accounts.iter().find(|a| a.id == id).map(|a| format!("{} · {}", a.name, a.address)).unwrap_or_default();
             let out = f::dialog(ctx, th, egui::Id::new("missive-remove"), &name, |ui| {
-                ui.label(w::text(t("Removing an account only forgets it here: nothing changes on the mail server."), 15.0, th.text, Weight::Regular));
-                if let Some(i) = f::dialog_buttons(ui, th, &[(&t("Discard"), Kind::Text), (&t("Remove…").trim_end_matches('…').to_string(), Kind::Danger)]) {
+                ui.label(w::text(t("Removing an account only forgets it here: nothing changes on the mail server."), 16.0, th.text, Weight::Regular));
+                if let Some(i) = f::dialog_buttons(ui, th, &[(&t("Cancel"), Kind::Text), (&t("Remove…").trim_end_matches('…').to_string(), Kind::Danger)]) {
                     if i == 1 {
                         if let Err(e) = self.svc.remove_account(id) {
                             self.problem = Some(e.message().into());
@@ -1056,8 +1075,9 @@ impl MissiveWindow {
             ui.set_min_width(560.0_f32.min(ui.ctx().content_rect().width() - 80.0));
             if accounts.len() > 1 {
                 let cur = accounts.iter().find(|a| a.id == c.draft.account_id).map(|a| format!("{} <{}>", a.name, a.address)).unwrap_or_default();
-                ui.label(w::text(t("From"), 13.0, th.muted, Weight::Medium));
-                f::select(ui, th, "from", &cur, 400.0, |ui| {
+                ui.label(w::text(t("From"), 14.0, th.muted, Weight::SemiBold));
+                ui.add_space(4.0);
+                f::select(ui, th, "from", &cur, 0.0, |ui| {
                     for a in &accounts {
                         if f::select_item(ui, th, &(format!("{} <{}>", a.name, a.address)), a.id == c.draft.account_id) {
                             c.draft.account_id = a.id;
@@ -1069,12 +1089,12 @@ impl MissiveWindow {
             if c.show_cc {
                 f::field(ui, th, &t("Cc"), &mut c.draft.cc, "");
                 f::field(ui, th, &t("Bcc"), &mut c.draft.bcc, "");
-            } else if ui.small_button(t("Cc and Bcc")).clicked() {
+            } else if f::inline_button(ui, th, &t("Cc and Bcc"), Kind::Text) {
                 c.show_cc = true;
             }
             f::field(ui, th, &t("Subject"), &mut c.draft.subject, "");
-            ui.add(egui::TextEdit::multiline(&mut c.draft.text).desired_rows(9).desired_width(f32::INFINITY).id_salt("compose-text"));
-            ui.label(w::text(t("Ctrl+Enter sends"), 12.0, th.muted, Weight::Regular));
+            f::area(ui, th, "", &mut c.draft.text, "", 9);
+            ui.label(w::text(t("Ctrl+Enter sends"), 14.0, th.muted, Weight::Regular));
             if let Some(q) = c.ask {
                 ui.label(w::text(t(q), 15.0, th.danger, Weight::SemiBold));
             }
@@ -1116,7 +1136,8 @@ impl MissiveWindow {
             ui.set_min_width(480.0_f32.min(ui.ctx().content_rect().width() - 80.0));
             let before = (a.draft.address.clone(), a.draft.auth.clone());
             f::field(ui, th, &t("Email address"), &mut a.draft.address, "name@example.org");
-            ui.label(w::text(t("Sign in with"), 13.0, th.muted, Weight::Medium));
+            ui.label(w::text(t("Sign in with"), 14.0, th.muted, Weight::SemiBold));
+            ui.add_space(4.0);
             let methods = ["password", "google", "microsoft"];
             let names = [t("Password"), t("Google"), "Microsoft".to_string()];
             let refs: Vec<&str> = names.iter().map(String::as_str).collect();
@@ -1125,8 +1146,8 @@ impl MissiveWindow {
             }
             let oauth = a.draft.auth != "password";
             if !oauth {
-                ui.label(w::text(t("Password"), 13.0, th.muted, Weight::Medium));
-                ui.add(egui::TextEdit::singleline(&mut a.draft.password).password(true).desired_width(f32::INFINITY));
+                ui.add_space(8.0);
+                f::password(ui, th, &t("Password"), &mut a.draft.password, "");
             }
             f::field(ui, th, &t("Name"), &mut a.draft.name, &t("Home, School, Work…"));
             let guess = self.svc.guess_server(&a.draft.address);
@@ -1153,22 +1174,24 @@ impl MissiveWindow {
                 String::new()
             };
             if a.busy && oauth {
-                ui.label(w::text(t("Approve Missive in the browser window that just opened."), 14.0, th.accent, Weight::Medium));
+                ui.label(w::text(t("Approve Missive in the browser window that just opened."), 15.0, th.accent, Weight::Medium));
             } else if !hint.is_empty() {
-                ui.label(w::text(hint, 14.0, th.muted, Weight::Regular));
+                ui.label(w::text(hint, 15.0, th.muted, Weight::Regular));
             }
-            if ui.small_button(t("Server settings")).clicked() {
+            if f::inline_button(ui, th, &t("Server settings"), Kind::Text) {
                 a.show_server = !a.show_server;
             }
             if a.show_server {
                 if f::field(ui, th, &t("Server"), &mut a.draft.host, "imap.example.org").changed() {
                     a.host_edited = true;
                 }
-                ui.horizontal(|ui| {
-                    ui.label(t("Port"));
-                    ui.add(egui::DragValue::new(&mut a.draft.port).range(1..=65535));
-                    ui.label(t("Outgoing port"));
-                    if ui.add(egui::DragValue::new(&mut a.draft.smtp_port).range(1..=65535)).changed() {
+                // ports = kit fields (text <-> number) <- raw DragValue tiny + off-suite
+                ui.columns(2, |cols| {
+                    if let Some(v) = port_field(&mut cols[0], th, &t("Port"), a.draft.port) {
+                        a.draft.port = v;
+                    }
+                    if let Some(v) = port_field(&mut cols[1], th, &t("Outgoing port"), a.draft.smtp_port) {
+                        a.draft.smtp_port = v;
                         a.smtp_edited = true;
                     }
                 });
@@ -1177,7 +1200,7 @@ impl MissiveWindow {
                     a.smtp_edited = true;
                 }
             }
-            ui.label(w::text(t("Missive reads your mail without changing it and sends only what you write yourself. Your password stays in the system keyring."), 12.0,
+            ui.label(w::text(t("Missive reads your mail without changing it and sends only what you write yourself. Your password stays in the system keyring."), 14.0,
                              th.muted, Weight::Regular));
             if !a.error.is_empty() {
                 ui.label(w::text(&a.error, 14.0, th.danger, Weight::SemiBold));
@@ -1333,4 +1356,20 @@ fn t_(s: &str) -> String {
 
 fn place<R>(ui: &mut Ui, rect: Rect, add: impl FnOnce(&mut Ui) -> R) -> R {
     ui.scope_builder(egui::UiBuilder::new().max_rect(rect).layout(egui::Layout::top_down(egui::Align::Min)), add).inner
+}
+
+/// icon button + tooltip ; kit `icon_button` has no tip arg
+fn tip_icon(ui: &mut Ui, th: &Tokens, glyph: &'static str, ink: Color32, tip: &str) -> bool {
+    let out = ui.scope(|ui| w::icon_button(ui, th, glyph, ink));
+    if out.response.contains_pointer() {
+        out.response.show_tooltip_text(tip);
+    }
+    out.inner
+}
+
+/// port as kit text field ; Some = valid new port typed
+fn port_field(ui: &mut Ui, th: &Tokens, label: &str, port: i64) -> Option<i64> {
+    let mut text = port.to_string();
+    let changed = f::field(ui, th, label, &mut text, "").changed();
+    text.trim().parse::<i64>().ok().filter(|v| changed && (1..=65535).contains(v))
 }
