@@ -131,7 +131,7 @@ impl PasswordsPage {
             }
         }
         let wide = ui.available_width() > 760.0;
-        let mut list = |ui: &mut Ui, this: &mut Self| {
+        let list = |ui: &mut Ui, this: &mut Self| {
             w::card(ui, th, |ui| {
                 if wide {
                     // fill column <- short list left big blank under card
