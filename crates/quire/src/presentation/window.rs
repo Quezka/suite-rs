@@ -223,7 +223,9 @@ impl QuireWindow {
         let full = ui.available_rect_before_wrap();
         let bar = egui::Rect::from_min_max(egui::pos2(full.left() - GAP, full.bottom() + GAP - BAR - f32::from(safe.bottom)),
             egui::pos2(full.right() + GAP, full.bottom() + GAP));
-        let body = egui::Rect::from_min_max(full.min + egui::vec2(0.0, f32::from(safe.top)), egui::pos2(full.right(), bar.top() - 4.0));
+        // landscape: cutout | gesture inset left/right
+        let (inset_l, inset_r) = (f32::from(safe.left), f32::from(safe.right));
+        let body = egui::Rect::from_min_max(full.min + egui::vec2(inset_l, f32::from(safe.top)), egui::pos2(full.right() - inset_r, bar.top() - 4.0));
         ui.scope_builder(egui::UiBuilder::new().max_rect(body), |ui| {
             ui.set_clip_rect(body);
             if self.more {
@@ -238,19 +240,21 @@ impl QuireWindow {
         let items: Vec<(Option<Page>, &str, String)> = MAIN.iter()
             .map(|pg| { let (_, glyph, name) = PAGES.iter().find(|(x, _, _)| x == pg).copied().unwrap_or(PAGES[0]); (Some(*pg), glyph, t(name)) })
             .chain([(None, "menu", t("More"))]).collect();
-        let w = bar.width() / items.len() as f32;
+        let cw = (bar.width() - inset_l - inset_r) / items.len() as f32;
         for (i, (page, glyph, name)) in items.into_iter().enumerate() {
-            let cell = egui::Rect::from_min_size(egui::pos2(bar.left() + i as f32 * w, bar.top()), egui::vec2(w, BAR));
+            let cell = egui::Rect::from_min_size(egui::pos2(bar.left() + inset_l + i as f32 * cw, bar.top()), egui::vec2(cw, BAR));
             let on = match page { Some(pg) => !self.more && self.page == pg, None => self.more || !MAIN.contains(&self.page) };
-            let r = ui.interact(cell, ui.id().with(("phone-tab", i)), egui::Sense::click());
+            let r = ui.interact(cell, ui.scope_id().with(("phone-tab", i)), egui::Sense::click());
             let pill = egui::Rect::from_center_size(egui::pos2(cell.center().x, cell.top() + 22.0), egui::vec2(56.0, 30.0));
             if on {
                 p.rect_filled(pill, egui::CornerRadius::same(15), th.accent_soft);
             }
             let ink = if on { th.accent } else { th.muted };
             quezka_kit::icons::icon(p, egui::Rect::from_center_size(pill.center(), egui::Vec2::splat(22.0)), glyph, on, ink);
-            p.text(egui::pos2(cell.center().x, cell.top() + 50.0), egui::Align2::CENTER_CENTER, name,
-                quezka_kit::fonts::Weight::SemiBold.font(12.5), if on { th.text } else { th.muted });
+            // fit <- ru "Календарь" @ 64 px cell overflowed
+            let label_ink = if on { th.text } else { th.muted };
+            let g = w::fit(ui, &name, 13.0, 11.0, Weight::SemiBold, label_ink, cw - 6.0);
+            p.galley(egui::pos2(cell.center().x - g.size().x / 2.0, cell.top() + 50.0 - g.size().y / 2.0), g, label_ink);
             if r.clicked() {
                 match page {
                     Some(pg) => { self.go(pg); self.more = false; }

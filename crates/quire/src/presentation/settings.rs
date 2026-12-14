@@ -125,7 +125,7 @@ impl SettingsPage {
         self.notice.ui(ui, th);
         ui.add_space(8.0);
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            ui.set_max_width(ui.available_width().min(760.0)); // bare val widens narrow window
+            ui.set_max_width(ui.available_width().min(960.0)); // bare val widens narrow window
             let fail = |n: &mut Notice, r: AppResult| if let Err(e) = r { n.fail(t(&e.to_string())) };
 
             w::settings_card(ui, th, Some(&t("Look")), |ui| {
@@ -205,7 +205,8 @@ impl SettingsPage {
             }
 
             w::settings_card(ui, th, Some(&t("Reminders")), |ui| {
-                ui.label(w::text(t("A desktop notification before things start, while Quire is open."), 13.0, th.muted, Weight::Regular));
+                let line = if cfg!(target_os = "android") { t("A notification before things start.") } else { t("A desktop notification before things start, while Quire is open.") };
+                ui.label(w::text(line, 15.0, th.muted, Weight::Regular));
                 let mut r = s.reminders.settings();
                 let before = r.clone();
                 ui.horizontal_wrapped(|ui| {
@@ -242,12 +243,14 @@ impl SettingsPage {
                 if w::switch_row(ui, th, &t("Morning and evening digest"), on) {
                     fail(&mut self.notice, s.digest.set_enabled(!on));
                 }
-                ui.label(w::text(t("At 7:30 your day; at 21:30 tomorrow and today's ideas."), 13.0, th.muted, Weight::Regular));
+                ui.label(w::text(t("At 7:30 your day; at 21:30 tomorrow and today's ideas."), 15.0, th.muted, Weight::Regular));
             });
 
             w::settings_card(ui, th, Some(&t("Do Not Disturb")), |ui| {
                 if !s.quiet.available() {
-                    ui.label(w::text(t("Quire can't switch Do Not Disturb on this desktop yet (GNOME only for now)."), 14.0, th.muted, Weight::Regular));
+                    let line = if cfg!(target_os = "android") { t("Quire can't switch Do Not Disturb on this phone yet.") }
+                        else { t("Quire can't switch Do Not Disturb on this desktop yet (GNOME only for now).") };
+                    ui.label(w::text(line, 15.0, th.muted, Weight::Regular));
                     return;
                 }
                 let mut q = s.quiet.settings();
@@ -303,18 +306,21 @@ impl SettingsPage {
                 });
             });
 
-            w::settings_card(ui, th, Some(&t("Keyboard shortcuts")), |ui| {
-                let pages = super::window::page_names().join(" / ");
-                for (keys, what) in [("Ctrl+1 … 9", pages), ("Ctrl+,", t("Settings")), ("Ctrl+Shift+W", t("New work shift")),
-                    ("Ctrl+D", t("Jump to today")), ("Ctrl+R", t("Sync school register")), ("Ctrl+N", t("New note")),
-                    ("Ctrl+T", t("New task")), ("Ctrl+I", t("New idea…")), ("Ctrl+Shift+E", t("New event")),
-                    ("Ctrl+Shift+C", t("Courses & timetable")), ("Ctrl+F", t("Search notes"))] {
-                    ui.horizontal_wrapped(|ui| {
-                        ui.add_sized([150.0, 20.0], egui::Label::new(w::text(keys, 14.0, th.text, Weight::Bold)));
-                        ui.label(w::text(what, 14.0, th.muted, Weight::Regular));
-                    });
-                }
-            });
+            // no keyboard on phone
+            if !cfg!(target_os = "android") {
+                w::settings_card(ui, th, Some(&t("Keyboard shortcuts")), |ui| {
+                    let pages = super::window::page_names().join(" / ");
+                    for (keys, what) in [("Ctrl+1 … 9", pages), ("Ctrl+,", t("Settings")), ("Ctrl+Shift+W", t("New work shift")),
+                        ("Ctrl+D", t("Jump to today")), ("Ctrl+R", t("Sync school register")), ("Ctrl+N", t("New note")),
+                        ("Ctrl+T", t("New task")), ("Ctrl+I", t("New idea…")), ("Ctrl+Shift+E", t("New event")),
+                        ("Ctrl+Shift+C", t("Courses & timetable")), ("Ctrl+F", t("Search notes"))] {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.add_sized([150.0, 20.0], egui::Label::new(w::text(keys, 14.0, th.text, Weight::Bold)));
+                            ui.label(w::text(what, 14.0, th.muted, Weight::Regular));
+                        });
+                    }
+                });
+            }
 
             w::settings_card(ui, th, Some(&t("About Quire")), |ui| {
                 ui.label(w::text(t("Notes, day planner and school timetable."), 15.0, th.text, Weight::Medium));
