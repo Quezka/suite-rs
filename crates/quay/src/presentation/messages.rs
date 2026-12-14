@@ -66,4 +66,5 @@ pub const MESSAGES: &[(&str, &str, &str)] = &[
     ("Installed", "Installate", "Установленные"),
     ("Not installed", "Non installate", "Не установленные"),
     ("Nothing here.", "Niente qui.", "Здесь пусто."),
+    ("Show all", "Mostra tutte", "Показать все"),
 ];

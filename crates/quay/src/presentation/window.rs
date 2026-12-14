@@ -3,7 +3,7 @@
 
 use std::sync::mpsc::{channel, Receiver, Sender};
 
-use egui::{Align, Align2, Layout, Order, Pos2, Rect, Vec2};
+use egui::{Align, Layout, Order, Pos2, Rect, Vec2};
 use quezka_kit::fonts::Weight;
 use quezka_kit::theme::{GAP, OUTER_RADIUS};
 use quezka_kit::widgets::{self as w, Kind};
@@ -16,7 +16,8 @@ use crate::application::QuayError;
 const ICON: f32 = 52.0;
 const HEADER: f32 = 76.0;
 const TWO_COLUMNS: f32 = 1180.0; // window wider -> cards in 2 columns
-const STACK_BELOW: f32 = 560.0; // card narrower -> buttons under the text
+const BUTTON: f32 = 150.0;
+const TEXT_MIN: f32 = 220.0; // text room < this beside buttons -> buttons under the text
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Filter {
@@ -76,6 +77,12 @@ fn sized(ui: &mut egui::Ui, th: &Tokens, width: f32, label: &str, glyph: Option<
         w::button(ui, th, label, glyph, kind, 44.0)
     })
     .inner
+}
+
+/// buttons a card shows (Open + Update|Install|Releases page)
+fn button_count(s: &AppStatus) -> usize {
+    let second = matches!(s.state, State::Update | State::NotInstalled) || (s.state == State::Unavailable && !s.page_url.is_empty());
+    usize::from(s.installed.is_some()) + usize::from(second)
 }
 
 fn rank(s: &AppStatus) -> u8 {
@@ -256,7 +263,10 @@ impl QuayWindow {
 
     fn card(&mut self, ui: &mut egui::Ui, th: &Tokens, s: &AppStatus) {
         w::card(ui, th, |ui| {
-            let stacked = ui.available_width() < STACK_BELOW;
+            // reserve = real button row width <- 0.55 * w was < 2 buttons => overlap text
+            let n = button_count(s) as f32;
+            let reserve = if n > 0.0 { n * BUTTON + (n - 1.0) * ui.spacing().item_spacing.x + 16.0 } else { 0.0 };
+            let stacked = ui.available_width() - ICON - 12.0 - reserve < TEXT_MIN;
             ui.horizontal(|ui| {
                 let (rect, _) = ui.allocate_exact_size(Vec2::splat(ICON), egui::Sense::hover());
                 let drawn = (self.icon)(s.app.key).is_some_and(|svg| quezka_kit::icons::picture(ui.painter(), rect, s.app.key, svg));
@@ -264,13 +274,13 @@ impl QuayWindow {
                     ui.painter().rect_filled(rect, 14.0, th.accent_soft);
                 }
                 ui.add_space(12.0);
-                let buttons = if stacked { 0.0 } else { 330.0_f32.min(ui.available_width() * 0.55) };
+                let buttons = if stacked { 0.0 } else { reserve };
                 ui.vertical(|ui| {
                     ui.set_width((ui.available_width() - buttons).max(120.0));
                     self.about(ui, th, s);
                 });
                 if !stacked {
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| self.actions(ui, th, s, 150.0));
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| self.actions(ui, th, s, BUTTON));
                 }
             });
             if stacked {
@@ -386,8 +396,8 @@ impl App for QuayWindow {
                 }
                 self.chips(ui, th, &statuses);
                 let shown: Vec<&AppStatus> = statuses.iter().filter(|s| self.filter.shows(s)).collect();
-                if shown.is_empty() {
-                    ui.label(w::text(t("Nothing here."), 16.0, th.muted, Weight::Medium));
+                if shown.is_empty() && w::empty_state(ui, th, "check", &t("Nothing here."), Some(&t("Show all"))) {
+                    self.filter = Filter::All;
                 }
                 if ui.available_width() >= TWO_COLUMNS - 2.0 * GAP {
                     for pair in shown.chunks(2) {
@@ -423,11 +433,17 @@ impl App for QuayWindow {
                 ui.painter().rect_filled(header, OUTER_RADIUS, th.raised);
             }
             let subtitle = if self.checking { t("Checking for updates…") } else if waiting > 0 { tf("Updates waiting: {n}", &[("n", &waiting.to_string())]) } else { t("Install and update the apps") };
-            ui.painter().text(header.left_top() + Vec2::new(18.0, 12.0), Align2::LEFT_TOP, t("The suite"), Weight::Bold.font(26.0), th.text);
-            ui.painter().text(header.left_top() + Vec2::new(18.0, 46.0), Align2::LEFT_TOP, subtitle, Weight::Regular.font(15.0), th.muted);
             let buttons = Rect::from_min_max(Pos2::new(header.min.x + 190.0, header.min.y + 14.0), header.max - Vec2::new(14.0, 14.0));
             let button = ((buttons.width() - 8.0) / 2.0).clamp(150.0, 230.0); // narrow window -> smaller buttons
             let one = buttons.width() < 2.0 * 150.0 + 8.0; // too narrow for both -> only the one that matters now
+            // words fit left of buttons <- it/ru subtitle ran under them
+            let shown = usize::from(waiting > 0 && self.busy.is_none())
+                + usize::from(self.checking || (!(one && waiting > 0) && self.busy.is_none()));
+            let room = (header.width() - 18.0 - 14.0 - 16.0 - shown as f32 * (button + 8.0)).max(120.0);
+            let title = w::fit(ui, &t("The suite"), 26.0, 20.0, Weight::Bold, th.text, room);
+            ui.painter().galley(header.left_top() + Vec2::new(18.0, 12.0), title, th.text);
+            let subtitle = w::fit(ui, &subtitle, 15.0, 13.0, Weight::Regular, th.muted, room);
+            ui.painter().galley(header.left_top() + Vec2::new(18.0, 46.0), subtitle, th.muted);
             let mut row = ui.new_child(egui::UiBuilder::new().max_rect(buttons).layout(Layout::right_to_left(Align::Center)));
             let all = if waiting > 0 { tf("Update all ({n})", &[("n", &waiting.to_string())]) } else { t("Update all") };
             if waiting > 0 && self.busy.is_none() && sized(&mut row, th, button, &all, Some("download"), Kind::Filled) {
