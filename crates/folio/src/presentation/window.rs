@@ -956,6 +956,8 @@ impl FolioWindow {
         }
         let cols = def.columns.clamp(1, 3) as usize;
         let mut commit: Option<(String, String)> = None;
+        // box width fits cols in pane <- fixed 280 pushed 2nd column off the right edge
+        let box_w = ((ui.available_width() - cols as f32 * (120.0 + 32.0)) / cols as f32).clamp(140.0, 280.0);
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
             egui::Grid::new(("form", &name)).num_columns(cols * 2).spacing([16.0, 12.0]).min_col_width(120.0).show(ui, |ui| {
                 for (i, fl) in def.fields.iter().enumerate() {
@@ -972,7 +974,7 @@ impl FolioWindow {
                         }
                     } else {
                         // fixed size <- boxes shrank to value ("1", "16")
-                        let r = ui.add_sized([280.0, 40.0], egui::TextEdit::singleline(&mut self.record_edit[i])
+                        let r = ui.add_sized([box_w, 40.0], egui::TextEdit::singleline(&mut self.record_edit[i])
                             .font(egui::FontId::new(16.0, Weight::Regular.family())).margin(egui::Margin::symmetric(10, 8)));
                         if r.lost_focus() && self.record_edit[i] != edit_text(&row.values[ci], c.ftype) {
                             commit = Some((fl.name.clone(), self.record_edit[i].clone()));
@@ -1268,7 +1270,9 @@ impl FolioWindow {
             f::field(ui, th, &t("Table name"), &mut d.design.name, "");
             let mut remove = None;
             let mut swap = None;
-            egui::ScrollArea::both().max_height(380.0).show(ui, |ui| {
+            // field list grows w/ window <- fixed 380 cut last row @ 800 high (bigger rows)
+            let list_h = (ui.ctx().content_rect().height() - 340.0).max(240.0);
+            egui::ScrollArea::both().max_height(list_h).show(ui, |ui| {
                 egui::Grid::new("fields").num_columns(9).spacing([10.0, 6.0]).show(ui, |ui| {
                     for h in ["Field", "Type", "Key", "Auto", "Required", "Unique", "Default", "Links to", ""] {
                         ui.label(w::text(t(h), 15.0, th.muted, Weight::SemiBold));

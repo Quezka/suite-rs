@@ -415,7 +415,8 @@ impl TetherWindow {
         // a message to someone not in the list yet ; button sized to words <- 60 px clipped ru
         ui.horizontal(|ui| {
             let go = t("Go");
-            let room = ui.painter().layout_no_wrap(go.clone(), Weight::SemiBold.font(15.0), th.text).size().x + 52.0;
+            // = inline_button width (text + 40, min 72) + gap <- old +52 < 72 min => Go cut at pane edge
+            let room = (ui.painter().layout_no_wrap(go.clone(), Weight::SemiBold.font(15.0), th.text).size().x + 40.0).max(72.0) + ui.spacing().item_spacing.x + 8.0;
             let edit = field_in(ui, th, (ui.available_width() - room).max(100.0), &mut self.new_number, &t("New: phone number"));
             let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
             let number: String = self.new_number.trim().to_string();
@@ -525,7 +526,8 @@ impl TetherWindow {
         w::settings_card(ui, th, Some(&t("Send a link")), |ui| {
             w::small(ui, th, &t("Opens on the phone with one tap on its notification."));
             ui.horizontal(|ui| {
-                let edit = field_in(ui, th, (ui.available_width() - 150.0).max(160.0), &mut self.link_draft, "https://…");
+                // slack 30 <- row ran past card edge
+                let edit = field_in(ui, th, (ui.available_width() - 140.0 - ui.spacing().item_spacing.x - 30.0).max(160.0), &mut self.link_draft, "https://…");
                 let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
                 if sized(ui, th, 140.0, &t("Send"), Some("send"), Kind::Filled) || enter {
                     // empty box -> the clipboard's link

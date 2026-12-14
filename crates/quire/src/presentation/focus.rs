@@ -87,7 +87,10 @@ impl FocusPage {
                 let row_key = ui.scope_id().with("focus-row-w");
                 let last: f32 = ui.data(|d| d.get_temp(row_key)).unwrap_or(0.0);
                 let row = ui.horizontal_wrapped(|ui| {
-                    ui.add_space(((ui.available_width() - last) / 2.0).max(0.0));
+                    // last = 0 (first frame | wrapped) -> no pad <- pad avail/2 forced wrap, stuck wrapped @ ru
+                    if last > 0.0 {
+                        ui.add_space(((ui.available_width() - last) / 2.0).max(0.0));
+                    }
                     let left = ui.cursor().left();
                     if !narrow && f::inline_button(ui, th, &label, Kind::Filled) {
                         s.focus.toggle();

@@ -1071,7 +1071,11 @@ impl MissiveWindow {
         let Some(mut c) = self.compose.take() else { return };
         let mut keep = true;
         let accounts = self.accounts.clone();
-        let out = f::dialog(ctx, th, egui::Id::new("missive-compose"), &t("New message"), |ui| {
+        let mut pressed = None;
+        let mut send_keys = false;
+        // buttons in pinned footer <- inside scroll body they were cut off under the text box
+        let title = t("New message");
+        let out = f::Dialog::new(egui::Id::new("missive-compose"), &title).max_width(620.0).show_with_footer(ctx, th, |ui| {
             ui.set_min_width(560.0_f32.min(ui.ctx().content_rect().width() - 80.0));
             if accounts.len() > 1 {
                 let cur = accounts.iter().find(|a| a.id == c.draft.account_id).map(|a| format!("{} <{}>", a.name, a.address)).unwrap_or_default();
@@ -1098,32 +1102,33 @@ impl MissiveWindow {
             if let Some(q) = c.ask {
                 ui.label(w::text(t(q), 15.0, th.danger, Weight::SemiBold));
             }
-            let send_keys = ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::Enter));
-            let pressed = f::dialog_buttons(ui, th, &[(&t("Discard"), Kind::Text), (&t("Send"), Kind::Filled)]);
-            if pressed == Some(0) {
-                keep = false;
-            }
-            if pressed == Some(1) || send_keys {
-                match self.svc.check_draft(&c.draft) {
-                    Err(e) => self.problem = Some(t(e.message())),
-                    Ok(()) => {
-                        let question = if c.draft.subject.trim().is_empty() && c.draft.text.trim().is_empty() {
-                            Some("Send an empty message?")
-                        } else if c.draft.subject.trim().is_empty() {
-                            Some("Send without a subject?")
-                        } else {
-                            None
-                        };
-                        if question.is_some() && c.ask != question {
-                            c.ask = question;
-                        } else {
-                            keep = false;
-                            self.queue_send(c.draft.clone());
-                        }
+            send_keys = ui.input(|i| i.modifiers.command && i.key_pressed(egui::Key::Enter));
+        }, |ui| {
+            pressed = f::dialog_buttons(ui, th, &[(&t("Discard"), Kind::Text), (&t("Send"), Kind::Filled)]);
+        });
+        if pressed == Some(0) {
+            keep = false;
+        }
+        if pressed == Some(1) || send_keys {
+            match self.svc.check_draft(&c.draft) {
+                Err(e) => self.problem = Some(t(e.message())),
+                Ok(()) => {
+                    let question = if c.draft.subject.trim().is_empty() && c.draft.text.trim().is_empty() {
+                        Some("Send an empty message?")
+                    } else if c.draft.subject.trim().is_empty() {
+                        Some("Send without a subject?")
+                    } else {
+                        None
+                    };
+                    if question.is_some() && c.ask != question {
+                        c.ask = question;
+                    } else {
+                        keep = false;
+                        self.queue_send(c.draft.clone());
                     }
                 }
             }
-        });
+        }
         if keep && !out.dismissed {
             self.compose = Some(c);
         }

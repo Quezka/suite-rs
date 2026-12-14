@@ -496,10 +496,11 @@ impl Viewer {
                 (t("Centre of mass"), self.analysis.as_ref().map(|a| m.point(a.centroid)).unwrap_or("…".into())),
                 (t("Triangles"), m.count(record.triangles)), (t("File"), format!("{} · {}", record.format, m.bytes(record.file_size))),
             ];
-            egui::Grid::new("facts").num_columns(2).spacing([14.0, 6.0]).min_col_width(140.0).show(ui, |ui| {
+            egui::Grid::new("facts").num_columns(2).spacing([14.0, 6.0]).min_col_width(120.0).show(ui, |ui| {
                 for (k, v) in rows {
                     ui.add(egui::Label::new(w::text(k, 15.0, th.muted, Weight::Regular)).wrap());
-                    ui.label(w::text(v, 16.0, th.text, Weight::SemiBold));
+                    // wrap <- long volume "mm³ (cm³)" ran past the panel edge
+                    ui.add(egui::Label::new(w::text(v, 16.0, th.text, Weight::SemiBold)).wrap());
                     ui.end_row();
                 }
             });

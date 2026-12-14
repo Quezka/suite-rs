@@ -304,7 +304,16 @@ impl QuireWindow {
         let item = |ui: &mut Ui, page: Page, glyph: &'static str, name: &str| {
             if labels { w::sidebar_item(ui, th, glyph, &t(name), chosen == page) } else { w::nav_item(ui, th, glyph, &t(name), chosen == page) }
         };
-        egui::ScrollArea::vertical().id_salt("sidebar").auto_shrink([false, true]).max_height((ui.available_height() - row).max(80.0)).show(ui, |ui| {
+        let room = (ui.available_height() - row).max(80.0);
+        egui::ScrollArea::vertical().id_salt("sidebar").auto_shrink([false, true]).max_height(room).show(ui, |ui| {
+            if labels {
+                // tight @ 768 high -> shrink gaps first <- last row half hidden under pinned settings
+                let rows = PAGES.iter().filter(|(p, _, _)| *p != Page::Settings).count() as f32;
+                let groups = PAGES.iter().filter(|(p, _, _)| group_before(*p).is_some()).count() as f32;
+                let fixed = rows * 42.0 + groups * 26.0;
+                let gap = ((room - fixed) / (rows + groups)).clamp(0.0, ui.spacing().item_spacing.y);
+                ui.spacing_mut().item_spacing.y = gap;
+            }
             for (page, glyph, name) in PAGES {
                 if page == Page::Settings {
                     continue;
