@@ -65,7 +65,8 @@ impl TasksPage {
         });
         let courses = s.timetable.courses().unwrap_or_default();
         // show completed = filter => in chip row, not beside main button
-        w::chip_row(ui, "course-chips", |ui| {
+        // wrapped <- scroll row cut last chip ("PE" half) with no hint
+        ui.horizontal_wrapped(|ui| {
             if w::filter_chip(ui, th, &t("Show completed"), self.show_done) {
                 self.show_done = !self.show_done;
             }
