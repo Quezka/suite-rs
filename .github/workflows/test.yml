@@ -95,6 +95,25 @@ jobs:
               cargo run -q -p folio -- --page $page --screenshot "shots/folio-$page${theme:+-dark}.png" $theme --width 1240 --height 800 || true
             done
           done
+      - name: Screenshots of Quay, Tether, Tidings, Loupe
+        run: |
+          for theme in "" "--dark"; do
+            cargo run -q -p quay -- --demo --screenshot "shots/quay${theme:+-dark}.png" $theme --width 1240 --height 800 || true
+            for section in 0 1 2 3; do
+              cargo run -q -p tether -- --demo --section $section --screenshot "shots/tether-$section${theme:+-dark}.png" $theme --width 1240 --height 800 || true
+            done
+            for tab in stories blindspots markets sources; do
+              cargo run -q -p tidings -- --demo --tab $tab --screenshot "shots/tidings-$tab${theme:+-dark}.png" $theme --width 1240 --height 800 || true
+            done
+            cargo run -q -p loupe -- --screenshot "shots/loupe${theme:+-dark}.png" $theme || true
+          done
+      - name: Small screen (1366x768) in Italian and Russian, the user's laptop
+        run: |
+          for lang in it ru; do
+            for page in today week tasks notes school work focus sleep water medicine meals ideas passwords settings; do
+              QUIRE_LANG=$lang cargo run -q -p quire --bin quire-rs -- --demo --page $page --screenshot "shots/small-$lang-$page.png" --width 1366 --height 768 || true
+            done
+          done
       - name: Screenshot of Stagno (real web view under Xvfb)
         run: |
           sudo apt-get install -y xvfb imagemagick >/dev/null
