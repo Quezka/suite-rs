@@ -218,7 +218,8 @@ impl TidingsWindow {
                 let langs = [("", "All languages"), ("en", "English"), ("it", "Italian"), ("ru", "Russian")];
                 let at = langs.iter().position(|(c, _)| self.language.as_deref() == (if c.is_empty() { None } else { Some(*c) })).unwrap_or(0);
                 let names: Vec<String> = langs.iter().map(|(_, n)| t(n)).collect();
-                ui.allocate_ui_with_layout(Vec2::new(420.0_f32.min(ui.available_width() - 130.0), 48.0), Layout::left_to_right(Align::Center), |ui| {
+                // 520 <- it "Tutte le lingue" shrank to 12 pt @ 420
+                ui.allocate_ui_with_layout(Vec2::new(520.0_f32.min(ui.available_width() - 170.0).max(240.0), 48.0), Layout::left_to_right(Align::Center), |ui| {
                     if let Some(i) = w::segmented(ui, th, &names.iter().map(String::as_str).collect::<Vec<_>>(), at) {
                         self.language = (!langs[i].0.is_empty()).then(|| langs[i].0.to_string());
                     }
@@ -252,7 +253,7 @@ impl TidingsWindow {
             });
         });
         if !self.message.is_empty() {
-            w::small(ui, th, &self.message);
+            w::body(ui, th, &self.message);
         }
     }
 
@@ -260,8 +261,11 @@ impl TidingsWindow {
         let lang = self.language.clone();
         let stories = if blindspots_only { self.news.blindspots(lang.as_deref()) } else { self.news.stories(lang.as_deref()) };
         if stories.is_empty() {
-            w::body(ui, th, &if blindspots_only { t("No blindspots right now. Every story here has both sides.") }
-                else { t("No stories yet. Press Refresh to pull the latest news.") });
+            let (glyph, line) = if blindspots_only { ("eye", t("No blindspots right now. Every story here has both sides.")) }
+                else { ("list", t("No stories yet. Press Refresh to pull the latest news.")) };
+            if w::empty_state(ui, th, glyph, &line, (!self.refreshing).then(|| t("Refresh")).as_deref()) {
+                self.refresh();
+            }
             return;
         }
         let now = self.news.now();
@@ -302,8 +306,8 @@ impl TidingsWindow {
                 ui.add_space(8.0);
                 for (name, headline, link, at) in articles {
                     let (au, aunit) = ago(now, *at);
-                    let row = ui.add(egui::Label::new(w::text(format!("{name} · {au} {} ago", t(aunit)), 12.5, th.muted, Weight::Bold)).sense(egui::Sense::click()));
-                    let line = ui.add(egui::Label::new(w::text(headline, 14.5, th.accent, Weight::Medium)).sense(egui::Sense::click()).wrap());
+                    let row = ui.add(egui::Label::new(w::text(tf("{n} · {u} {unit} ago", &[("n", name), ("u", &au.to_string()), ("unit", &t(aunit))]), 14.0, th.muted, Weight::Bold)).sense(egui::Sense::click()));
+                    let line = ui.add(egui::Label::new(w::text(headline, 16.0, th.accent, Weight::Medium)).sense(egui::Sense::click()).wrap());
                     if row.hovered() || line.hovered() { ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand); }
                     if (row.clicked() || line.clicked()) && !link.is_empty() {
                         ui.ctx().open_url(egui::OpenUrl::new_tab(link));
@@ -345,7 +349,7 @@ impl TidingsWindow {
         ui.add_space(GAP);
         let watchlist = self.news.watchlist.clone();
         if watchlist.is_empty() {
-            w::body(ui, th, &t("No stocks yet. Add one below to see its price and news."));
+            w::empty_state(ui, th, "bolt", &t("No stocks yet. Add one below to see its price and news."), None);
         }
         let now = self.news.now();
         let mut unfollow = None;
@@ -379,11 +383,9 @@ impl TidingsWindow {
                     price_line(ui, th, q, self.span, 18.0);
                 }
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    ui.allocate_ui_with_layout(Vec2::new(120.0, 36.0), Layout::top_down(Align::Center), |ui| {
-                        if w::button(ui, th, &t("Unfollow"), None, Kind::Text, 34.0) {
-                            *unfollow = Some(ticker.symbol.clone());
-                        }
-                    });
+                    if quezka_kit::forms::inline_button(ui, th, &t("Unfollow"), Kind::Text) {
+                        *unfollow = Some(ticker.symbol.clone());
+                    }
                 });
             });
             if let Some(q) = self.quotes.get(&ticker.symbol) {
@@ -415,7 +417,8 @@ impl TidingsWindow {
     }
 
     fn sources(&mut self, ui: &mut egui::Ui, th: &Tokens) {
-        w::body(ui, th, &t("Left ↔ Right, and on/off — where news groups and blindspots come from."));
+        // no arrow glyph <- manrope lacks it => box
+        w::body(ui, th, &t("Where news groups and blindspots come from: each source's lean, left to right, and whether it is on."));
         ui.add_space(GAP);
         w::settings_card(ui, th, Some(&t("Add a source")), |ui| {
             quezka_kit::forms::field(ui, th, &t("Name"), &mut self.src_name, "");
@@ -443,7 +446,7 @@ impl TidingsWindow {
                 });
                 ui.add_space(4.0);
                 let at = leans.iter().position(|l| *l == src.lean).unwrap_or(2);
-                let labels = [t("Left"), "·".into(), t("Center"), "·".into(), t("Right")];
+                let labels = [t("Left"), t("Center-left"), t("Center"), t("Center-right"), t("Right")];
                 // own id per source <- all cards share the same option labels
                 let chosen = ui.push_id(&src.id, |ui| w::segmented(ui, th, &labels.iter().map(String::as_str).collect::<Vec<_>>(), at)).inner;
                 if let Some(i) = chosen {
@@ -521,7 +524,7 @@ fn chart(ui: &mut egui::Ui, th: &Tokens, q: &Quote, span: Span, height: f32, det
     if !detail {
         return;
     }
-    let font = Weight::Medium.font(12.0);
+    let font = Weight::Medium.font(14.0);
     painter.text(egui::pos2(rect.right(), rect.top()), egui::Align2::RIGHT_TOP, money(hi), font.clone(), th.muted);
     painter.text(egui::pos2(rect.right(), rect.bottom()), egui::Align2::RIGHT_BOTTOM, money(lo), font.clone(), th.muted);
     if let Some(at) = response.hover_pos() {
@@ -532,7 +535,7 @@ fn chart(ui: &mut egui::Ui, th: &Tokens, q: &Quote, span: Span, height: f32, det
             painter.circle_filled(dot, 4.5, colour);
             let when = when_label(p.0, span);
             painter.text(egui::pos2(dot.x.clamp(rect.left() + 60.0, rect.right() - 60.0), rect.top()), egui::Align2::CENTER_TOP,
-                         format!("{} · {when}", money(p.1)), Weight::Bold.font(13.0), th.text);
+                         format!("{} · {when}", money(p.1)), Weight::Bold.font(14.0), th.text);
         }
     }
 }
