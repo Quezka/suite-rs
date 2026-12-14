@@ -23,7 +23,9 @@ import java.nio.file.Files;
  * Alarm -> Fire posts the notification; the device restarting -> Boot sets them again.
  */
 public final class Alarms {
-    static final String CHANNEL = "Quire";
+    // own channel for event reminders: high (pops up), sound, vibration, passes do not disturb
+    // ! channel settings fixed once made => new id, never reuse "Quire" (kit makes it at importance default)
+    static final String CHANNEL = "quire_events";
     private static final String PREFS = "alarms";
 
     private Alarms() {}
@@ -64,7 +66,12 @@ public final class Alarms {
         @Override
         public void onReceive(Context c, Intent i) {
             NotificationManager nm = c.getSystemService(NotificationManager.class);
-            nm.createNotificationChannel(new NotificationChannel(CHANNEL, "Quire", NotificationManager.IMPORTANCE_HIGH));
+            NotificationChannel ch = new NotificationChannel(CHANNEL, "Event reminders", NotificationManager.IMPORTANCE_HIGH);
+            ch.enableVibration(true);
+            ch.setVibrationPattern(new long[] {0, 300, 200, 300});
+            ch.setBypassDnd(true);
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            nm.createNotificationChannel(ch);
             Intent open = c.getPackageManager().getLaunchIntentForPackage(c.getPackageName());
             PendingIntent tap = open == null ? null : PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_IMMUTABLE);
             int icon = c.getApplicationInfo().icon != 0 ? c.getApplicationInfo().icon : android.R.drawable.ic_dialog_info;
@@ -72,7 +79,8 @@ public final class Alarms {
             Notification n = new Notification.Builder(c, CHANNEL).setSmallIcon(icon)
                     .setContentTitle(i.getStringExtra("title")).setContentText(body)
                     .setStyle(new Notification.BigTextStyle().bigText(body))
-                    .setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).setContentIntent(tap).build();
+                    .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC)
+                    .setOnlyAlertOnce(false).setAutoCancel(true).setContentIntent(tap).build();
             nm.notify((i.getStringExtra("title") + body).hashCode(), n);
         }
     }
