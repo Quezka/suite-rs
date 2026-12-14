@@ -203,8 +203,8 @@ pub fn export_style(accent: Rgba, text: Rgba, muted: Rgba, accent_soft: Rgba) ->
 }
 
 pub fn dark_style(paper: Rgba, surface: Rgba, text: Rgba, muted: Rgba, accent: Rgba, accent_soft: Rgba) -> Style {
-    Style { paper, grid: hex("#24262b"), fill: surface, header: hex("#23243a"), border: hex("#50535c"), text, muted, line: hex("#8a8f99"),
-            accent, accent_soft, relationship: hex("#2b2a1f"), amber: hex("#f5a524") }
+    Style { paper, grid: hex("#24262b"), fill: surface, header: hex("#23243a"), border: hex("#6b6f78"), text, muted, line: hex("#8a8f99"),
+            accent, accent_soft, relationship: hex("#3a3320"), amber: hex("#f5a524") }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
