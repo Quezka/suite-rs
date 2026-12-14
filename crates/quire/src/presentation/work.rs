@@ -187,7 +187,7 @@ impl WorkPage {
             }
             for j in &w_.per_job {
                 let name = j.job.as_ref().map(|x| x.name.clone()).unwrap_or_else(|| t("Unknown job"));
-                ui.label(w::text(format!("{name} · {} · {}", fmt_duration(j.minutes), money(j.pay)), 13.0, th.muted, Weight::Regular));
+                ui.label(w::text(format!("{name} · {} · {}", fmt_duration(j.minutes), money(j.pay)), 15.0, th.muted, Weight::Regular));
             }
         });
     }
@@ -197,7 +197,7 @@ impl WorkPage {
         super::common::header_row(ui, |ui| {
             ui.vertical(|ui| page_title(ui, th, &t("Work"), ""));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if f::inline_button(ui, th, &t("Shift"), Kind::Filled) {
+                if f::inline_button(ui, th, &t("New shift"), Kind::Filled) {
                     self.shift = ShiftDialog::new_at(s, today, 9 * 60);
                     if self.shift.is_none() {
                         self.notice.say(t("Add your job under Jobs, with its weekly schedule if you have one. Shifts show up in Today and Week next to your classes."));
@@ -237,8 +237,13 @@ impl WorkPage {
                     let line = format!("{} · {}–{} · {}", relative_date(i.shift.day, today), fmt_min(i.shift.start),
                                        fmt_min(i.shift.end() % (24 * 60)), name);
                     let detail = format!("{} · {}", fmt_duration(i.shift.duration - i.shift.break_minutes), money(i.pay));
-                    if w::list_row(ui, th, "briefcase", &line, &detail, !i.shift.recurring) && !i.shift.recurring {
-                        if let Some(id) = i.shift.id {
+                    // chevron on every row ; weekly shift -> its job's schedule (was: no chevron, looked random)
+                    if w::list_row(ui, th, "briefcase", &line, &detail, true) {
+                        if i.shift.recurring {
+                            if let Some(id) = i.job.as_ref().and_then(|j| j.id) {
+                                self.details = JobDetails::open(s, id);
+                            }
+                        } else if let Some(id) = i.shift.id {
                             self.shift = ShiftDialog::edit(s, id);
                         }
                     }

@@ -49,6 +49,36 @@ pub fn day_button(ui: &mut Ui, th: &Tokens, day: &mut NaiveDate, picking: &mut b
     }
 }
 
+/// 7 equal day cells in one row <- wrapped chips left "Sun" alone on 2nd row
+fn day_toggles(ui: &mut Ui, th: &Tokens, days: &mut Vec<u8>) {
+    let gap = 6.0;
+    let cell = ((ui.available_width() - gap * 6.0) / 7.0).max(30.0);
+    ui.horizontal(|ui| {
+        ui.spacing_mut().item_spacing.x = gap;
+        for d in 0..7u8 {
+            let on = days.contains(&d);
+            let (rect, r) = ui.allocate_exact_size(egui::vec2(cell, quezka_kit::widgets::TOUCH), egui::Sense::click());
+            let p = ui.painter_at(rect);
+            let round = egui::CornerRadius::same(12);
+            if on {
+                p.rect_filled(rect, round, th.accent_soft);
+            } else {
+                p.rect_stroke(rect.shrink(0.5), round, egui::Stroke::new(1.0, th.border), egui::StrokeKind::Inside);
+            }
+            if r.hovered() {
+                p.rect_filled(rect, round, th.hover);
+            }
+            let ink = if on { th.on_accent_soft } else { th.text };
+            let g = w::fit(ui, &weekday_label(d), 15.0, 11.0, Weight::SemiBold, ink, cell - 6.0);
+            p.galley(rect.center() - g.size() / 2.0, g, ink);
+            if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+                if on { days.retain(|x| *x != d) } else { days.push(d) }
+            }
+        }
+    });
+    ui.add_space(8.0);
+}
+
 /// Save / Cancel (+ Delete when editing) -> 0 delete, 1 cancel, 2 save
 fn buttons(ui: &mut Ui, th: &Tokens, editing: bool) -> Option<usize> {
     let mut b = vec![(t("Cancel"), Kind::Text), (t("Save"), Kind::Filled)];
@@ -216,14 +246,7 @@ impl RoutineDialog {
                 }
             });
             ui.label(w::text(t("Days"), 15.0, th.muted, Weight::Medium));
-            ui.horizontal_wrapped(|ui| {
-                for d in 0..7u8 {
-                    let on = self.input.weekdays.contains(&d);
-                    if w::filter_chip(ui, th, &weekday_label(d), on) {
-                        if on { self.input.weekdays.retain(|x| *x != d) } else { self.input.weekdays.push(d) }
-                    }
-                }
-            });
+            day_toggles(ui, th, &mut self.input.weekdays);
             ui.label(w::text(t("Colour"), 15.0, th.muted, Weight::Medium));
             colour_row(ui, th, &mut self.input.color);
         }, |ui| {
@@ -302,7 +325,7 @@ impl JobsDialog {
             f::field(ui, th, &t("Hourly pay"), &mut self.rate, "0.00");
             ui.label(w::text(t("Colour"), 15.0, th.muted, Weight::Medium));
             colour_row(ui, th, &mut self.job.color);
-            ui.label(w::text(t("Weekly schedule, contract and taxes are on the Work page (coming to this version)."), 13.0, th.muted, Weight::Regular));
+            ui.label(w::text(t("Weekly schedule, contract and taxes are on the Work page."), 15.0, th.muted, Weight::Regular));
         }, |ui| {
             if !error.is_empty() {
                 ui.label(w::text(&error, 15.0, th.danger, Weight::Medium));
