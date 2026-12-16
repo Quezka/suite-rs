@@ -46,6 +46,7 @@ pub const MESSAGES: &[(&str, &str, &str)] = &[
     ("The DuckNet browser", "Il browser di DuckNet", "Браузер DuckNet"),
     ("WhatsApp Web in a light window of its own", "WhatsApp Web in una finestra leggera tutta sua", "WhatsApp Web в отдельном лёгком окне"),
     ("Databases made easy: tables, forms and reports, and Access files", "Database semplici: tabelle, maschere e report, e file Access", "Простые базы данных: таблицы, формы, отчёты и файлы Access"),
+    ("More", "Altro", "Ещё"),
     ("What's new", "Novità", "Что нового"),
     ("Update all ({n})", "Aggiorna tutto ({n})", "Обновить всё ({n})"),
     ("{name}: {error}", "{name}: {error}", "{name}: {error}"),

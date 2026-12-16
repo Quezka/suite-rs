@@ -1,11 +1,10 @@
-//! One window: a card per app of the suite with Install, Update or Open, under a solid header.
-//! adaptive: wide -> 2 card columns; narrow -> buttons under text; filter chips pick what shows
+//! One window: one list in 3 groups (updates | installed | not installed) ; every row = icon, words, version, 1 button.
+//! only `Update all` filled ; narrow -> version goes under the name
 
 use std::sync::mpsc::{channel, Receiver, Sender};
 
-use egui::{Align, Layout, Order, Pos2, Rect, Vec2};
+use egui::{Align2, FontId, Pos2, Rect, Sense, Vec2};
 use quezka_kit::fonts::Weight;
-use quezka_kit::theme::{GAP, OUTER_RADIUS};
 use quezka_kit::widgets::{self as w, Kind};
 use quezka_kit::{App, Tokens};
 
@@ -13,30 +12,12 @@ use super::i18n::{t, tf};
 use crate::application::service::{download_and_install, AppStatus, Releases, State, SuiteService};
 use crate::application::QuayError;
 
-const ICON: f32 = 52.0;
-const HEADER: f32 = 76.0;
-const TWO_COLUMNS: f32 = 1180.0; // window wider -> cards in 2 columns
-const BUTTON: f32 = 150.0;
-const TEXT_MIN: f32 = 220.0; // text room < this beside buttons -> buttons under the text
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Filter {
-    All,
-    Updates,
-    Installed,
-    Available,
-}
-
-impl Filter {
-    fn shows(self, s: &AppStatus) -> bool {
-        match self {
-            Filter::All => true,
-            Filter::Updates => s.state == State::Update,
-            Filter::Installed => s.installed.is_some(),
-            Filter::Available => s.installed.is_none(),
-        }
-    }
-}
+const ICON: f32 = 44.0;
+const ROW: f32 = 72.0;
+const BUTTON: f32 = 140.0;
+const VERSION: f32 = 190.0;
+const PAGE: f32 = 1040.0; // list stays this wide <- button too far from its app name on big screens
+const WITH_VERSION: f32 = 760.0; // page narrower -> version under the name
 
 /// What a background job tells the window.
 enum Event {
@@ -64,8 +45,6 @@ pub struct QuayWindow {
     pub quiet: bool,
     pub wants_close: bool,
     pub wants_show: bool,
-    scroll: f32,
-    filter: Filter,
     /// autostart state cached <- windows `reg query` = new process; per frame -> lag
     autostart: Option<bool>,
 }
@@ -77,21 +56,6 @@ fn sized(ui: &mut egui::Ui, th: &Tokens, width: f32, label: &str, glyph: Option<
         w::button(ui, th, label, glyph, kind, 44.0)
     })
     .inner
-}
-
-/// buttons a card shows (Open + Update|Install|Releases page)
-fn button_count(s: &AppStatus) -> usize {
-    let second = matches!(s.state, State::Update | State::NotInstalled) || (s.state == State::Unavailable && !s.page_url.is_empty());
-    usize::from(s.installed.is_some()) + usize::from(second)
-}
-
-fn rank(s: &AppStatus) -> u8 {
-    // What needs you comes first: updates, then what's installed, then the rest.
-    match (s.state, &s.installed) {
-        (State::Update, _) => 0,
-        (_, Some(_)) => 1,
-        _ => 2,
-    }
 }
 
 impl QuayWindow {
@@ -113,8 +77,6 @@ impl QuayWindow {
             quiet,
             wants_close: false,
             wants_show: false,
-            scroll: 0.0,
-            filter: Filter::All,
             autostart: None,
         };
         window.check();
@@ -250,114 +212,154 @@ impl QuayWindow {
         }
     }
 
-    fn detail(s: &AppStatus) -> String {
+    fn version(s: &AppStatus) -> String {
         let latest = s.latest.as_deref().unwrap_or("");
         let installed = s.installed.as_deref().unwrap_or("");
         match s.state {
-            State::Unavailable => t("No download for this computer yet"),
-            State::NotInstalled => tf("Not installed · latest {latest}", &[("latest", latest)]),
-            State::Update => tf("Installed {installed} · {latest} is available", &[("installed", installed), ("latest", latest)]),
-            State::UpToDate => tf("Installed {installed} · up to date", &[("installed", installed)]),
+            State::Unavailable => String::new(),
+            State::NotInstalled => latest.to_string(),
+            State::Update => format!("{installed} \u{2192} {latest}"),
+            State::UpToDate => installed.to_string(),
         }
     }
 
-    fn card(&mut self, ui: &mut egui::Ui, th: &Tokens, s: &AppStatus) {
-        w::card(ui, th, |ui| {
-            // reserve = real button row width <- 0.55 * w was < 2 buttons => overlap text
-            let n = button_count(s) as f32;
-            let reserve = if n > 0.0 { n * BUTTON + (n - 1.0) * ui.spacing().item_spacing.x + 16.0 } else { 0.0 };
-            let stacked = ui.available_width() - ICON - 12.0 - reserve < TEXT_MIN;
-            ui.horizontal(|ui| {
-                let (rect, _) = ui.allocate_exact_size(Vec2::splat(ICON), egui::Sense::hover());
-                let drawn = (self.icon)(s.app.key).is_some_and(|svg| quezka_kit::icons::picture(ui.painter(), rect, s.app.key, svg));
-                if !drawn {
-                    ui.painter().rect_filled(rect, 14.0, th.accent_soft);
+    fn row(&mut self, ui: &mut egui::Ui, th: &Tokens, s: &AppStatus) {
+        let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), ROW), Sense::hover());
+        let wide = rect.width() >= WITH_VERSION;
+        let update = s.state == State::Update;
+        let version = Self::version(s);
+
+        let icon = Rect::from_min_size(Pos2::new(rect.left(), rect.center().y - ICON / 2.0), Vec2::splat(ICON));
+        if !(self.icon)(s.app.key).is_some_and(|svg| quezka_kit::icons::picture(ui.painter(), icon, s.app.key, svg)) {
+            ui.painter().rect_filled(icon, 12.0, th.accent_soft);
+        }
+
+        // right edge: one button slot, then `more` slot ; same x every row
+        let more = Rect::from_center_size(Pos2::new(rect.right() - w::TOUCH / 2.0, rect.center().y), Vec2::splat(w::TOUCH));
+        let action = Rect::from_min_size(Pos2::new(more.left() - 8.0 - BUTTON, rect.center().y - 22.0), Vec2::new(BUTTON, 44.0));
+        let versions = action.left() - 16.0 - VERSION;
+        let words = Rect::from_min_max(Pos2::new(icon.right() + 16.0, rect.top()), Pos2::new(if wide { versions } else { action.left() } - 16.0, rect.bottom()));
+
+        let name = w::fit(ui, s.app.name, 18.0, 16.0, Weight::SemiBold, th.text, words.width());
+        let under = if wide || version.is_empty() { t(s.app.tagline) } else { version.clone() };
+        let under = ui.painter().layout_job(elided(&under, if wide { th.muted } else { th.text }, words.width()));
+        let top = words.center().y - (name.size().y + 2.0 + under.size().y) / 2.0;
+        let below = top + name.size().y + 2.0;
+        ui.painter().galley(Pos2::new(words.left(), top), name, th.text);
+        ui.painter().galley(Pos2::new(words.left(), below), under, th.muted);
+        if wide && !version.is_empty() {
+            let (ink, weight) = if update { (th.text, Weight::SemiBold) } else { (th.muted, Weight::Regular) };
+            ui.painter().text(Pos2::new(versions, rect.center().y), Align2::LEFT_CENTER, version, FontId::new(16.0, weight.family()), ink);
+        }
+
+        let mut slot = ui.new_child(egui::UiBuilder::new().max_rect(action));
+        match self.busy {
+            Some((key, fraction)) if key == s.app.key => {
+                slot.add_space(18.0);
+                match fraction {
+                    Some(f) => w::progress(&mut slot, th, egui::Id::NULL.with(("quay-progress", key)), f, th.accent, 8.0),
+                    None => w::indeterminate(&mut slot, th),
                 }
-                ui.add_space(12.0);
-                let buttons = if stacked { 0.0 } else { reserve };
-                ui.vertical(|ui| {
-                    ui.set_width((ui.available_width() - buttons).max(120.0));
-                    self.about(ui, th, s);
-                });
-                if !stacked {
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| self.actions(ui, th, s, BUTTON));
+            }
+            _ => self.action(&mut slot, th, s),
+        }
+        if !s.page_url.is_empty() || (update && s.installed.is_some()) {
+            let mut slot = ui.new_child(egui::UiBuilder::new().max_rect(more));
+            let anchor = w::more_anchor(&mut slot, th, &t("More"));
+            quezka_kit::forms::menu(th, &anchor, |ui| {
+                if update && quezka_kit::forms::menu_item(ui, th, Some("play"), &t("Open"), false) {
+                    self.open(s);
+                }
+                if !s.page_url.is_empty() && quezka_kit::forms::menu_item(ui, th, Some("file-text"), &t("What's new"), false) {
+                    ui.ctx().open_url(egui::OpenUrl::new_tab(&s.page_url));
                 }
             });
-            if stacked {
-                ui.add_space(8.0);
-                let width = ((ui.available_width() - 8.0) / 2.0).min(200.0);
-                let row = Vec2::new(ui.available_width(), 46.0);
-                ui.allocate_ui_with_layout(row, Layout::right_to_left(Align::Center), |ui| self.actions(ui, th, s, width));
-            }
-        });
-    }
-
-    /// Name, tagline, version line, what's new, progress.
-    fn about(&mut self, ui: &mut egui::Ui, th: &Tokens, s: &AppStatus) {
-        ui.label(w::text(s.app.name, 19.0, th.text, Weight::Bold));
-        ui.label(w::text(t(s.app.tagline), 15.0, th.muted, Weight::Regular));
-        ui.label(w::text(Self::detail(s), 14.0, th.muted, Weight::Medium));
-        if s.state == State::Update && !s.page_url.is_empty() {
-            let link = ui.add(egui::Label::new(w::text(t("What's new"), 15.0, th.accent, Weight::Bold)).sense(egui::Sense::click()));
-            if link.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
-                ui.ctx().open_url(egui::OpenUrl::new_tab(&s.page_url));
-            }
-        }
-        if let Some((key, fraction)) = self.busy {
-            if key == s.app.key {
-                ui.add_space(6.0);
-                match fraction {
-                    Some(f) => w::progress(ui, th, egui::Id::NULL.with(("quay-progress", key)), f, th.accent, 8.0),
-                    None => w::indeterminate(ui, th),
-                }
-            }
         }
     }
 
-    /// Open + Update/Install/Releases page, laid out right to left.
-    fn actions(&mut self, ui: &mut egui::Ui, th: &Tokens, s: &AppStatus, width: f32) {
+    fn open(&mut self, s: &AppStatus) {
+        if let Err(e) = self.service.launch(s.app.key) {
+            self.message = tf("{name}: {error}", &[("name", s.app.name), ("error", &t(&e.0))]);
+        }
+    }
+
+    /// the one button of a row
+    fn action(&mut self, ui: &mut egui::Ui, th: &Tokens, s: &AppStatus) {
         let idle = self.busy.is_none();
-        if s.installed.is_some() && sized(ui, th, width, &t("Open"), Some("play"), Kind::Outlined) {
-            if let Err(e) = self.service.launch(s.app.key) {
-                self.message = tf("{name}: {error}", &[("name", s.app.name), ("error", &t(&e.0))]);
-            }
-        }
         match s.state {
-            State::Update => {
-                if idle && sized(ui, th, width, &t("Update"), Some("refresh"), Kind::Filled) {
+            State::Update if idle => {
+                if w::button(ui, th, &t("Update"), None, Kind::Tonal, 44.0) {
                     self.install(s.app.key);
                 }
             }
-            State::NotInstalled => {
-                if idle && sized(ui, th, width, &t("Install"), Some("download"), Kind::Tonal) {
+            State::NotInstalled if idle => {
+                if w::button(ui, th, &t("Install"), None, Kind::Outlined, 44.0) {
                     self.install(s.app.key);
                 }
             }
-            State::Unavailable if !s.page_url.is_empty() => {
-                if sized(ui, th, width, &t("Releases page"), None, Kind::Text) {
+            State::Unavailable if s.installed.is_none() => {
+                if !s.page_url.is_empty() && w::button(ui, th, &t("Releases page"), None, Kind::Text, 44.0) {
                     ui.ctx().open_url(egui::OpenUrl::new_tab(&s.page_url));
                 }
             }
-            _ => {}
+            _ => {
+                if s.installed.is_some() && w::button(ui, th, &t("Open"), None, Kind::Outlined, 44.0) {
+                    self.open(s);
+                }
+            }
         }
     }
 
-    fn chips(&mut self, ui: &mut egui::Ui, th: &Tokens, statuses: &[AppStatus]) {
-        let count = |f: Filter| statuses.iter().filter(|s| f.shows(s)).count();
-        ui.horizontal_wrapped(|ui| {
-            for (f, label) in [(Filter::All, t("All")), (Filter::Updates, t("Updates")), (Filter::Installed, t("Installed")),
-                               (Filter::Available, t("Not installed"))] {
-                let n = count(f);
-                if f != Filter::All && n == 0 && self.filter != f {
-                    continue; // nothing there: no chip
+    fn group(&mut self, ui: &mut egui::Ui, th: &Tokens, title: &str, count: bool, rows: &[&AppStatus]) {
+        if rows.is_empty() {
+            return;
+        }
+        w::group_title(ui, th, title, count.then_some(rows.len()));
+        ui.scope(|ui| {
+            ui.spacing_mut().item_spacing.y = 0.0;
+            for (i, s) in rows.iter().enumerate() {
+                if i > 0 {
+                    w::row_line(ui, th, ICON + 16.0);
                 }
-                if w::filter_chip(ui, th, &format!("{label} ({n})"), self.filter == f) {
-                    self.filter = f;
-                }
+                self.row(ui, th, s);
             }
         });
-        ui.add_space(GAP);
     }
+
+    fn header(&mut self, ui: &mut egui::Ui, th: &Tokens, waiting: usize) {
+        let title = if waiting > 0 { tf("Updates waiting: {n}", &[("n", &waiting.to_string())]) } else { t("The suite") };
+        let subtitle = if self.checking {
+            t("Checking for updates…")
+        } else if !self.message.is_empty() {
+            self.message.clone()
+        } else if waiting > 0 {
+            String::new()
+        } else {
+            t("All up to date.")
+        };
+        let idle = self.busy.is_none();
+        let room = if waiting > 0 && idle { 220.0 + 8.0 + w::TOUCH } else { w::TOUCH };
+        w::page_header(ui, th, &title, &subtitle, room, |ui| {
+            let check = |me: &mut Self, ui: &mut egui::Ui| {
+                if me.checking {
+                    ui.add_sized(Vec2::splat(w::TOUCH), egui::Spinner::new().size(22.0).color(th.accent));
+                } else if idle && w::icon_anchor(ui, th, "refresh", &t("Check for updates")).clicked() {
+                    me.check();
+                }
+            };
+            check(self, ui);
+            if waiting > 0 && idle && sized(ui, th, 220.0, &t("Update all"), Some("download"), Kind::Filled) {
+                self.install_all();
+            }
+        });
+    }
+}
+
+/// one line, cut with `…`
+fn elided(words: &str, ink: egui::Color32, width: f32) -> egui::text::LayoutJob {
+    let mut job = egui::text::LayoutJob::simple_singleline(words.to_string(), FontId::new(16.0, Weight::Regular.family()), ink);
+    job.wrap = egui::text::TextWrapping::truncate_at_width(width);
+    job
 }
 
 impl App for QuayWindow {
@@ -381,87 +383,34 @@ impl App for QuayWindow {
             self.wants_show = false;
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
         }
-        let screen = ctx.content_rect();
-        let header = Rect::from_min_size(screen.min + Vec2::splat(GAP), Vec2::new(screen.width() - 2.0 * GAP, HEADER));
-        let mut statuses = self.statuses.clone();
-        statuses.sort_by_key(rank);
-        let waiting = statuses.iter().filter(|s| s.state == State::Update).count();
+        let statuses = self.statuses.clone();
+        let updates: Vec<&AppStatus> = statuses.iter().filter(|s| s.state == State::Update).collect();
+        let installed: Vec<&AppStatus> = statuses.iter().filter(|s| s.state != State::Update && s.installed.is_some()).collect();
+        let rest: Vec<&AppStatus> = statuses.iter().filter(|s| s.state != State::Update && s.installed.is_none()).collect();
 
-        egui::CentralPanel::default().frame(egui::Frame::new().fill(th.bg).inner_margin(egui::Margin::symmetric(GAP as i8, 0))).show(root, |ui| {
-            let out = egui::ScrollArea::vertical().show(ui, |ui| {
-                ui.add_space(HEADER + 2.0 * GAP);
-                if !self.message.is_empty() {
-                    ui.label(w::text(&self.message, 16.0, th.muted, Weight::Medium));
-                    ui.add_space(GAP);
-                }
-                self.chips(ui, th, &statuses);
-                let shown: Vec<&AppStatus> = statuses.iter().filter(|s| self.filter.shows(s)).collect();
-                if shown.is_empty() && w::empty_state(ui, th, "check", &t("Nothing here."), Some(&t("Show all"))) {
-                    self.filter = Filter::All;
-                }
-                if ui.available_width() >= TWO_COLUMNS - 2.0 * GAP {
-                    for pair in shown.chunks(2) {
-                        ui.columns(2, |cols| {
-                            for (col, s) in cols.iter_mut().zip(pair) {
-                                self.card(col, th, s);
+        let margin = w::page_margin(root);
+        egui::CentralPanel::default().frame(egui::Frame::new().fill(th.bg)).show(root, |ui| {
+            let side = ((ui.available_width() - PAGE) / 2.0).max(margin);
+            let frame = egui::Frame::new().inner_margin(egui::Margin { left: side as i8, right: side as i8, top: 16, bottom: 0 });
+            frame.show(ui, |ui| self.header(ui, th, updates.len()));
+            // scroll area = full width <- bar at window edge, not over buttons
+            egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
+                egui::Frame::new().inner_margin(egui::Margin { left: side as i8, right: side as i8, top: 0, bottom: 24 }).show(ui, |ui| {
+                    self.group(ui, th, &t("Updates"), false, &updates);
+                    self.group(ui, th, &t("Installed"), true, &installed);
+                    self.group(ui, th, &t("Not installed"), true, &rest);
+                    if self.service.autostart_supported() {
+                        ui.add_space(24.0);
+                        let on = *self.autostart.get_or_insert_with(|| self.service.autostart_enabled());
+                        if w::switch_row(ui, th, &t("Start with the computer"), on) {
+                            if let Err(e) = self.service.set_autostart(!on) {
+                                self.message = t(&e.0);
                             }
-                        });
-                    }
-                } else {
-                    for s in shown {
-                        self.card(ui, th, s);
-                    }
-                }
-                if self.service.autostart_supported() {
-                    ui.add_space(GAP);
-                    let on = *self.autostart.get_or_insert_with(|| self.service.autostart_enabled());
-                    if w::switch_row(ui, th, &t("Start with the computer"), on) {
-                        if let Err(e) = self.service.set_autostart(!on) {
-                            self.message = t(&e.0);
+                            self.autostart = None; // re-read once
                         }
-                        self.autostart = None; // re-read once
                     }
-                }
-                ui.add_space(GAP);
-            });
-            self.scroll = out.state.clamped_offset().y;
-        });
-
-        egui::Area::new(egui::Id::NULL.with("quay-header")).order(Order::Foreground).fade_in(false).fixed_pos(Pos2::ZERO).show(&ctx, |ui| {
-            if self.scroll > 0.0 {
-                // solid surface once content scrolls under it (material 3, no glass)
-                ui.painter().rect_filled(header, OUTER_RADIUS, th.raised);
-            }
-            let subtitle = if self.checking { t("Checking for updates…") } else if waiting > 0 { tf("Updates waiting: {n}", &[("n", &waiting.to_string())]) } else { t("Install and update the apps") };
-            let buttons = Rect::from_min_max(Pos2::new(header.min.x + 190.0, header.min.y + 14.0), header.max - Vec2::new(14.0, 14.0));
-            let button = ((buttons.width() - 8.0) / 2.0).clamp(150.0, 230.0); // narrow window -> smaller buttons
-            let one = buttons.width() < 2.0 * 150.0 + 8.0; // too narrow for both -> only the one that matters now
-            // words fit left of buttons <- it/ru subtitle ran under them
-            let shown = usize::from(waiting > 0 && self.busy.is_none())
-                + usize::from(self.checking || (!(one && waiting > 0) && self.busy.is_none()));
-            let room = (header.width() - 18.0 - 14.0 - 16.0 - shown as f32 * (button + 8.0)).max(120.0);
-            let title = w::fit(ui, &t("The suite"), 26.0, 20.0, Weight::Bold, th.text, room);
-            ui.painter().galley(header.left_top() + Vec2::new(18.0, 12.0), title, th.text);
-            let subtitle = w::fit(ui, &subtitle, 15.0, 13.0, Weight::Regular, th.muted, room);
-            ui.painter().galley(header.left_top() + Vec2::new(18.0, 46.0), subtitle, th.muted);
-            let mut row = ui.new_child(egui::UiBuilder::new().max_rect(buttons).layout(Layout::right_to_left(Align::Center)));
-            let all = if waiting > 0 { tf("Update all ({n})", &[("n", &waiting.to_string())]) } else { t("Update all") };
-            if waiting > 0 && self.busy.is_none() && sized(&mut row, th, button, &all, Some("download"), Kind::Filled) {
-                self.install_all();
-            }
-            if self.checking {
-                // visible state, not a vanished button
-                row.allocate_ui(Vec2::new(button, 46.0), |ui| {
-                    ui.set_width(button);
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.label(w::text(t("Checking…"), 16.0, th.muted, Weight::Medium));
-                        ui.add(egui::Spinner::new().size(22.0).color(th.accent));
-                    });
                 });
-            } else if !(one && waiting > 0) && self.busy.is_none() && sized(&mut row, th, button, &t("Check for updates"), Some("refresh"), Kind::Tonal) {
-                self.check();
-            }
+            });
         });
     }
 }
-

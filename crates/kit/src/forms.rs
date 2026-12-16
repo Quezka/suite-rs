@@ -180,12 +180,14 @@ pub fn inline_button(ui: &mut Ui, th: &Tokens, label: &str, kind: crate::widgets
     let size = Vec2::new((galley.size().x + 40.0).max(72.0), (galley.size().y + 22.0).max(FIELD_HEIGHT));
     let (rect, response) = ui.allocate_exact_size(size, Sense::click());
     let round = CornerRadius::same(24);
+    // no shrink in x <- pill sat 2 px right of text above it
+    let pill = rect.shrink2(Vec2::new(0.0, 2.0));
     let painter = ui.painter_at(rect);
-    painter.rect_filled(rect.shrink(2.0), round, fill);
+    painter.rect_filled(pill, round, fill);
     if kind == Kind::Outlined || (th.high_contrast && kind != Kind::Text) {
-        painter.rect_stroke(rect.shrink(2.0), round, Stroke::new(1.2, th.border), StrokeKind::Inside);
+        painter.rect_stroke(pill, round, Stroke::new(1.2, th.border), StrokeKind::Inside);
     }
-    crate::widgets::state_layer(ui, &response, rect.shrink(2.0), round, ink);
+    crate::widgets::state_layer(ui, &response, pill, round, ink);
     painter.galley(Pos2::new(rect.center().x, rect.center().y - galley.size().y / 2.0), galley, ink);
     response.clicked()
 }

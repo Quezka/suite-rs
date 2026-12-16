@@ -116,12 +116,13 @@ pub fn body(ui: &mut Ui, th: &Tokens, value: &str) {
 }
 
 pub fn small(ui: &mut Ui, th: &Tokens, value: &str) {
-    ui.label(text(value, 14.0, th.faint, Weight::Regular));
+    ui.label(text(value, 15.0, th.muted, Weight::Regular));
 }
 
 pub fn label(ui: &mut Ui, th: &Tokens, value: &str) {
-    ui.label(text(value, 14.0, th.accent, Weight::SemiBold));
-    ui.add_space(6.0);
+    // text ink <- accent = action | selected only
+    ui.label(text(value, 17.0, th.text, Weight::SemiBold));
+    ui.add_space(4.0);
 }
 
 fn card_frame(th: &Tokens, fill: Color32) -> Frame {
@@ -148,7 +149,7 @@ pub fn card(ui: &mut Ui, th: &Tokens, add: impl FnOnce(&mut Ui)) {
         ui.set_width(ui.available_width());
         add(ui);
     });
-    ui.add_space(10.0);
+    ui.add_space(8.0); // + item spacing 8 = 16 between cards
 }
 
 /// A group of rows straight on glass (inside the Route tab's sheet): no card of its own, so the glass shows, with a
@@ -169,7 +170,7 @@ pub fn hero(ui: &mut Ui, th: &Tokens, add: impl FnOnce(&mut Ui)) {
         ui.set_width(ui.available_width());
         add(ui);
     });
-    ui.add_space(10.0);
+    ui.add_space(8.0); // + item spacing 8 = 16 between cards
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -437,8 +438,8 @@ pub fn list_row_marked(ui: &mut Ui, th: &Tokens, glyph: &'static str, heading: &
                        selected: bool) -> bool {
     let width = ui.available_width();
     let wrap = width - 56.0 - if chevron { 28.0 } else { 0.0 };
-    let title_font = FontId::new(15.5, Weight::SemiBold.family());
-    let detail_font = FontId::new(14.0, Weight::Regular.family());
+    let title_font = FontId::new(16.0, Weight::SemiBold.family());
+    let detail_font = FontId::new(15.0, Weight::Regular.family());
     let title_galley = ui.painter().layout(heading.to_string(), title_font, th.text, wrap);
     let detail_galley = ui.painter().layout(detail.to_string(), detail_font, th.muted, wrap);
     let detail_height = if detail.is_empty() { 0.0 } else { detail_galley.size().y + 2.0 };
@@ -574,8 +575,8 @@ pub fn sidebar_item(ui: &mut Ui, th: &Tokens, glyph: &'static str, name: &str, s
 
 /// Small label over a group of sidebar items.
 pub fn sidebar_group(ui: &mut Ui, th: &Tokens, label: &str) {
-    ui.add_space(4.0);
-    let galley = fit(ui, &label.to_uppercase(), 13.0, 10.5, Weight::Bold, th.muted, ui.available_width() - 16.0);
+    ui.add_space(8.0);
+    let galley = fit(ui, label, 15.0, 13.0, Weight::SemiBold, th.muted, ui.available_width() - 16.0);
     let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 22.0), Sense::hover());
     ui.painter().galley(Pos2::new(rect.left() + 14.0, rect.center().y - galley.size().y / 2.0), galley, th.muted);
 }
@@ -599,7 +600,7 @@ pub fn settings_card(ui: &mut Ui, th: &Tokens, heading: Option<&str>, add: impl 
             }
             add(ui);
         });
-    ui.add_space(crate::theme::GAP);
+    ui.add_space(8.0);
 }
 
 /// A settings row: title and hint on the left (they wrap), the control on the right. `control_width` is kept free
@@ -612,7 +613,7 @@ pub fn setting_row(ui: &mut Ui, th: &Tokens, title: &str, hint: Option<&str>, co
             ui.set_width(words_width);
             ui.add(egui::Label::new(text(title, 16.0, th.text, Weight::SemiBold)).wrap());
             if let Some(h) = hint {
-                ui.add(egui::Label::new(text(h, 14.0, th.muted, Weight::Regular)).wrap());
+                ui.add(egui::Label::new(text(h, 15.0, th.muted, Weight::Regular)).wrap());
             }
         });
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), add);
@@ -728,7 +729,74 @@ pub fn start_tile(ui: &mut Ui, th: &Tokens, glyph: &'static str, title: &str, de
     tap(&response)
 }
 
-/// empty list | page: big muted icon + one line + optional filled button ; true = button tapped
+// ---- page layout (redesign 2026-12-16): one left edge, groups by space, 1 filled button --------------------------
+
+/// page content <-> window | sidebar edge ; phone 16
+pub const PAGE_MARGIN: f32 = 24.0;
+
+pub fn page_margin(ui: &Ui) -> f32 {
+    if ui.ctx().content_rect().width() < 600.0 { 16.0 } else { PAGE_MARGIN }
+}
+
+/// page title + optional line under it at left ; `actions` at right (right to left), same row
+/// `actions_width` = room kept ; narrower than 260 left for words => actions go to own row under title
+pub fn page_header(ui: &mut Ui, th: &Tokens, title: &str, subtitle: &str, actions_width: f32, actions: impl FnOnce(&mut Ui)) {
+    let width = ui.available_width();
+    let beside = actions_width > 0.0 && width - actions_width - 16.0 >= 260.0;
+    let room = if beside { width - actions_width - 16.0 } else { width };
+    let head = fit(ui, title, crate::tokens::TYPE_HEADLINE.0, 20.0, Weight::Bold, th.text, room);
+    let sub = (!subtitle.is_empty()).then(|| fit(ui, subtitle, 16.0, 15.0, Weight::Regular, th.muted, room));
+    let words = head.size().y + sub.as_ref().map_or(0.0, |g| g.size().y + 2.0);
+    let height = if beside { words.max(44.0) } else { words };
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, height), Sense::hover());
+    let head_height = head.size().y;
+    let top = rect.center().y - words / 2.0;
+    ui.painter().galley(Pos2::new(rect.left(), top), head, th.text);
+    if let Some(sub) = sub {
+        ui.painter().galley(Pos2::new(rect.left(), top + head_height + 2.0), sub, th.muted);
+    }
+    let layout = egui::Layout::right_to_left(egui::Align::Center);
+    if beside {
+        let side = Rect::from_min_max(Pos2::new(rect.right() - actions_width, rect.top()), rect.max);
+        actions(&mut ui.new_child(egui::UiBuilder::new().max_rect(side).layout(layout)));
+    } else if actions_width > 0.0 {
+        ui.allocate_ui_with_layout(Vec2::new(width, 44.0), egui::Layout::left_to_right(egui::Align::Center), actions);
+    }
+    ui.add_space(16.0);
+}
+
+/// heading over a group of rows on the plain page ; space above = group border, no card needed
+pub fn group_title(ui: &mut Ui, th: &Tokens, title: &str, count: Option<usize>) {
+    ui.add_space(16.0);
+    ui.horizontal(|ui| {
+        ui.label(text(title, 18.0, th.text, Weight::Bold));
+        if let Some(n) = count {
+            ui.label(text(n.to_string(), 16.0, th.muted, Weight::Medium));
+        }
+    });
+    ui.add_space(4.0);
+}
+
+/// hairline between rows of one group, from `inset` to the right edge
+pub fn row_line(ui: &mut Ui, th: &Tokens, inset: f32) {
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 1.0), Sense::hover());
+    let ink = if th.high_contrast { th.border } else { th.border.gamma_multiply(0.5) };
+    ui.painter().hline(egui::Rangef::new(rect.left() + inset, rect.right()), rect.center().y, Stroke::new(1.0, ink));
+}
+
+/// empty group | panel inside a page with other content: one line, optional text button ; whole page empty -> `empty_state`
+pub fn empty_row(ui: &mut Ui, th: &Tokens, line: &str, action: Option<&str>) -> bool {
+    let mut clicked = false;
+    ui.horizontal_wrapped(|ui| {
+        ui.label(text(line, 16.0, th.muted, Weight::Regular));
+        if let Some(action) = action {
+            clicked = crate::forms::inline_button(ui, th, action, Kind::Text);
+        }
+    });
+    clicked
+}
+
+/// empty page: big muted icon + one line + optional filled button ; true = button tapped
 pub fn empty_state(ui: &mut Ui, th: &Tokens, glyph: &'static str, line: &str, action: Option<&str>) -> bool {
     let mut clicked = false;
     ui.vertical_centered(|ui| {

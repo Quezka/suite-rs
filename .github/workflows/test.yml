@@ -99,6 +99,8 @@ jobs:
         run: |
           for theme in "" "--dark"; do
             cargo run -q -p quay -- --demo --screenshot "shots/quay${theme:+-dark}.png" $theme --width 1240 --height 800 || true
+            QUAY_LANG=it cargo run -q -p quay -- --demo --screenshot "shots/small-it-quay${theme:+-dark}.png" $theme --width 1366 --height 768 || true
+            QUAY_LANG=ru cargo run -q -p quay -- --demo --screenshot "shots/narrow-ru-quay${theme:+-dark}.png" $theme --width 560 --height 768 || true
             for section in 0 1 2 3; do
               cargo run -q -p tether -- --demo --section $section --screenshot "shots/tether-$section${theme:+-dark}.png" $theme --width 1240 --height 800 || true
             done
